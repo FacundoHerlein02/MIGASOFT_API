@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+        <PackageReference Include="Swashbuckle.AspNetCore" />	  
+	    <PackageReference Include="FluentValidation" />
+	    <PackageReference Include="FluentValidation.AspNetCore" />
+	    <PackageReference Include="Serilog.AspNetCore" />
+	    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Business\BizClientes\BizClientes\BizClientes.csproj" />
+    <ProjectReference Include="..\..\Business\BizEnvases\BizEnvases\BizEnvases.csproj" />
+    <ProjectReference Include="..\..\DataClass\DCClientes\DCClientes\DCClientes.csproj" />
+    <ProjectReference Include="..\..\DataClass\DCCore\DCCore\DCCore.csproj" />
+    <ProjectReference Include="..\..\DataClass\DCEnvases\DCEnvases\DCEnvases.csproj" />	  
+  </ItemGroup>
+
+</Project>

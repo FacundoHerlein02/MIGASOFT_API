@@ -1,0 +1,80 @@
+############################
+# Build
+############################
+bin/
+obj/
+Debug/
+Release/
+publish/
+Publish/
+
+############################
+# Herramientas de agentes
+############################
+.atl/
+
+############################
+# Backups
+############################
+*.bak
+
+############################
+# Visual Studio
+############################
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.opendb
+
+############################
+# Logs
+############################
+*.log
+
+############################
+# NuGet
+############################
+packages/
+*.nupkg
+
+############################
+# ASP.NET Core
+############################
+wwwroot/lib/
+# Solo si usás LibMan (Library Manager)
+
+############################
+# Entity Framework
+############################
+*.dbmdl
+
+############################
+# Archivos temporales
+############################
+*.cache
+*.cache.json
+*.tmp
+*.temp
+
+############################
+# Sistema Operativo
+############################
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+############################
+# Cobertura de código
+############################
+coverage/
+coverage.*
+*.coverage
+*.coveragexml
+
+############################
+# Dotnet
+############################
+artifacts/

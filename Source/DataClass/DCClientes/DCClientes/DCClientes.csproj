@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Business\BizClientes\BizClientes\BizClientes.csproj" />
+    <ProjectReference Include="..\..\..\Business\BizCore\BizCore\BizCore.csproj" />
+    <ProjectReference Include="..\..\DCCore\DCCore\DCCore.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+USE MIGASOFT;
+GO
+
+CREATE TABLE EnvaseKardexTipoMov
+(
+	Id CHAR(1) PRIMARY KEY NOT NULL,
+	Descripcion VARCHAR(50) NOT NULL,
+	Impacto CHAR(1) NOT NULL
+)

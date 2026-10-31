@@ -1,0 +1,20 @@
+﻿<!-- Directory.Packages.props -->
+<Project>
+	<PropertyGroup>
+		<!--Centraliza todas las versiones de paquetes desde este archivo-->
+		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+		<!--Hace que maneje las depencencias transitivas desde aca tambien-->
+		<CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
+		<PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+		<PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+		<PackageVersion Include="FluentValidation" Version="12.2.0" />
+		<PackageVersion Include="FluentValidation.AspNetCore" Version="11.3.1" />
+		<PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
+		<PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
+	</ItemGroup>	
+</Project>

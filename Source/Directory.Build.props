@@ -1,0 +1,15 @@
+﻿<!-- Directory.Build.props -->
+<Project>
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+		<!--Utiliza el root.maker para saber donde compilar-->
+		<RepoRoot>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), 'root.marker'))\</RepoRoot>
+		<OutputPath>$(RepoRoot)bin\</OutputPath>
+		<!--<OutputPath>..\..\..\..\bin\</OutputPath>-->
+	</PropertyGroup>
+</Project>
+	
