@@ -24,4 +24,6 @@ public partial class AlicuotaIVA
     public DateTime? DeletedDateUtc { get; set; }
 
     public virtual ICollection<Articulo> Articulo { get; set; } = new List<Articulo>();
+
+    public virtual ICollection<ComprobanteDetalle> ComprobanteDetalle { get; set; } = new List<ComprobanteDetalle>();
 }

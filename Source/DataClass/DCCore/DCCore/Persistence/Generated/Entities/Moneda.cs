@@ -27,5 +27,11 @@ public partial class Moneda
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public virtual ICollection<Cheque> Cheque { get; set; } = new List<Cheque>();
+
+    public virtual ICollection<ClienteCuentaCorriente> ClienteCuentaCorriente { get; set; } = new List<ClienteCuentaCorriente>();
+
+    public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
+
     public virtual ICollection<ListaPrecio> ListaPrecio { get; set; } = new List<ListaPrecio>();
 }

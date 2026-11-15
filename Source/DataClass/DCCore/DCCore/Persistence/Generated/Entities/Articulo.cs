@@ -43,5 +43,7 @@ public partial class Articulo
 
     public virtual ArticuloTipo ArticuloTipo { get; set; } = null!;
 
+    public virtual ICollection<ComprobanteDetalle> ComprobanteDetalle { get; set; } = new List<ComprobanteDetalle>();
+
     public virtual ICollection<ListaPrecioDetalle> ListaPrecioDetalle { get; set; } = new List<ListaPrecioDetalle>();
 }

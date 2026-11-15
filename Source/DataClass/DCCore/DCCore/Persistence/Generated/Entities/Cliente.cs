@@ -39,9 +39,21 @@ public partial class Cliente
 
     public virtual CategoriaIVA CategoriaIVA { get; set; } = null!;
 
+    public virtual ICollection<ChequeKardex> ChequeKardex { get; set; } = new List<ChequeKardex>();
+
+    public virtual ICollection<ClienteContacto> ClienteContacto { get; set; } = new List<ClienteContacto>();
+
+    public virtual ICollection<ClienteCuentaCorriente> ClienteCuentaCorriente { get; set; } = new List<ClienteCuentaCorriente>();
+
+    public virtual ICollection<ClienteCuentaCorrienteAutorizado> ClienteCuentaCorrienteAutorizado { get; set; } = new List<ClienteCuentaCorrienteAutorizado>();
+
+    public virtual ICollection<ClienteDireccion> ClienteDireccion { get; set; } = new List<ClienteDireccion>();
+
     public virtual ICollection<ClienteEnvaseSaldo> ClienteEnvaseSaldo { get; set; } = new List<ClienteEnvaseSaldo>();
 
     public virtual ICollection<ClienteListaPrecio> ClienteListaPrecio { get; set; } = new List<ClienteListaPrecio>();
+
+    public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
 
     public virtual ICollection<EnvaseKardex> EnvaseKardex { get; set; } = new List<EnvaseKardex>();
 }

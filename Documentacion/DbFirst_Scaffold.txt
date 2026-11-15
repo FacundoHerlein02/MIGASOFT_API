@@ -1,0 +1,15 @@
+Correr este comando desde la raíz (C:\Users\herle\Desktop\MIGASOFT\MIGASOFT_API) 
+de la API para actualizar el context y las entities
+
+dotnet ef dbcontext scaffold Name=DefaultConnection Microsoft.EntityFrameworkCore.SqlServer `
+  --project         Source\DataClass\DCCore\DCCore\DCCore.csproj `
+  --startup-project Source\ApiWeb\ApiWeb\ApiWeb.csproj `
+  --context         AppDbContext `
+  --context-dir     Persistence\Generated `
+  --output-dir      Persistence\Generated\Entities `
+  --context-namespace DCCore.Persistence.Generated `
+  --namespace         DCCore.Persistence.Generated.Entities `
+  --use-database-names `
+  --no-pluralize `
+  --no-onconfiguring `
+  --force

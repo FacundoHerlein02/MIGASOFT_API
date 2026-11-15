@@ -25,7 +25,11 @@ public partial class Sucursal
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
+
     public virtual ICollection<EnvaseKardex> EnvaseKardex { get; set; } = new List<EnvaseKardex>();
 
     public virtual ICollection<EnvaseStock> EnvaseStock { get; set; } = new List<EnvaseStock>();
+
+    public virtual ICollection<SecuenciaNumerica> SecuenciaNumerica { get; set; } = new List<SecuenciaNumerica>();
 }
