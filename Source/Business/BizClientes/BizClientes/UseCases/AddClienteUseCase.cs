@@ -1,6 +1,7 @@
 ﻿using BizClientes.Entities;
 using BizCore.Interfaces;
 using BizCore.Results;
+using BizCore.Validations;
 
 namespace BizClientes.UseCases
 {
@@ -11,6 +12,8 @@ namespace BizClientes.UseCases
             if (cliente.CreateUserId <= 0)
                 return Result<Cliente>.Failure(Errors.Clientes.UsuarioRequerido);
 
+            cliente.Codigo = cliente.Codigo.Trim();
+            cliente.CUIT = Cuit.Normalizar(cliente.CUIT);
             cliente.CreatedDateUtc = _timeProvider.GetUtcNow().UtcDateTime;
 
             return await _repository.AddAsync(cliente, ct);

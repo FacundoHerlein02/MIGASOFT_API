@@ -7,16 +7,16 @@ namespace BizEnvases.QueryResults
     public class EnvaseKardexMovimientosQueryResult
     {
         public int Id { get; set; }
-        public int? IdCliente { get; set; }
-        public string RazonSocial { get; set; }
-        public string CUIT { get; set; }
-        public int IdEnvase { get; set; }
-        public string Envase { get; set; }
-        public string CodEnvase { get; set; }
-        public int IdSucursal { get; set; }
-        public string Sucursal { get; set; }
-        public char IdTipoMovimiento { get; set; }
-        public string Movimiento { get; set; }
+        public int? ClienteId { get; set; }
+        public string? RazonSocial { get; set; }
+        public string? CUIT { get; set; }
+        public int EnvaseId { get; set; }
+        public string Envase { get; set; } = null!;
+        public string CodEnvase { get; set; } = null!;
+        public int SucursalId { get; set; }
+        public string Sucursal { get; set; } = null!;
+        public string TipoMovimientoId { get; set; } = null!;
+        public string Movimiento { get; set; } = null!;
         public DateTime FechaMovimiento { get; set; }
         public int Cantidad { get; set; }
         public string? Observaciones { get; set; }

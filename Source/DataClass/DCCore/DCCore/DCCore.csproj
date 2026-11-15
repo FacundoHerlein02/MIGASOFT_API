@@ -20,10 +20,6 @@
 	</ItemGroup>
 	
 	<ItemGroup>
-	  <Folder Include="Mappers\" />
-	</ItemGroup>
-	
-	<ItemGroup>
 	  <ProjectReference Include="..\..\..\Business\BizCore\BizCore\BizCore.csproj" />
 	</ItemGroup>
 </Project>

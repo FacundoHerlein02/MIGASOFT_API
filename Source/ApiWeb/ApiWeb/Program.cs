@@ -13,12 +13,9 @@ using BizEnvases.Entities;
 using BizEnvases.Interfaces;
 using BizEnvases.QueryResults;
 using BizEnvases.UseCases;
-using DCClientes.Mappers;
 using DCClientes.Repository;
-using DCCore;
-using DCCore.Models;
+using DCCore.Persistence.Generated;
 using DCEnvases.DTO;
-using DCEnvases.Mappers;
 using DCEnvases.Presenters;
 using DCEnvases.Repository;
 using FluentValidation;
@@ -46,7 +43,7 @@ builder.Services.AddScoped<IRepository<Envase>>(sp => sp.GetRequiredService<Enva
 builder.Services.AddScoped<IEnvaseBrowseRepository<Envase>>(sp => sp.GetRequiredService<EnvaseRepository>());
 builder.Services.AddScoped<IEnvaseKardexRepository, EnvaseKardexRepository>();
 builder.Services.AddScoped<AddMovimientoEnvaseKardexUseCase<EnvaseKardex>>();
-builder.Services.AddScoped<IReadOnlyRepository<EnvaseKardexTipoMov,char>,EnvaseKardexTipoMovRepository>();
+builder.Services.AddScoped<IReadOnlyRepository<EnvaseKardexTipoMov,string>,EnvaseKardexTipoMovRepository>();
 
 builder.Services.AddScoped<ClienteRepository>();
 builder.Services.AddScoped<IGenericBrowseRepository<Cliente>>(sp => sp.GetRequiredService<ClienteRepository>());
@@ -58,13 +55,6 @@ builder.Services.AddScoped<IEnvaseStockRepository, EnvaseStockRepository>();
 //PRESENTERS
 builder.Services.AddScoped<IEnvasesPresenter<EnvaseStockQueryResult, EnvaseStockDTO>, EnvaseStockPresenter>();
 builder.Services.AddScoped<IEnvasesPresenter<EnvaseKardexMovimientosQueryResult, EnvaseKardexMovimientosDTO>, EnvaseKardexMovimientosPresenter>();
-//MAPPERS
-builder.Services.AddScoped<BizEnvases.Interfaces.IMapperEnvases<EnvaseKardex, EnvaseKardex>, EnvaseKardexMapper>();
-
-//Cliente
-builder.Services.AddScoped<ClienteMapper>();
-builder.Services.AddScoped<IMapper<Cliente, ClienteModel>>(sp => sp.GetRequiredService<ClienteMapper>());
-builder.Services.AddScoped<IMapper<ClienteModel, Cliente>>(sp => sp.GetRequiredService<ClienteMapper>());
 
 //VALIDADORES-----------------------
 builder.Services.AddFluentValidationAutoValidation(); // Implementa el fluentValidation

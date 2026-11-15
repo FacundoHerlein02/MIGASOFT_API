@@ -1,11 +1,11 @@
 ﻿using BizCore.Results;
 using BizEnvases.Entities;
 using BizEnvases.Interfaces;
-using DCCore;
+using DCCore.Persistence.Generated;
 using Microsoft.EntityFrameworkCore;
 namespace DCEnvases.Repository
 {
-    public class EnvaseKardexTipoMovRepository : IReadOnlyRepository<EnvaseKardexTipoMov,char>
+    public class EnvaseKardexTipoMovRepository : IReadOnlyRepository<EnvaseKardexTipoMov,string>
     {
         private readonly AppDbContext _dbContext;
         public EnvaseKardexTipoMovRepository(AppDbContext dbContext)
@@ -16,7 +16,7 @@ namespace DCEnvases.Repository
         public async Task<IEnumerable<EnvaseKardexTipoMov>> GetAllAsync(CancellationToken ct)
         {
             var response=
-                await _dbContext.EnvasesKardexTiposMovs.Select(e => new EnvaseKardexTipoMov
+                await _dbContext.EnvaseKardexTipoMov.Select(e => new EnvaseKardexTipoMov
                 {
                     Id = e.Id,
                     Descripcion = e.Descripcion,
@@ -27,9 +27,9 @@ namespace DCEnvases.Repository
         }
             
 
-        public async Task<Result<EnvaseKardexTipoMov>> GetByIdAsync(char id,CancellationToken ct)
+        public async Task<Result<EnvaseKardexTipoMov>> GetByIdAsync(string id,CancellationToken ct)
         {
-            var tipoMovModel = await _dbContext.EnvasesKardexTiposMovs.FindAsync(id, ct);
+            var tipoMovModel = await _dbContext.EnvaseKardexTipoMov.FindAsync(id, ct);
 
             if (tipoMovModel == null)
                 return Result<EnvaseKardexTipoMov>.Failure(Errors.Envases.TipoMovimientoNoEncontrado(id));                

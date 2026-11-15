@@ -17,9 +17,9 @@ namespace BizEnvases.UseCases
             _presenter = presenter;
         }
 
-        public async Task<IEnumerable<TOutput>> ExecuteAsync(int idCliente,CancellationToken ct)
+        public async Task<IEnumerable<TOutput>> ExecuteAsync(int clienteId,CancellationToken ct)
         {
-            var result = await _repository.GetAllMovimientosKardexAsync(idCliente,ct);
+            var result = await _repository.GetAllMovimientosKardexAsync(clienteId, ct);
             return _presenter.Present(result);
         }
     }

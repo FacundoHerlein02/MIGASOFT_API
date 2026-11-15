@@ -7,17 +7,23 @@ namespace BizEnvases.Entities
     public class EnvaseKardex
     {
         public int Id { get; set; }
-        public int? IdCliente { get; set; }
-        public int IdEnvase { get; set; }
-        public int IdSucursal { get; set; }
-        required
-        public char IdTipoMovimiento { get; set; }
+
+        public int? ClienteId { get; set; }
+
+        public int EnvaseId { get; set; }
+
+        public int SucursalId { get; set; }
+
+        public string TipoMovimientoId { get; set; } = null!;
+
         public DateTime FechaMovimiento { get; set; }
+
         public int Cantidad { get; set; }
+
         public string? Observaciones { get; set; }
+
         public int CreateUserId { get; set; }
+
         public DateTime CreatedDateUtc { get; set; }
-        public int UpdatedUserId { get; set; }
-        public DateTime UpdatedDateUtc { get; set; }
     }
 }

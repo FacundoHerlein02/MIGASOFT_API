@@ -1,37 +1,42 @@
 ﻿using BizClientes.Entities;
+using BizCore.Validations;
 using FluentValidation;
 
 namespace ApiWeb.Validators.Clientes
 {
     public class ClienteValidator : AbstractValidator<Cliente>
     {
-       public ClienteValidator(TimeProvider timeProvider) 
-       {
+        public ClienteValidator(TimeProvider timeProvider) 
+        {
+            RuleFor(dto => dto.Codigo)
+                .NotEmpty().WithMessage("El código es obligatorio.")
+                .MaximumLength(10).WithMessage("El código no debe superar los 10 caracteres.");
+
             RuleFor(dto => dto.CUIT)
                 .NotEmpty().WithMessage("El CUIT es obligatorio.")
-                .Must(c => c.Replace("-", "").Trim().All(char.IsAsciiDigit))
-                    .WithMessage("El CUIT debe ser numérico.")
-                .Must(c => c.Replace("-", "").Trim().Length <= 11)
-                    .WithMessage("El DNI/CUIT no debe superar los 11 dígitos.");
+                .MaximumLength(13).WithMessage("El CUIT no tiene un formato válido.")
+                .Must(Cuit.EsValido)
+                .WithMessage("El CUIT no es válido: verificá los 11 dígitos.");
 
             RuleFor(dto => dto.RazonSocial)
-                .NotEmpty().WithMessage("La razón social es obligatoria.");
+                .NotEmpty().WithMessage("La razón social es obligatoria.")
+                .MaximumLength(150).WithMessage("La razón social no debe superar los 150 caracteres.");
 
-            RuleFor(dto => dto.IdCategoriaIVA)
-                .GreaterThan(0).WithMessage("El IdCategoriaIVA es obligatorio");
+            RuleFor(dto => dto.NombreFantasia)
+                .MaximumLength(150).WithMessage("El nombre de fantasía no debe superar los 150 caracteres.");
+
+            RuleFor(dto => dto.Observaciones)
+                .MaximumLength(500).WithMessage("Las observaciones no deben superar los 500 caracteres.");
+
+            RuleFor(dto => dto.CategoriaIVAId)
+                .GreaterThan(0).WithMessage("La categoría de IVA es obligatoria.");
 
             RuleFor(dto => dto.FechaNacimiento)
                 .NotEmpty().WithMessage("La fecha de nacimiento es obligatoria.")
-                .LessThanOrEqualTo(_ => timeProvider.GetLocalNow().DateTime).WithMessage("La fecha de nacimiento no puede ser futura.")
-                .GreaterThan(new DateTime(1900, 1, 1)).WithMessage("La fecha de nacimiento no es válida.");
-
-            RuleFor(dto => dto.Mail)
-                .NotEmpty().WithMessage("El mail es obligatorio.")
-                .MaximumLength(254).WithMessage("El mail no puede superar los 254 caracteres.")
-                .EmailAddress().WithMessage("El mail no tiene un formato válido.");
-
-            RuleFor(dto => dto.Telefono)
-                .NotEmpty().WithMessage("El teléfono es obligatorio.");
-       }
+                .LessThanOrEqualTo(_ => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime))
+                .WithMessage("La fecha de nacimiento no puede ser futura.")
+                .GreaterThanOrEqualTo(new DateOnly(1900, 1, 1))
+                .WithMessage("La fecha de nacimiento no es válida.");
+        }        
     }
 }

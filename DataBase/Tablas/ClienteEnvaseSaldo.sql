@@ -3,14 +3,21 @@ GO
 
 CREATE TABLE ClienteEnvaseSaldo
 (
-    Id INT IDENTITY PRIMARY KEY NOT NULL,
-    IdCliente INT NOT NULL,
-    IdEnvase INT NOT NULL,
-    CantidadPrestada INT NOT NULL CONSTRAINT DF_Saldo_Cantidad DEFAULT 0, -- Lo que te debe actualmente
-    UpdatedUserId INT NOT NULL,
-    UpdatedDate DATETIME2(3) NOT NULL CONSTRAINT DF_Saldo_Updated DEFAULT SYSUTCDATETIME(),    
-    CONSTRAINT FK_ClienteEnvaseSaldo_Cliente FOREIGN KEY (IdCliente) REFERENCES Cliente(Id),
-    CONSTRAINT FK_ClienteEnvaseSaldo_Envase FOREIGN KEY (IdEnvase) REFERENCES Envase(Id),
-    CONSTRAINT UQ_Cliente_Envase UNIQUE (IdCliente, IdEnvase), -- Un solo registro por cliente/envase
+    Id INT IDENTITY NOT NULL,
+    ClienteId INT NOT NULL,
+    EnvaseId INT NOT NULL,
+    CantidadPrestada INT NOT NULL CONSTRAINT DF_ClienteEnvaseSaldo_Cantidad DEFAULT 0, -- Lo que te debe actualmente
+    CreateUserId INT NOT NULL,
+    CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_ClienteEnvaseSaldo_CreatedDate DEFAULT SYSUTCDATETIME(),
+    UpdatedUserId INT NULL,
+    UpdatedDateUtc DATETIME2(3) NULL,
+
+    CONSTRAINT PK_ClienteEnvaseSaldo PRIMARY KEY (Id),
+
+    CONSTRAINT FK_ClienteEnvaseSaldo_Cliente FOREIGN KEY (ClienteId) REFERENCES Cliente(Id),
+    CONSTRAINT FK_ClienteEnvaseSaldo_Envase FOREIGN KEY (EnvaseId) REFERENCES Envase(Id),
+    CONSTRAINT UQ_ClienteEnvaseSaldo_Cliente_Envase UNIQUE (ClienteId, EnvaseId), -- Un solo registro por cliente/envase
 	CONSTRAINT CK_ClienteEnvaseSaldo_CantidadPrestada CHECK (CantidadPrestada >= 0)
 )
+CREATE INDEX IX_ClienteEnvaseSaldo_EnvaseId
+ON ClienteEnvaseSaldo(EnvaseId);

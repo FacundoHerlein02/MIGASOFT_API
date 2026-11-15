@@ -1,8 +1,8 @@
 ﻿using BizEnvases.Entities;
 using BizEnvases.Interfaces;
-using DCCore;
+using DCCore.Persistence.Generated;
 using Microsoft.EntityFrameworkCore;
-using DCCore.Models;
+using Models= DCCore.Persistence.Generated.Entities;
 using BizCore.Results;
 namespace DCEnvases.Repository
 {
@@ -19,7 +19,7 @@ namespace DCEnvases.Repository
 
         public async Task AddAsync(Envase envase,CancellationToken ct)
         {           
-            var envaseModel = new EnvaseModel()
+            var envaseModel = new Models.Envase()
             {
                 Id = envase.Id,
                 Codigo = envase.Codigo,
@@ -30,7 +30,7 @@ namespace DCEnvases.Repository
                 UpdatedDateUtc= AhoraUtc
             };
 
-            await _dbContext.Envases.AddAsync(envaseModel, ct);
+            await _dbContext.Envase.AddAsync(envaseModel, ct);
             await _dbContext.SaveChangesAsync(ct);
 
             envase.Id = envaseModel.Id;
@@ -39,7 +39,7 @@ namespace DCEnvases.Repository
         public async Task<Result> UpdateAsync(Envase envase, CancellationToken ct)
         {
             //Busca el envase a actualizar
-            var envaseModel = await _dbContext.Envases.FindAsync(envase.Id, ct);
+            var envaseModel = await _dbContext.Envase.FindAsync(envase.Id, ct);
 
             if (envaseModel == null)
                 return Result.Failure(Errors.Envases.EnvaseNoEncontrado(envase.Id));           
@@ -54,23 +54,20 @@ namespace DCEnvases.Repository
         }
 
         public async Task<IEnumerable<Envase>> GetAllAsync(CancellationToken ct)
-        { 
-            var response=
-                await _dbContext.Envases
+        {
+            return await _dbContext.Envase
                 .Select(e => new Envase
                 {
                     Id = e.Id,
                     Codigo = e.Codigo,
                     Descripcion = e.Descripcion
 
-                }).ToListAsync(ct);          
-
-            return response;
+                }).ToListAsync(ct); 
         }     
 
         public async Task<Result<Envase>> GetByIdAsync(int id, CancellationToken ct)
         {
-            var envaseModel = await _dbContext.Envases.FindAsync(id, ct);
+            var envaseModel = await _dbContext.Envase.FindAsync(id, ct);
 
             if (envaseModel == null)
                 return Result<Envase>.Failure(Errors.Envases.EnvaseNoEncontrado(id));
@@ -86,7 +83,7 @@ namespace DCEnvases.Repository
         //Busqueda de envases por campos
         public async Task<IEnumerable<Envase>> BrowseAsync(string text, int limit,CancellationToken ct)
         {
-            var response=await _dbContext.Envases.Where(e => e.Codigo.Contains(text) || e.Descripcion.Contains(text))
+            return await _dbContext.Envase.Where(e => e.Codigo.Contains(text) || e.Descripcion.Contains(text))
                                                     .OrderBy(e => e.Codigo)
                                                     .Take(limit)
                                                     .Select(e => new Envase
@@ -94,9 +91,7 @@ namespace DCEnvases.Repository
                                                         Id = e.Id,
                                                         Codigo = e.Codigo,
                                                         Descripcion = e.Descripcion
-                                                    }).ToListAsync(ct);           
-
-            return response;
+                                                    }).ToListAsync(ct);
         }        
     }
 }

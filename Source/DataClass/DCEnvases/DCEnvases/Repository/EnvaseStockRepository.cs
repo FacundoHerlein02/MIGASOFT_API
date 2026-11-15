@@ -2,7 +2,7 @@
 using BizEnvases.Interfaces;
 using BizEnvases.QueryResults;
 using DCEnvases.DTO;
-using DCCore;
+using DCCore.Persistence.Generated;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -21,13 +21,13 @@ namespace DCEnvases.Repository
 
         public async Task<IEnumerable<EnvaseStockQueryResult>> GetStockAsync(int id, CancellationToken ct)
         {
-            var query = _dbContext.EnvasesStock
+            var query = _dbContext.EnvaseStock
                 .Include(x => x.Sucursal)
                 .Include(x => x.Envase)
                 .AsQueryable();
 
             if (id > 0)
-                query = query.Where(x => x.IdEnvase == id);
+                query = query.Where(x => x.EnvaseId == id);
 
             return await query
                 .OrderBy(x => x.Sucursal.Descripcion)
@@ -35,9 +35,9 @@ namespace DCEnvases.Repository
                 .Select(x => new EnvaseStockQueryResult
                 {
                     Id = x.Id,
-                    IdSucursal = x.IdSucursal,
+                    SucursalId = x.SucursalId,
                     Sucursal = x.Sucursal.Descripcion,
-                    IdEnvase = x.IdEnvase,
+                    EnvaseId = x.EnvaseId,
                     Codigo = x.Envase.Codigo,
                     Envase = x.Envase.Descripcion,
                     Stock = x.Stock

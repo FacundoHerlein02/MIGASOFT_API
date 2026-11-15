@@ -33,10 +33,10 @@ namespace ApiWeb.Controllers.Envases
             return resultado.ToActionResult("Movimiento encontrado.");
         }
 
-        [HttpGet("getAllMovimientosKardexCliente/{idCliente}", Name = "GetAllMovimientosEnvasesKardexByClienteAsync")]
-        public async Task<ActionResult> GetAllMovimientosEnvasesKardexByClienteAsync(int idCliente, CancellationToken ct)
+        [HttpGet("getAllMovimientosKardexCliente/{clienteId}", Name = "GetAllMovimientosEnvasesKardexByClienteAsync")]
+        public async Task<ActionResult> GetAllMovimientosEnvasesKardexByClienteAsync(int clienteId, CancellationToken ct)
         {
-            var envasesKardex = await _repositoryEnvaseKardex.GetByClienteAsync(idCliente, ct);
+            var envasesKardex = await _repositoryEnvaseKardex.GetByClienteAsync(clienteId, ct);
 
             return Ok(new ApiResponse<IEnumerable<EnvaseKardex>>()
             {

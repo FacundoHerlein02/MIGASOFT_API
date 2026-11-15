@@ -9,13 +9,13 @@ namespace ApiWeb.Validators.Envases
         {
             //Permito el cliente en 0 para movimientos de ajustes
             
-            RuleFor(dto => dto.IdEnvase)
+            RuleFor(dto => dto.EnvaseId)
                 .GreaterThan(0).WithMessage("El ID del envase debe ser un número válido mayor que cero.");
 
-            RuleFor(dto => dto.IdTipoMovimiento)
+            RuleFor(dto => dto.TipoMovimientoId)
                 .NotEmpty().WithMessage("El ID del tipo de movimiento debe ser válido.");                
 
-            RuleFor(dto => dto.IdSucursal)
+            RuleFor(dto => dto.SucursalId)
                 .GreaterThan(0).WithMessage("El ID de la sucursal debe ser un número válido mayor que cero.");
 
             RuleFor(dto => dto.FechaMovimiento)

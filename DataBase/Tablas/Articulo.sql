@@ -1,0 +1,45 @@
+USE MIGASOFT;
+GO
+
+CREATE TABLE Articulo
+(
+	Id INT IDENTITY(1,1) NOT NULL,
+    Codigo VARCHAR(10) NOT NULL,
+	Descripcion VARCHAR(120) NOT NULL,
+    ArticuloTipoId INTEGER NOT NULL,
+    ArticuloMedidaId INTEGER NOT NULL,
+    ControlaStock BIT NOT NULL,
+    AlicuotaIVAId INTEGER NOT NULL,    
+    Activo BIT NOT NULL,
+	CreateUserId INT NOT NULL,
+    CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_Articulo_CreatedDate DEFAULT SYSUTCDATETIME(),
+    UpdatedUserId INT NULL,
+    UpdatedDateUtc DATETIME2(3) NULL,
+    IsDeleted BIT NOT NULL CONSTRAINT DF_Articulo_IsDeleted DEFAULT 0,
+    DeletedUserId INT NULL,
+    DeletedDateUtc DATETIME2(3) NULL,
+    
+    CONSTRAINT PK_Articulo PRIMARY KEY (Id),
+
+    CONSTRAINT FK_Articulo_ArticuloTipo
+        FOREIGN KEY (ArticuloTipoId) REFERENCES ArticuloTipo(Id),
+
+    CONSTRAINT FK_Articulo_UnidadMedida
+        FOREIGN KEY (ArticuloMedidaId) REFERENCES UnidadMedida(Id),
+
+    CONSTRAINT FK_Articulo_AlicuotaIVA
+        FOREIGN KEY (AlicuotaIVAId) REFERENCES AlicuotaIVA(Id)
+)
+
+CREATE UNIQUE INDEX UX_Articulo_Codigo
+ON Articulo(Codigo)
+WHERE IsDeleted = 0;
+
+CREATE INDEX IX_Articulo_ArticuloTipoId
+ON Articulo(ArticuloTipoId);
+
+CREATE INDEX IX_Articulo_UnidadMedidaId
+ON Articulo(ArticuloMedidaId);
+
+CREATE INDEX IX_Articulo_AlicuotaIVAId
+ON Articulo(AlicuotaIVAId);

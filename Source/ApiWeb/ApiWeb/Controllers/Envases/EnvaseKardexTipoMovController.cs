@@ -10,14 +10,14 @@ namespace ApiWeb.Controllers.Envases
     [ApiController]
     public class EnvaseKardexTipoMovController : ControllerBase
     {
-        private readonly IReadOnlyRepository<EnvaseKardexTipoMov,char> _readOnlyRepository;
-        public EnvaseKardexTipoMovController(IReadOnlyRepository<EnvaseKardexTipoMov,char> readOnlyRepository)
+        private readonly IReadOnlyRepository<EnvaseKardexTipoMov,string> _readOnlyRepository;
+        public EnvaseKardexTipoMovController(IReadOnlyRepository<EnvaseKardexTipoMov,string> readOnlyRepository)
         {
             _readOnlyRepository = readOnlyRepository;
         }
 
         [HttpGet("GetEnvaseKardexTipoMov/{id}",Name = "GetEnvaseKardexTipoMovByIdAsync")]
-        public async Task<ActionResult> GetEnvaseKardexTipoMovByIdAsync(char id, CancellationToken ct)
+        public async Task<ActionResult> GetEnvaseKardexTipoMovByIdAsync(string id, CancellationToken ct)
         {
             var resultado = await _readOnlyRepository.GetByIdAsync(id,ct);
             return resultado.ToActionResult("Tipo de movimiento encontrado.");           

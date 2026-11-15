@@ -1,7 +1,6 @@
 ﻿using BizCore.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
+using DCCore.Persistence.Generated;
 using System.Linq.Expressions;
 using System.Text;
 

@@ -1,0 +1,57 @@
+USE MIGASOFT;
+GO
+
+CREATE TABLE ComprobanteDetalle
+(
+	Id INT IDENTITY(1,1) NOT NULL,
+	ComprobanteId INT NOT NULL,
+	/* Orden de carga y de impresion de la linea dentro del comprobante. */
+	Orden SMALLINT NOT NULL,
+	ArticuloId INT NOT NULL,
+	/* Descripcion congelada: un reprint debe mostrar el texto de la epoca. */
+	Descripcion VARCHAR(200) NOT NULL,
+	Cantidad DECIMAL(18,4) NOT NULL,
+	PrecioUnitario DECIMAL(18,4) NOT NULL,
+	Descuento DECIMAL(18,2) NOT NULL CONSTRAINT DF_ComprobanteDetalle_Descuento DEFAULT 0,
+	AlicuotaIVAId INT NOT NULL,
+	/* Porcentaje congelado: una ley cambia el 21% y las facturas viejas no. */
+	AlicuotaIVA DECIMAL(5,2) NOT NULL,
+	Neto DECIMAL(18,2) NOT NULL CONSTRAINT DF_ComprobanteDetalle_Neto DEFAULT 0,
+	IVA DECIMAL(18,2) NOT NULL CONSTRAINT DF_ComprobanteDetalle_IVA DEFAULT 0,
+	CreateUserId INT NOT NULL,
+	CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_ComprobanteDetalle_CreatedDate DEFAULT SYSUTCDATETIME(),
+
+	CONSTRAINT PK_ComprobanteDetalle PRIMARY KEY (Id),
+
+	CONSTRAINT FK_ComprobanteDetalle_Comprobante
+	FOREIGN KEY (ComprobanteId) REFERENCES Comprobante(Id),
+	CONSTRAINT FK_ComprobanteDetalle_Articulo
+	FOREIGN KEY (ArticuloId) REFERENCES Articulo(Id),
+	CONSTRAINT FK_ComprobanteDetalle_AlicuotaIVA
+	FOREIGN KEY (AlicuotaIVAId) REFERENCES AlicuotaIVA(Id),
+
+	CONSTRAINT CK_ComprobanteDetalle_Orden
+	CHECK (Orden > 0),
+
+	CONSTRAINT CK_ComprobanteDetalle_Descripcion
+	CHECK (LEN(LTRIM(RTRIM(Descripcion))) > 0),
+
+	CONSTRAINT CK_ComprobanteDetalle_Cantidad
+	CHECK (Cantidad > 0),
+
+	CONSTRAINT CK_ComprobanteDetalle_PrecioUnitario
+	CHECK (PrecioUnitario >= 0),
+
+	CONSTRAINT CK_ComprobanteDetalle_Importes
+	CHECK (Descuento >= 0 AND Neto >= 0 AND IVA >= 0),
+
+	CONSTRAINT CK_ComprobanteDetalle_AlicuotaIVA
+	CHECK (AlicuotaIVA >= 0 AND AlicuotaIVA <= 100)
+)
+
+CREATE UNIQUE INDEX UX_ComprobanteDetalle_Comprobante_Orden
+ON ComprobanteDetalle(ComprobanteId, Orden);
+
+/* Ventas por articulo. */
+CREATE INDEX IX_ComprobanteDetalle_ArticuloId
+ON ComprobanteDetalle(ArticuloId);

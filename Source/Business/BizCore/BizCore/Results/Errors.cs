@@ -75,7 +75,7 @@ namespace BizCore.Results
                 new(ErrorType.NotFound, "ENV_CLIENTE_SIN_MOVIMIENTOS",
                     $"No se encontraron movimientos de envases del cliente con id {idCliente}.");
 
-            public static AppError TipoMovimientoNoEncontrado(char id) =>
+            public static AppError TipoMovimientoNoEncontrado(string id) =>
                 new(ErrorType.NotFound, "ENV_TIPO_MOV_NO_ENCONTRADO", $"El tipo de movimiento con id {id} no existe.");
         }
     }

@@ -4,11 +4,13 @@
   </Folder>
   <Folder Name="/Business/">
     <Project Path="../Business/BizArticulos/BizArticulos/BizArticulos.csproj" />
+    <Project Path="../Business/BizCatalogos/BizCatalogos/BizCatalogos.csproj" />
     <Project Path="../Business/BizClientes/BizClientes/BizClientes.csproj" />
     <Project Path="../Business/BizCore/BizCore/BizCore.csproj" />
     <Project Path="../Business/BizEnvases/BizEnvases/BizEnvases.csproj" />
     <Project Path="../Business/BizFacturacion/BizFacturacion/BizFacturacion.csproj" />
     <Project Path="../Business/BizImpuestos/BizImpuestos/BizImpuestos.csproj" />
+    <Project Path="../Business/BizListaPrecio/BizListaPrecio/BizListaPrecio.csproj" />
   </Folder>
   <Folder Name="/DataClass/">
     <Project Path="../DataClass/DCArticulos/DCArticulos/DCArticulos.csproj" />

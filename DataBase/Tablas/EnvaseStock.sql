@@ -3,21 +3,27 @@ GO
 
 CREATE TABLE EnvaseStock
 (
-	Id INT IDENTITY PRIMARY KEY NOT NULL,
-	IdSucursal INT NOT NULL,
-	IdEnvase INT NOT NULL,
-	Stock INT NOT NULL,
+	Id INT IDENTITY(1,1) NOT NULL,
+	SucursalId INT NOT NULL,
+	EnvaseId INT NOT NULL,
+	Stock INT NOT NULL CONSTRAINT DF_EnvaseStock_Stock DEFAULT 0,
 	CreateUserId INT NOT NULL,
-    CreatedDate DATETIME2(3) NOT NULL CONSTRAINT DF_EnvaseStock_CreatedDate DEFAULT SYSUTCDATETIME(),
+    CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_EnvaseStock_CreatedDate DEFAULT SYSUTCDATETIME(),
 	UpdatedUserId INT NULL,
-    UpdatedDate DATETIME2(3) NULL,
+    UpdatedDateUtc DATETIME2(3) NULL,
+
+    CONSTRAINT PK_EnvaseStock PRIMARY KEY (Id),
+
 	CONSTRAINT FK_EnvaseStock_Sucursal
-    FOREIGN KEY (IdSucursal)
+    FOREIGN KEY (SucursalId)
     REFERENCES Sucursal(Id),
 	CONSTRAINT FK_EnvaseStock_Envase
-    FOREIGN KEY (IdEnvase)
+    FOREIGN KEY (EnvaseId)
     REFERENCES Envase(Id),
     --Solo 1 vez por sucursal
-    CONSTRAINT UQ_Envase_Sucursal UNIQUE (IdEnvase,IdSucursal),
+    CONSTRAINT UQ_EnvaseStock_Sucursal_Envase UNIQUE (SucursalId, EnvaseId),
     CONSTRAINT CK_EnvaseStock_Stock CHECK (Stock >= 0)
 )
+
+CREATE INDEX IX_EnvaseStock_EnvaseId
+ON EnvaseStock(EnvaseId);

@@ -10,9 +10,9 @@ namespace DCEnvases.Presenters
             return data.Select(x => new EnvaseStockDTO
             {
                 Id = x.Id,
-                IdSucursal = x.IdSucursal,
+                SucursalId = x.SucursalId,
                 Sucursal = x.Sucursal,
-                IdEnvase = x.IdEnvase,
+                EnvaseId = x.EnvaseId,
                 Codigo = x.Codigo,
                 Envase = x.Envase,
                 Stock = x.Stock
