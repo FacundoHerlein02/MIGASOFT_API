@@ -35,6 +35,8 @@ public partial class Articulo
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual AlicuotaIVA AlicuotaIVA { get; set; } = null!;
 
     public virtual ICollection<ArticuloCodigo> ArticuloCodigo { get; set; } = new List<ArticuloCodigo>();

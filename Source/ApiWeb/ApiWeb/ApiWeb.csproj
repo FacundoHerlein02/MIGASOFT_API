@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>b361f07c-9622-4e57-a6ba-8c907860356d</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,7 +21,9 @@
     <ProjectReference Include="..\..\Business\BizEnvases\BizEnvases\BizEnvases.csproj" />
     <ProjectReference Include="..\..\DataClass\DCClientes\DCClientes\DCClientes.csproj" />
     <ProjectReference Include="..\..\DataClass\DCCore\DCCore\DCCore.csproj" />
-    <ProjectReference Include="..\..\DataClass\DCEnvases\DCEnvases\DCEnvases.csproj" />	  
+    <ProjectReference Include="..\..\DataClass\DCEnvases\DCEnvases\DCEnvases.csproj" />
+	<ProjectReference Include="..\..\Business\BizCuentasCorrientes\BizCuentasCorrientes\BizCuentasCorrientes.csproj" />
+	<ProjectReference Include="..\..\DataClass\DCCuentasCorrientes\DCCuentasCorrientes\DCCuentasCorrientes.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,8 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace BizCore.Results;
 
-namespace BizCore.Results
-{
-    public sealed record AppError(ErrorType Type, string Code, string Message);
-}
+public sealed record AppError(ErrorType Type, string Code, string Message);

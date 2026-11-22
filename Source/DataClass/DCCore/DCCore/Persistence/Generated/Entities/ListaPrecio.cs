@@ -29,6 +29,8 @@ public partial class ListaPrecio
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual ICollection<ClienteListaPrecio> ClienteListaPrecio { get; set; } = new List<ClienteListaPrecio>();
 
     public virtual ICollection<ListaPrecioDetalle> ListaPrecioDetalle { get; set; } = new List<ListaPrecioDetalle>();

@@ -37,6 +37,8 @@ public partial class Cliente
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual CategoriaIVA CategoriaIVA { get; set; } = null!;
 
     public virtual ICollection<ChequeKardex> ChequeKardex { get; set; } = new List<ChequeKardex>();

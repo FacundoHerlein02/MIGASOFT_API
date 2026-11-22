@@ -27,6 +27,8 @@ public partial class ListaPrecioDetalle
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual Articulo Articulo { get; set; } = null!;
 
     public virtual ListaPrecio ListaPrecio { get; set; } = null!;

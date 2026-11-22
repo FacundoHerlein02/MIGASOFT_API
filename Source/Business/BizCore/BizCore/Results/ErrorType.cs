@@ -1,8 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace BizCore.Results;
 
-namespace BizCore.Results
-{
-    public enum ErrorType { Validation, NotFound, Conflict, Business , Unexpected}
-}
+public enum ErrorType { Validation, NotFound, Conflict, Business , Unexpected}

@@ -25,5 +25,7 @@ public partial class TipoContacto
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public string Formato { get; set; } = null!;
+
     public virtual ICollection<ClienteContacto> ClienteContacto { get; set; } = new List<ClienteContacto>();
 }

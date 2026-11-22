@@ -25,6 +25,8 @@ public partial class Envase
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual ICollection<ClienteEnvaseSaldo> ClienteEnvaseSaldo { get; set; } = new List<ClienteEnvaseSaldo>();
 
     public virtual ICollection<EnvaseKardex> EnvaseKardex { get; set; } = new List<EnvaseKardex>();

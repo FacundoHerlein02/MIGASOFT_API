@@ -1,10 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace DCArticulos.Repository;
 
-namespace DCArticulos.Repository
+internal class ArticuloRepository
 {
-    internal class ArticuloRepository
-    {
-    }
 }

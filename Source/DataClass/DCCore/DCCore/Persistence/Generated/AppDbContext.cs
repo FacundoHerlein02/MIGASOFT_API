@@ -138,6 +138,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Descripcion)
                 .HasMaxLength(120)
                 .IsUnicode(false);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
             entity.HasOne(d => d.AlicuotaIVA).WithMany(p => p.Articulo)
@@ -385,6 +388,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.RazonSocial)
                 .HasMaxLength(150)
                 .IsUnicode(false);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
             entity.HasOne(d => d.CategoriaIVA).WithMany(p => p.Cliente)
@@ -855,6 +861,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Descripcion)
                 .HasMaxLength(50)
                 .IsUnicode(false);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
         });
 
@@ -995,6 +1004,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Descripcion)
                 .HasMaxLength(50)
                 .IsUnicode(false);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
             entity.HasOne(d => d.Moneda).WithMany(p => p.ListaPrecio)
@@ -1016,6 +1028,9 @@ public partial class AppDbContext : DbContext
                 .HasDefaultValueSql("(sysutcdatetime())", "DF_ListaPrecioDetalle_CreatedDate");
             entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
             entity.Property(e => e.Precio).HasColumnType("decimal(18, 4)");
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
             entity.HasOne(d => d.Articulo).WithMany(p => p.ListaPrecioDetalle)
@@ -1325,6 +1340,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
             entity.Property(e => e.Descripcion)
                 .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.Formato)
+                .HasMaxLength(10)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
         });

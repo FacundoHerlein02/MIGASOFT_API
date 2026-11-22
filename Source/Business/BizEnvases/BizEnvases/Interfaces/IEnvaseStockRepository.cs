@@ -1,13 +1,8 @@
-﻿using BizEnvases.Entities;
-using BizEnvases.QueryResults;
-using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using BizEnvases.QueryResults;
 
-namespace BizEnvases.Interfaces
+namespace BizEnvases.Interfaces;
+
+public interface IEnvaseStockRepository
 {
-    public interface IEnvaseStockRepository
-    {
-        Task<IEnumerable<EnvaseStockQueryResult>> GetStockAsync(int id, CancellationToken ct);
-    }
+    Task<IEnumerable<EnvaseStockQueryResult>> GetStockAsync(int id, CancellationToken ct);
 }

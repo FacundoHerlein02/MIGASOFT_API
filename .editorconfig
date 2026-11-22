@@ -1,0 +1,37 @@
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+
+# Usings: fuera del namespace, System primero, ninguno sin uso
+csharp_using_directive_placement = outside_namespace:error
+dotnet_diagnostic.IDE0065.severity = error
+dotnet_sort_system_directives_first = true
+dotnet_diagnostic.IDE0005.severity = error
+
+# Namespaces: solo de archivo (file-scoped)
+csharp_style_namespace_declarations = file_scoped:error
+dotnet_diagnostic.IDE0161.severity = error
+
+# Los métodos async deben terminar en "Async"
+dotnet_diagnostic.IDE1006.severity = error
+dotnet_naming_rule.async_methods_end_in_async.severity = error
+dotnet_naming_rule.async_methods_end_in_async.symbols = async_methods
+dotnet_naming_rule.async_methods_end_in_async.style = end_in_async
+
+dotnet_naming_symbols.async_methods.applicable_kinds = method
+dotnet_naming_symbols.async_methods.required_modifiers = async
+
+dotnet_naming_style.end_in_async.capitalization = pascal_case
+dotnet_naming_style.end_in_async.required_suffix = Async
+
+# Las acciones de controller quedan exentas: ASP.NET Core le quita el sufijo "Async" al nombre de la acción
+[**/Controllers/**.cs]
+dotnet_naming_rule.async_methods_end_in_async.severity = none
+
+# Salida del scaffold de EF Core: la regenera "dotnet ef dbcontext scaffold", nunca se edita a mano.
+# Solo se silencian reglas de estilo; "generated_code = true" desactivaría el contexto nullable (CS8669).
+[**/Persistence/Generated/**.cs]
+dotnet_diagnostic.IDE0005.severity = none
+dotnet_diagnostic.IDE0161.severity = none

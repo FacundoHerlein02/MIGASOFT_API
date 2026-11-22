@@ -18,8 +18,8 @@
 		<PackagePattern>*</PackagePattern>
 		</PackageSourceMapping>
 	</ItemGroup>
-	
+
 	<ItemGroup>
-	  <ProjectReference Include="..\..\..\Business\BizCore\BizCore\BizCore.csproj" />
+		<ProjectReference Include="..\..\..\Business\BizCore\BizCore\BizCore.csproj" />
 	</ItemGroup>
 </Project>

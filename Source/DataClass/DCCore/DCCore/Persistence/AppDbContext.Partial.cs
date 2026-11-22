@@ -7,10 +7,10 @@ public partial class AppDbContext
 {
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
-        // SQL Server is the single authority on deletes.
-        // No FK may cascade, be nulled out, or be severed in memory by EF:
-        // removing a parent must fail with SqlException 547 instead of
-        // silently touching or orphaning its children.
+        // SQL Server es la única autoridad sobre los borrados.
+        // Ninguna FK puede borrar en cascada, quedar en null ni cortarse en memoria por EF:
+        // borrar un padre debe fallar con SqlException 547 en lugar de
+        // tocar o dejar huérfanos a sus hijos en silencio.
         foreach (var entityType in modelBuilder.Model.GetEntityTypes().Cast<IMutableEntityType>())
         {
             foreach (var foreignKey in entityType.GetForeignKeys())

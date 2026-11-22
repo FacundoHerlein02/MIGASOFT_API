@@ -15,6 +15,8 @@ CREATE TABLE ListaPrecio
     IsDeleted BIT NOT NULL CONSTRAINT DF_ListaPrecio_IsDeleted DEFAULT 0,
     DeletedUserId INT NULL,
     DeletedDateUtc DATETIME2(3) NULL,
+    -- Concurrencia optimista: SQL Server la cambia sola en cada UPDATE de la fila.
+    RowVersion ROWVERSION NOT NULL,
     
     CONSTRAINT PK_ListaPrecio PRIMARY KEY (Id),
 

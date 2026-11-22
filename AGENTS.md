@@ -1,7 +1,8 @@
-# AGENTS.md — MIGASOFT
+# AGENTS.md — MIGASOFT_API
 
-Monorepo con dos soluciones .NET 10 independientes: `MIGASOFT_API/` (ASP.NET Core Web API) y
-`MIGASOFT_UI/` (cliente WPF). El dominio, los nombres de clases y los mensajes al usuario van **en español**.
+ASP.NET Core Web API en .NET 10 con **Clean Architecture** (puertos y adaptadores, nomenclatura Biz/DC).
+Este archivo es **exclusivo de la API**. Las reglas comunes a API y UI viven en `../AGENTS.md`.
+El dominio, los nombres de clases y los mensajes al usuario van **en español**.
 
 ## 0. El versionado es del humano — no lo toques nunca
 
@@ -13,14 +14,15 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 
 ## 1. Reglas inquebrantables
 
-- **Nunca cruces la dirección de dependencias:** `Business` no conoce EF Core, `DataClass` ni `System.Windows`.
-- **La API no tiene autenticación ni autorización.** No asumas usuario logueado: el usuario de auditoría está
-  hardcodeado en `1`. No inventes un login ni agregues `[Authorize]` por iniciativa propia.
+- **Regla de dependencias de Clean Architecture:** las dependencias apuntan hacia adentro.
+  `Business` no conoce EF Core, `DataClass`, `ApiWeb` ni ASP.NET.
+- **La API no tiene autenticación ni autorización.** No asumas usuario logueado. No inventes un login ni
+  agregues `[Authorize]` por iniciativa propia.
 - **Nunca agregues `Version=` a un `<PackageReference>`.** Hay Administración Central de Paquetes: la versión
-  vive en `Directory.Packages.props`. No actualices versiones por iniciativa propia.
+  vive en `Source/Directory.Packages.props`. No actualices versiones por iniciativa propia.
 - **Nunca metas secretos ni valores atados a una máquina al repo:** connection strings, rutas absolutas,
   tokens, `bin/`, `obj/`.
-- **No inventes tests ni comandos de test.** No existe proyecto de tests en el repo.
+- **Nunca edites `Persistence/Generated/` a mano.** Es salida del scaffold y se sobrescribe (ver §8).
 - **No refactorices en grande si no se te pidió.**
 - Si una regla no se puede cumplir por una limitación real del código, **decilo explícitamente**.
   Nunca simules que la cumpliste.
@@ -30,125 +32,254 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 - `Impacto` del tipo de movimiento: `'S'` suma stock y baja la deuda del cliente; `'R'` resta stock y sube la deuda.
 - No se permite stock negativo ni que el cliente quede con envases a favor.
 - `Cantidad > 0`, validado en FluentValidation y en un `CHECK` de SQL.
-- `IdCliente == 0` o `null` significa ajuste: no toca el saldo del cliente.
-
-Si tocás una regla de negocio, tiene que existir un test que falle sin tu cambio. Si no hay proyecto de tests, crearlo es parte del trabajo.
+- `ClienteId == 0` o `null` significa ajuste: no toca el saldo del cliente.
 
 ## 3. Comandos
 
+Desde la raíz del repo (`MIGASOFT_API/`):
+
 ```powershell
-dotnet build MIGASOFT_API/Source/MIGASOFT_API/MIGASOFT_API.slnx
-dotnet run   --project MIGASOFT_API/Source/ApiWeb/ApiWeb/ApiWeb.csproj
-
-dotnet build MIGASOFT_UI/Source/MIGASOFT/MIGASOFT.slnx
-dotnet run   --project MIGASOFT_UI/Source/MIGASOFT/MIGASOFT.App/MIGASOFT.App/MIGASOFT.App.csproj
+dotnet build Source/MIGASOFT_API/MIGASOFT_API.slnx
+dotnet run   --project Source/ApiWeb/ApiWeb/ApiWeb.csproj
+dotnet format style Source/MIGASOFT_API/MIGASOFT_API.slnx            # corrige el estilo
+dotnet format style Source/MIGASOFT_API/MIGASOFT_API.slnx --verify-no-changes
 ```
 
+- Scaffold DB-first (regenera `AppDbContext` y `Generated/Entities`): el comando exacto está en
+  `Documentacion/DbFirst_Scaffold.txt`.
 - SDK .NET 10 (verificado con 10.0.402), sin `global.json`.
-- La salida de compilación va a `<área>/bin` vía `root.marker`: no la muevas ni la versiones.
+- La salida de compilación va a `bin/` en la raíz vía `root.marker`: no la muevas ni la versiones.
 - Swagger solo en Development: `https://localhost:7137/swagger`.
+- **No hay proyecto de tests todavía** (ver §7). No inventes comandos de test.
 
-## 4. Arquitectura — brújula, no mapa
-
-Vas a leer el código igual; esto es solo para saber dónde va cada cosa.
-
-**API** — puertos y adaptadores (nomenclatura Biz/DC):
+## 4. Arquitectura — Clean Architecture
 
 ```
-ApiWeb (composition root)  →  Business (Biz*)  ←  DataClass (DC*)  →  DCShared (EF Core)
+ApiWeb (presentación + composition root) → Business (dominio + aplicación) ← DataClass (infraestructura)
 ```
 
-- `Business`: entidades, `UseCases`, `QueryResults` y **puertos (interfaces)**. No conoce EF Core ni `DataClass`.
-- `DataClass`: implementa los puertos — `Repository`, `Presenter`, `Mapper`, `DTO`.
-- `DCShared`: `AppDbContext` y las clases `*Model` de persistencia.
-- **Escritura**: `Controller` → valida → caso de uso o `IRepository<T>` → `Repository`.
+| Capa | Proyectos | Contiene |
+|---|---|---|
+| **Dominio + aplicación** | `Business/Biz<Área>` | `Entities`, `Domain` (reglas puras y constantes, sin I/O), `UseCases`, `Commands` (entrada de un caso de uso de escritura que combina varias entidades), `Interfaces` (**solo** interfaces: los puertos; sus tipos de entrada o salida van en `Commands`, `QueryResults` o `Domain`), `QueryResults` (resultados de consultas) |
+| **Núcleo compartido** | `Business/BizCore` | `Results` (`Result`, `AppError`, `ErrorType`, `Errors`), `Validations` (p. ej. `Cuit`), puertos genéricos |
+| **Infraestructura** | `DataClass/DC<Área>` | `Repository` — implementa los puertos de persistencia |
+| **Persistencia** | `DataClass/DCCore` | `Persistence/Generated` (`AppDbContext` + entidades scaffoldeadas) y `Transactions/UnitOfWork`. De `Business` solo referencia `BizCore` |
+| **Presentación** | `ApiWeb` | `Controllers/<Área>`, `Contracts/<Área>` (requests y DTO de salida), `Presenters/<Área>`, `Validators/<Área>`, `Responses` (`ApiResponse<T>`, `ApiError`), `Extensions`, `Middleware`, `Time` |
+
+**Puertos genéricos** (`BizCore/Interfaces`) — usalos antes de crear uno por módulo:
+
+| Puerto | Para |
+|---|---|
+| `IReadOnlyRepository<T, TKey>` | `GetByIdAsync` → `Result<T>`, `GetAllAsync` |
+| `IGenericRepository<T>` | `AddAsync` / `UpdateAsync` → `Result<T>` |
+| `IGenericBrowseRepository<T>` | `BrowseAsync(texto, límite)` |
+| `IPresenter<TIn, TOut>` | Puerto de salida: `QueryResult` → DTO. Lo implementa `ApiWeb/Presenters` |
+| `IUnitOfWork` | `ExecuteInTransactionAsync`: ejecuta una operación de forma atómica. Commit si devuelve `Success`; rollback si devuelve `Failure` o lanza una excepción. Lo implementa `DCCore/Transactions/UnitOfWork` |
+
+Un repositorio implementa solo los puertos que necesita y se registra una vez, exponiendo cada puerto con
+`sp.GetRequiredService<XRepository>()` (ver `EnvaseRepository` en `Program.cs`). Un puerto específico de módulo
+(`Biz<Área>/Interfaces`) solo existe cuando la operación no encaja en uno genérico (p. ej. `IEnvaseKardexRepository`).
+
+**Flujos:**
+- **Escritura**: `Controller` → (validación automática de FluentValidation) → `UseCase` → puerto → `Repository`.
 - **Lectura con transformación**: `Repository` → `QueryResult` → `UseCase` → `Presenter` → `DTO` → `ApiResponse<T>`.
 
-**UI**: `MIGASOFT.App` (composition root, `App.OnStartup` registra todo) → `Presentation/*` (`UserControl` `frm*`)
-→ `Services/*` (HttpClient `"Api"`) → `DTOs/*`. **No hay MVVM todavía**: es un objetivo, no el estado actual.
+### Módulos
+
+| Módulo | Qué posee |
+|---|---|
+| `BizCatalogos` | Catálogos transversales: Moneda, Sucursal, Provincia, Localidad |
+| `BizClientes` | Ficha del cliente: Cliente, ClienteDireccion, ClienteContacto y sus tipos |
+| `BizArticulos` | Articulo, ArticuloCodigo, ArticuloTipo, UnidadMedida |
+| `BizImpuestos` | AlicuotaIVA, CategoriaIVA |
+| `BizListaPrecio` | ListaPrecio, ListaPrecioDetalle, ClienteListaPrecio |
+| `BizEnvases` | Envase, EnvaseStock, EnvaseKardex, ClienteEnvaseSaldo |
+| `BizFacturacion` | El documento y **cómo se cobra**: Comprobante, ComprobanteDetalle, ComprobanteCAE, ComprobanteMedioPago, TipoComprobante*, Secuencia*, TipoMedioPago, MarcaTarjeta, PlanFinanciacion, CondicionVenta |
+| `BizCuentasCorrientes` | La deuda: ClienteCuentaCorriente, ClienteCuentaCorrienteAutorizado, ComprobanteVencimiento, Imputacion, TasaMora |
+| `BizTesoreria` | El instrumento físico y su recorrido: Banco, Cheque, ChequeKardex, ChequeKardexTipoMov |
+
+**Criterio de pertenencia:** una entidad va al módulo dueño de su ciclo de vida, no al de la tabla a la que apunta.
+Prueba: un cheque existe aunque no haya comprobante (Tesorería); un `ComprobanteMedioPago` no existe sin
+comprobante (Facturación).
+
+**Dependencias entre módulos `Biz`:** están permitidas, pero **siempre en un solo sentido**: nunca un ciclo.
+Hoy existe `BizClientes` → `BizCuentasCorrientes` (el alta de cliente crea su cuenta corriente). Por eso
+`BizCuentasCorrientes` **nunca** referencia `BizClientes`: conoce al cliente solo por su `ClienteId`.
+Antes de agregar una referencia nueva entre módulos, verificá que no cierre un ciclo.
 
 ## 5. Convenciones
 
-- **Respuesta**: toda acción devuelve `ApiResponse<T>` — `Ok(new ApiResponse<T> { IsSuccess = true, Message = "...", Data = x })`.
-- **Controladores**: `[Route("MIGASOFT/[controller]")]` + `[ApiController]`, cada acción con `Name = "..."` (la UI arma sus rutas relativas a `MIGASOFT/`).
-- **Errores**: lanzá excepciones de dominio y dejá que el middleware las traduzca — `NotFoundException` 404, `ValidationException` 400, `BusinessException` 422, `ArgumentNullException` 400, cualquier otra 500.
-- **Validación**: FluentValidation (`AbstractValidator<T>`) en `ApiWeb/Validators/<Área>/`, registrada **a mano** en `Program.cs`.
-- **Persistencia**: proyección con `Select` directo a la entidad de negocio. `NotFoundException` solo cuando una búsqueda **por id** no devuelve nada. Los nombres de tabla se remapean a singular en `AppDbContext.OnModelCreating` con `ToTable(...)`.
-- **Escrituras multi-tabla**: transacción explícita con `RollbackAsync` en el `catch` y caché por clave. Ver `EnvaseKardexRepository.RegistrarMovimientoAsync`.
-- **Registro de servicios**: siempre en `Program.cs` (API) o `App.OnStartup` (UI). **No hay escaneo automático de ensamblados.**
+- **Errores con `Result`, no con excepciones.** Casos de uso y repositorios devuelven `Result` / `Result<T>` con
+  un `AppError` del catálogo (ver §5.1). El controller hace `resultado.ToActionResult("mensaje")`.
+- **Excepciones**: solo para lo inesperado. `ExceptionHandlingMiddleware` las loguea y responde 500 con `ApiResponse`.
+- **Respuesta**: toda acción devuelve `ApiResponse<T>`, normalmente vía `ToActionResult`.
+- **Controladores**: `[Route("MIGASOFT/[controller]")]` + `[ApiController]`, cada acción con `Name = "..."`
+  (la UI arma sus rutas relativas a `MIGASOFT/`). Reciben `CancellationToken` y solo orquestan: sin lógica.
+- **Requests de entrada**: `record` en `ApiWeb/Contracts/<Área>/`.
+- **Validación**: FluentValidation (`AbstractValidator<T>`) en `ApiWeb/Validators/<Área>/`, registrada **a mano** en
+  `Program.cs`. `AddFluentValidationAutoValidation()` la ejecuta sola sobre `[FromBody]`, y
+  `InvalidModelStateResponseFactory` responde 400 con `Errors.Generales.SolicitudInvalida`.
+- **Entidades Biz**: son el espejo escalar de `Persistence/Generated/Entities` — mismas propiedades, mismos tipos,
+  **sin propiedades de navegación**. El repositorio traduce entre las dos.
+- **Persistencia**: proyección con `Select` directo a la entidad de negocio o al `QueryResult`.
+  `NotFound` solo cuando una búsqueda **por id** no devuelve nada; una búsqueda sin resultados es una lista vacía.
+- **Escrituras multi-tabla**:
+  - **Dentro de un repositorio** (un agregado): transacción explícita y un único `SaveChangesAsync`. Ver `EnvaseKardexRepository.RegistrarMovimientosAsync`.
+  - **Entre repositorios o módulos**: el `UseCase` declara el límite con `IUnitOfWork.ExecuteInTransactionAsync`, y los
+    repositorios no saben que hay una transacción. Todos comparten el mismo `AppDbContext` scoped, así que quedan adentro.
+    Las lecturas de validación van **antes** de abrir la transacción. Ver `AddClienteUseCase`.
 - **Dónde vive la lógica**: en el dominio o en el `UseCase`. Un `Repository` traduce entre persistencia y dominio — **no decide reglas**.
-- **Casos de uso**: toda operación con lógica es un caso de uso resuelto por DI. Nunca `new` dentro de un controlador.
+  Excepción acotada: un invariante que debe garantizarse bajo concurrencia (p. ej. stock no negativo) se **chequea** en el
+  repositorio con un `UPDATE ... WHERE` atómico, pero el repositorio solo informa qué pasó (`ResultadoRegistroKardex`) y el
+  `UseCase` decide qué error es. Ver `AddMovimientoEnvaseKardexUseCase`.
+- **Casos de uso**: constructor primario, método `ExecuteAsync(..., CancellationToken)` que devuelve `Result`/`Result<T>`,
+  resueltos por DI. Nunca `new` dentro de un controlador.
+- **Registro de servicios**: siempre en `Program.cs`. **No hay escaneo automático de ensamblados.**
+- **Tiempo**: `TimeProvider` inyectado (`ApiWeb/Time/ZonaHoraria`, zona en `appsettings.json` → `ZonaHoraria`).
+  Auditoría (`*DateUtc`) con `GetUtcNow()`; fechas de negocio (`DateOnly`) con `GetLocalNow()`.
+  Nunca `DateTime.Now` ni `DateTime.UtcNow`.
+- **Logging**: Serilog, configurado en `appsettings.json` (`Serilog:WriteTo`). Usá `ILogger<T>` con parámetros, no concatenación.
 - **Sin abstracciones duplicadas**: antes de crear una interfaz o servicio, verificá si ya existe uno equivalente.
+
+### 5.1 Catálogo de errores
+
+Todo error que la API devuelve a un cliente sale de **un único catálogo**: `Business/BizCore/BizCore/Results/Errors.cs`.
+Es la fuente de verdad. **Nunca** armes un `AppError` suelto en un caso de uso, repositorio o controller.
+
+**Forma de un error** — `AppError(ErrorType Type, string Code, string Message)`:
+
+| Campo | Regla |
+|---|---|
+| `Code` | `<ÁREA>_<MOTIVO>` en mayúsculas, **estable**: la UI decide por el código, no por el mensaje. Nunca renombres un código existente |
+| `Type` | Define el status HTTP (tabla de abajo) |
+| `Message` | En español, para mostrar al usuario. Puede cambiar sin romper a nadie |
+
+**Prefijos por área**: `GEN_` (generales), `CLI_` (Clientes), `ENV_` (Envases). Un área nueva agrega su clase anidada en
+`Errors` con su prefijo (p. ej. `Errors.Facturacion` → `FAC_`).
+
+**`ErrorType` → HTTP** (lo traduce `ApiWeb/Extensions/ResultExtensions.ToActionResult`):
+
+| `ErrorType` | HTTP | Cuándo |
+|---|---|---|
+| `Validation` | 400 | La entrada está mal formada o incompleta |
+| `NotFound` | 404 | Un recurso pedido **por id** no existe (una búsqueda sin resultados es lista vacía, no 404) |
+| `Conflict` | 409 | Choca con el estado actual (p. ej. un código duplicado) |
+| `Business` | 422 | La entrada es válida pero viola una regla de negocio (p. ej. stock negativo) |
+| `Unexpected` | 500 | Lo usa el middleware para excepciones no manejadas |
+
+**Forma de la respuesta de error** — siempre `ApiResponse<object>`:
+
+```json
+{
+  "isSuccess": false,
+  "message": "Stock insuficiente. No se puede realizar la operación.",
+  "errors": [ { "code": "ENV_STOCK_INSUFICIENTE", "type": "Business", "message": "...", "field": null } ]
+}
+```
+
+`message` es el del primer error; `errors` trae todos. `field` solo viene en errores de validación de entrada.
+
+**Quién produce cada error:**
+- **FluentValidation** (validación automática de `[FromBody]`): `InvalidModelStateResponseFactory` en `Program.cs` devuelve
+  400 con un `GEN_SOLICITUD_INVALIDA` por cada campo inválido, con `field` cargado.
+- **Casos de uso y repositorios**: `Result.Failure(Errors.<Área>.<Error>)`.
+- **Excepciones no manejadas**: `ExceptionHandlingMiddleware` → 500 `GEN_INESPERADO`. En Development el mensaje es el de la
+  excepción; fuera de Development, un mensaje genérico con el `TraceId` para buscar en el log.
+
+**Agregar un error**: en la clase de su área dentro de `Errors.cs`; `static readonly` si el mensaje es fijo, método
+(`public static AppError X(int id) => ...`) si lleva datos. Elegí el `ErrorType` con la tabla de arriba.
 
 ## 6. Estándar obligatorio para código nuevo
 
 El repo **todavía no cumple** varias de estas. Aplicalas igual en lo nuevo: **nunca copies lo viejo.**
 
-**Código limpio** — nombres con el sufijo `Async` (`GetAllAsync`, no `GetAllASync`); sin código muerto, comentado ni stubs; sin valores mágicos: el usuario de auditoría, los estados, los impactos y los límites salen de constantes o configuración con nombre, no de literales como el `1` hardcodeado.
+**Estilo — lo hace cumplir el compilador.** `.editorconfig` + `EnforceCodeStyleInBuild` en `Directory.Build.props`:
+violar cualquiera de estas reglas **rompe el build**.
 
-**Prácticas .NET modernas que hoy no existen en el repo**
-- **`CancellationToken`** de punta a punta: toda acción de controlador y todo método async que toca I/O lo recibe y lo propaga hasta EF Core.
-- **`record`** para contratos inmutables: DTOs, `QueryResult` y payloads. No clases con setters.
+| Regla | Diagnóstico |
+|---|---|
+| Namespace de archivo (`namespace X;`), nunca de bloque | IDE0161 |
+| Sin `using` sin uso | IDE0005 |
+| `using` fuera del namespace | IDE0065 |
+| Todo método `async` termina en `Async` (excepto acciones de controller) | IDE1006 |
+
+`Persistence/Generated/` está exenta. Si el build falla por estilo, corré `dotnet format style` y revisá el diff.
+
+**Código limpio** — sin código muerto, comentado ni stubs; sin valores mágicos: estados, impactos y límites salen de
+constantes o configuración con nombre.
+
+**Comentarios** — **siempre en español**, cortos, explicando qué hace y por qué (no repitan el código). Clases, puertos y
+métodos públicos no obvios llevan un `/// <summary>`. Esto incluye el `.editorconfig` y los `.props`.
+
+**Prácticas .NET**
+- **`CancellationToken`** de punta a punta: toda acción de controller y todo método async que toca I/O lo recibe y lo propaga hasta EF Core.
+- **`record`** para contratos inmutables: requests, DTOs y `QueryResult`.
 - **Nullability real**: `Nullable` está activo. Toda propiedad no nullable se declara `required` o se inicializa. **No dejes warnings CS8618 nuevos.**
 - **`IOptions<T>`** para configuración tipada, en vez de `Configuration["clave"]` disperso.
-- **`ILogger<T>`** con logging estructurado (parámetros, no concatenación) en casos de uso y adaptadores que deciden.
-- **`TimeProvider`** inyectado para el tiempo. No llames `DateTime.Now` ni `DateTime.UtcNow` en la lógica. **Un solo origen de tiempo, en UTC.**
 - Sin estado compartido mutable en servicios singleton.
 
 **Rendimiento**
 - Ninguna consulta trae una tabla completa: `Take`/paginación, `AsNoTracking()` en lo de solo lectura, `Select` antes de materializar y nada de consultar dentro de un `foreach`.
 - Async de punta a punta, sin `.Result` ni `.Wait()`.
 
-Lo que el repo **ya hace bien** y hay que conservar: el kardex escribe en una sola transacción con un único
-`SaveChangesAsync` y caché por clave, y las llamadas WPF usan `await` con botón deshabilitado y `try/finally`.
-
 ## 7. Antes de dar algo por terminado
 
-1. Compilá la solución que tocaste y confirmá **0 errores**.
+1. Compilá la solución y confirmá **0 errores** (incluye las reglas de estilo).
 2. **No agregues warnings nuevos.** Si tocaste un archivo, dejalo con menos de los que tenía.
-3. Si cambiaste una regla de negocio, tiene que haber un test que falle sin tu cambio.
-4. Si tocaste un contrato (DTO de API o UI), verificá **los dos lados**: renombrar un campo rompe la UI en silencio porque el JSON se deserializa sin validación.
-5. Si cambiaste el esquema, actualizá el script SQL **y** el `*Model` **y** `AppDbContext`.
+3. **Tests**: no hay proyecto de tests. Si cambiás una regla de negocio, crear el proyecto de tests y un test que falle
+   sin tu cambio **es parte del trabajo**. Fuera de ese caso, no inventes tests ni comandos de test.
+4. Si tocaste un contrato (request, DTO o `ApiResponse`), avisá: la UI deserializa el JSON sin validación y un
+   campo renombrado la rompe en silencio.
+5. Si cambiaste el esquema, seguí la receta del §8 completa.
 
 ## 8. Recetas
 
 **Agregar un endpoint**, en este orden:
 `Entidad` (`Biz<Área>/Entities`) → `puerto` (`Biz<Área>/Interfaces`) → `Repository` (`DC<Área>/Repository`)
-→ `UseCase` con la lógica (`Biz<Área>/UseCases`) → `QueryResult` + `Presenter` + `DTO` si la lectura necesita
-otra forma → `Validator` (`ApiWeb/Validators/<Área>`) → acción devolviendo `ApiResponse<T>` con `CancellationToken`
+→ error en `Errors.<Área>` si hace falta → `UseCase` con la lógica (`Biz<Área>/UseCases`)
+→ `QueryResult` + `Presenter` (`ApiWeb/Presenters/<Área>`) + `DTO` (`ApiWeb/Contracts/<Área>`) si la lectura necesita otra forma
+→ request en `ApiWeb/Contracts/<Área>`
+→ `Validator` (`ApiWeb/Validators/<Área>`) → acción con `CancellationToken` que devuelve `ToActionResult(...)`
 → **registrar todo en `Program.cs`**.
 
-**Cambiar el esquema de la base** — no hay migraciones EF, hay que hacer las tres cosas juntas:
-script en `MIGASOFT_API/DataBase/Tablas/*.sql` **+** clase `*Model` en `DCShared/Models/` **+** `AppDbContext`
-(`DbSet` y `ToTable`); ajustá también los `Select` que la usan.
+**Cambiar el esquema de la base** — DB-first, no hay migraciones EF:
+1. Script en `DataBase/Tablas/<Tabla>.sql` y aplicarlo a la base.
+2. Regenerar con el comando de `Documentacion/DbFirst_Scaffold.txt`.
+3. Actualizar la entidad Biz espejo (§5) y los `Select` que la usan.
+
+**Agregar un módulo `Biz<Área>`**: nombre en **plural** (`BizCuentasCorrientes`, no `BizCuentaCorriente`);
+`Business/Biz<Área>/Biz<Área>/Biz<Área>.csproj` + `Business/Biz<Área>/Biz<Área>.slnx` + alta en
+`Source/MIGASOFT_API/MIGASOFT_API.slnx`.
 
 ## 9. Trampas y deuda
 
 ### Trampas — cosas que no se ven en el código
 
-- Hay rutas **excluidas de compilación** donde poner archivos no hace nada, en silencio: `ApiWeb/Validators/Clientes/**`, `BizClientes/Interfaces/**`, `BizClientes/UseCases/**`.
-- `DCGenerics/Repository/GenericRepository.cs` lanza `NotImplementedException` y no está registrado: no lo uses.
-- `DCEnvases/Mappers/EnvaseMapper.cs` es un stub vacío y no está registrado.
-- `ApiWeb/appsettings.json` tiene un connection string atado a una máquina (`Server=FACUU\FACU`) y está versionado. Movelo a `appsettings.Development.json` o a user-secrets.
-- Warnings preexistentes que **no** tenés que "arreglar" de paso: NU1903/NU1902 (`System.Security.Cryptography.Pkcs` 9.0.4 trae vulnerabilidades transitivas) y NU1507 (doble origen de paquetes).
-- La UI apunta a `https://localhost:7137/MIGASOFT/`: si la API no está levantada, falla en runtime, no al compilar.
+- El connection string **no está en `appsettings.json`**: en desarrollo sale de user-secrets y en los servidores de la
+  variable de entorno `ConnectionStrings__DefaultConnection`. Si falta, la API no arranca (chequeo en `Program.cs`).
+  El scaffold también lo lee de user-secrets. Nunca lo vuelvas a poner en un archivo versionado.
+- `FluentValidation.AspNetCore` **sí se usa** (`AddFluentValidationAutoValidation()` en `Program.cs`): no lo saques.
+- `Serilog.Sinks.File` no aparece en ningún `.cs`, pero lo usa `appsettings.json`: no lo saques.
+- Warnings preexistentes que **no** tenés que "arreglar" de paso: NU1903/NU1902 (`System.Security.Cryptography.Pkcs` 9.0.4
+  trae vulnerabilidades transitivas) y NU1507 (doble origen de paquetes).
 
 ### Deuda — NO imites estos patrones
 
 | Deuda | Dónde | Al tocar ese código |
 |---|---|---|
-| Las reglas de negocio viven en el `Repository` y el `UseCase` es un pass-through | `EnvaseKardexRepository.RegistrarMovimientoAsync`, `AddMovimientoEnvaseKardexUseCase` | Toda regla nueva va al `UseCase`, no al repositorio |
-| `FechaMovimiento` se valida y después se descarta | `EnvaseKardexRepository.cs:143` | Respetar la fecha recibida o sacarla del contrato |
-| `DateTime.Now` (local) mezclado con `DateTime.UtcNow` | API y UI | Unificar en UTC vía `TimeProvider` |
-| El controlador hace `new` del caso de uso a mano | `EnvasesController` | Resolverlo por DI |
-| La presentación depende de los DTO del adaptador | `ApiWeb` → `DCEnvases.DTO` | El DTO de salida pertenece al núcleo |
-| Consultas sin tope y sin `AsNoTracking` | `GetAllEnvasesAsync`, `GetAllMovimientosKardexAsync` | Paginar y agregar `AsNoTracking` |
-| Una búsqueda sin resultados devuelve 404 | `EnvaseRepository`, `ClienteRepository` | Lista vacía; 404 solo para un recurso por id |
-| Abstracciones y servicios HTTP duplicados (`PutAsync` agrega el id en uno y en el otro no) | `IPresenter`/`IEnvasesPresenter`, `IGeneric*Repository`/`I*Repository`, `GenericService`/`EvasesGenericService` | Unificar en uno solo y borrar el resto |
-| `FluentValidation.AspNetCore` declarado y sin uso | `ApiWeb.csproj` | Eliminar la referencia y su `PackageVersion` |
-| La UI no tiene MVVM: todo en code-behind | `Presentation/*` | Al migrar una pantalla, separar ViewModel y bindings |
-| `GenericRepository` con `NotImplementedException` y sin registrar | `DCGenerics` | Eliminarlo o implementarlo |
-| Carpetas excluidas de compilación | `Validators/Clientes/**`, `BizClientes/**` | Eliminarlas o reincorporarlas |
-| No hay proyecto de tests | todo el repo | Crear la solución de tests antes de tocar reglas de negocio |
+| Consultas sin tope (el tracking ya está resuelto: proyectan con `Select`) | `EnvaseRepository.GetAllAsync`, `EnvaseKardexRepository.GetAllMovimientosKardexAsync` | Paginar. Los `Include` de `GetAllMovimientosKardexAsync` sobran: con `Select` EF los ignora |
+| Errores `NotFound` de listas, definidos y sin uso (se conservan para uso futuro) | `Errors.Envases.EnvasesNoEncontrados`, `TiposMovimientoNoEncontrados`, `MovimientosClienteNoEncontrados` | No los uses para responder 404 a una búsqueda vacía: eso es lista vacía. Solo si una regla exige que haya resultados |
+| Entidades Biz mutables (`set` + `= null!`) | `Biz*/Entities` | Al escribir su lógica, pasar a `required`/`init` |
 
 **Regla de convivencia**: no copies ninguno de estos patrones en código nuevo. Si tocás un archivo de la lista, migralo hacia la regla correspondiente.
+
+### Pendientes de diseño — decididos a medias, no los implementes sin consultar
+
+| Tema | Situación | Propuesta |
+|---|---|---|
+| Propagar los errores de un `Result` a otro de distinto tipo | Para **acumular** validaciones ya existe `BizCore/Results/Notificacion` (ver abajo). Para **propagar** un único fallo hoy se escribe `Result<A>.Failure([.. otro.Errors])` (un uso: `AddClienteUseCase`) | Extensión en `BizCore/Results`: `public static Result<TOut> ToFailure<TOut>(this Result result) => Result<TOut>.Failure([.. result.Errors]);` → uso: `return cc.ToFailure<Cliente>();`. Ojo: sobre un `Result` exitoso tira `ArgumentException`, porque `Errors` está vacío. Agregarla cuando el patrón aparezca por tercera vez |
+
+**`Notificacion` (notification pattern)** — `BizCore/Results/Notificacion`. En un caso de uso, las validaciones
+**independientes** (reglas de dominio, duplicados, referencias inexistentes) se acumulan con `notificacion.Agregar(...)`
+y se devuelven todas juntas con `notificacion.ToFailure<T>()`. Las **escrituras** cortan en el primer error.
+Ojo: `ToActionResult` toma el status HTTP del **primer** error acumulado.

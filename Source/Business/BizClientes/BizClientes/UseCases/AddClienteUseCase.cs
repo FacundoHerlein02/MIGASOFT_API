@@ -1,22 +1,77 @@
-﻿using BizClientes.Entities;
+﻿using BizClientes.Commands;
+using BizClientes.Domain;
+using BizClientes.Entities;
+using BizClientes.Interfaces;
 using BizCore.Interfaces;
 using BizCore.Results;
 using BizCore.Validations;
+using BizCuentasCorrientes.Entities;
+using BizCuentasCorrientes.Interfaces;
 
-namespace BizClientes.UseCases
+namespace BizClientes.UseCases;
+
+/// <summary>
+/// Alta de un cliente con sus direcciones, sus contactos y, opcionalmente, su cuenta corriente,
+/// todo en una única transacción.
+/// </summary>
+public class AddClienteUseCase(
+    IUnitOfWork unitOfWork,
+    IClienteRepository clienteRepository,
+    IReferenciasAltaCliente referencias,
+    IClienteCuentaCorrienteRepository cuentaCorrienteRepository)
 {
-    public class AddClienteUseCase(IGenericRepository<Cliente> _repository,TimeProvider _timeProvider)
+    public async Task<Result<Cliente>> ExecuteAsync(AltaClienteCommand comando, CancellationToken ct)
     {
-        public async Task<Result<Cliente>> ExecuteAsync(Cliente cliente, CancellationToken ct)
+        if (comando.UserId <= 0)
+            return Result<Cliente>.Failure(Errors.Clientes.UsuarioRequerido);
+
+        // Normaliza antes de buscar duplicados, para comparar igual que lo guardado.
+        var cliente = comando.Cliente;
+        cliente.Codigo = cliente.Codigo.Trim();
+        cliente.CUIT = Cuit.Normalizar(cliente.CUIT);
+
+        // Validaciones independientes: se acumulan para devolver todos los errores juntos.
+        var notificacion = new Notificacion();
+
+        // El formato de cada tipo de contacto decide cómo se valida y normaliza su valor.
+        var tiposContacto = (await referencias.ObtenerTiposContactoAsync(
+                comando.Contactos.Select(c => c.TipoContactoId), ct))
+            .ToDictionary(t => t.Id);
+
+        notificacion.Agregar(ReglasCliente.PrepararAlta(comando.Direcciones, comando.Contactos, tiposContacto));
+
+        if (await referencias.ExisteCuitAsync(cliente.CUIT, ct))
+            notificacion.Agregar(Errors.Clientes.CuitDuplicado);
+
+        if (await referencias.ExisteCodigoAsync(cliente.Codigo, ct))
+            notificacion.Agregar(Errors.Clientes.CodigoDuplicado);
+
+        foreach (var referencia in await referencias.BuscarInexistentesAsync(comando, ct))
+            notificacion.Agregar(Errors.Clientes.ReferenciaInexistente(referencia.Campo, referencia.Id));
+
+        if (notificacion.TieneErrores)
+            return notificacion.ToFailure<Cliente>();
+
+        // Escritura atómica: si falla la cuenta corriente, también se deshace el alta del cliente.
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            if (cliente.CreateUserId <= 0)
-                return Result<Cliente>.Failure(Errors.Clientes.UsuarioRequerido);
+            var alta = await clienteRepository.AddAsync(
+                comando.UserId, cliente, comando.Direcciones, comando.Contactos, token);
 
-            cliente.Codigo = cliente.Codigo.Trim();
-            cliente.CUIT = Cuit.Normalizar(cliente.CUIT);
-            cliente.CreatedDateUtc = _timeProvider.GetUtcNow().UtcDateTime;
+            // Si el alta falló o no se pidió cuenta corriente, no hay nada más que hacer.
+            if (!alta.IsSuccess || comando.CuentaCorriente is null)
+                return alta;
 
-            return await _repository.AddAsync(cliente, ct);
-        }
+            var cuenta = await cuentaCorrienteRepository.AddAsync(comando.UserId, new ClienteCuentaCorriente
+            {
+                ClienteId = alta.Value!.Id,
+                MonedaId = comando.CuentaCorriente.MonedaId,
+                LimiteCredito = comando.CuentaCorriente.LimiteCredito,
+                Observaciones = comando.CuentaCorriente.Observaciones,
+                Activo = true
+            }, token);
+
+            return cuenta.IsSuccess ? alta : Result<Cliente>.Failure([.. cuenta.Errors]);
+        }, ct);
     }
 }

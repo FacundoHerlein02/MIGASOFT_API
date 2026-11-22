@@ -1,7 +1,6 @@
-﻿namespace ApiWeb.Time
+﻿namespace ApiWeb.Time;
+
+public sealed class ZonaHoraria(TimeZoneInfo zona) : TimeProvider
 {
-    public sealed class ZonaHoraria(TimeZoneInfo zona) : TimeProvider
-    {
-        public override TimeZoneInfo LocalTimeZone => zona;
-    }    
-}
+    public override TimeZoneInfo LocalTimeZone => zona;
+}    

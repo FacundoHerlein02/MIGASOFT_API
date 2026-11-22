@@ -1,28 +1,74 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace BizFacturacion.Entities;
 
-namespace BizFacturacion.Entities
+public class Comprobante
 {
-    public class Comprobante
-    {
-        public int Id { get; set; }
-        public int TipoMovId { get; set; }
-        public int SucursalId { get; set; }
-        public DateTime Fecha { get; set; }
-        public int Prefijo { get; set; }
-        public int Numero { get; set; }
-        public int ClienteId { get; set; }
-        public string RazonSocial { get; set; } = null!;
-        public string Cuit {  get; set; } = null!;
-        public int CategoriaIVAId { get; set; }
-        public int MonedaId { get; set; }
-        public decimal Cotizacion { get; set; }
-        public decimal NetoGravado { get; set; }
-        public decimal NetoNoGravado { get; set; }
-        public decimal NetoExento { get; set; }
-        public decimal TotalIVA { get; set; }
-        public decimal TotalDescuentos { get; set; }
-        public decimal TotalComprobante { get; set; }
-    }
+    public int Id { get; set; }
+
+    public int TipoComprobanteId { get; set; }
+
+    public int SecuenciaNumericaId { get; set; }
+
+    public int SucursalId { get; set; }
+
+    public short? PuntoVenta { get; set; }
+
+    public string? Prefijo { get; set; }
+
+    public long Numero { get; set; }
+
+    public DateOnly Fecha { get; set; }
+
+    public int ClienteId { get; set; }
+
+    public int? ClienteCuentaCorrienteId { get; set; }
+
+    public int MonedaId { get; set; }
+
+    public decimal Cotizacion { get; set; }
+
+    public int CondicionVentaId { get; set; }
+
+    public int? PlanFinanciacionId { get; set; }
+
+    public short CantidadCuotas { get; set; }
+
+    public decimal SubTotal { get; set; }
+
+    public decimal Descuento { get; set; }
+
+    public decimal IVA { get; set; }
+
+    public decimal PercepcionIIBB { get; set; }
+
+    public decimal Total { get; set; }
+
+    public bool AfectaStock { get; set; }
+
+    public int? ComprobanteOrigenId { get; set; }
+
+    public string? TipoAutorizacion { get; set; }
+
+    public short? ReceptorDocTipo { get; set; }
+
+    public string? ReceptorDocNro { get; set; }
+
+    public string? ReceptorNombre { get; set; }
+
+    public string? CAE { get; set; }
+
+    public DateOnly? CAEVencimiento { get; set; }
+
+    public string? Observaciones { get; set; }
+
+    public bool Anulado { get; set; }
+
+    public string? MotivoAnulacion { get; set; }
+
+    public int? AnuladoUserId { get; set; }
+
+    public DateTime? AnuladoDateUtc { get; set; }
+
+    public int CreateUserId { get; set; }
+
+    public DateTime CreatedDateUtc { get; set; }
 }

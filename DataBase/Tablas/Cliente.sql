@@ -19,6 +19,8 @@ CREATE TABLE Cliente
 	IsDeleted BIT NOT NULL CONSTRAINT DF_Cliente_IsDeleted DEFAULT 0,
     DeletedUserId INT NULL,
     DeletedDateUtc DATETIME2(3) NULL,
+    -- Concurrencia optimista: SQL Server la cambia sola en cada UPDATE de la fila.
+    RowVersion ROWVERSION NOT NULL,
 	CONSTRAINT CK_Cliente_Codigo
     CHECK (LEN(LTRIM(RTRIM(Codigo))) > 0),
 

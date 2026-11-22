@@ -1,0 +1,93 @@
+using BizClientes.Entities;
+using BizClientes.QueryResults;
+using BizCore.Results;
+
+namespace BizClientes.Domain;
+
+/// <summary>Reglas puras de la ficha del cliente: direcciones, contactos y sus principales.</summary>
+public static class ReglasCliente
+{
+    private const string CampoTipoContacto = "el tipo de contacto";
+
+    /// <summary>
+    /// Valida direcciones y contactos y, si todo es válido, los prepara para guardar:
+    /// marca la principal faltante de cada tipo y completa el ValorNormalizado de cada contacto.
+    /// Primero valida todo; solo modifica si no hubo errores.
+    /// </summary>
+    /// <param name="direcciones">Direcciones finales del cliente. Se les marca la principal faltante de cada tipo.</param>
+    /// <param name="contactos">Contactos finales del cliente. Se les completa el ValorNormalizado.</param>
+    /// <param name="tiposContacto">Tipos de contacto existentes, por Id. Un tipo ausente se informa como inexistente.</param>
+    public static Result PrepararAlta(
+        IReadOnlyList<ClienteDireccion> direcciones,
+        IReadOnlyList<ClienteContacto> contactos,
+        IReadOnlyDictionary<int, TipoContactoFormato> tiposContacto)
+    {
+        if (direcciones.Count == 0)
+            return Result.Failure(Errors.Clientes.DireccionRequerida);
+
+        var notificacion = new Notificacion();
+
+        foreach (var error in PrincipalesDuplicadas(direcciones, d => d.TipoDireccionId, d => d.EsPrincipal,
+                     Errors.Clientes.DireccionPrincipalDuplicada))
+            notificacion.Agregar(error);
+
+        foreach (var error in PrincipalesDuplicadas(contactos, c => c.TipoContactoId, c => c.EsPrincipal,
+                     Errors.Clientes.ContactoPrincipalDuplicado))
+            notificacion.Agregar(error);
+
+        var normalizados = NormalizarContactos(contactos, tiposContacto, notificacion);
+
+        if (notificacion.TieneErrores)
+            return notificacion.ToFailure();
+
+        MarcarPrincipalesFaltantes(direcciones, d => d.TipoDireccionId, d => d.EsPrincipal, d => d.EsPrincipal = true);
+        MarcarPrincipalesFaltantes(contactos, c => c.TipoContactoId, c => c.EsPrincipal, c => c.EsPrincipal = true);
+
+        foreach (var (contacto, valorNormalizado) in normalizados)
+            contacto.ValorNormalizado = valorNormalizado;
+
+        return Result.Success();
+    }
+
+    // Calcula el valor normalizado de cada contacto sin modificarlo todavía; los inválidos van a la notificación.
+    private static List<(ClienteContacto Contacto, string ValorNormalizado)> NormalizarContactos(
+        IReadOnlyList<ClienteContacto> contactos,
+        IReadOnlyDictionary<int, TipoContactoFormato> tiposContacto,
+        Notificacion notificacion)
+    {
+        var normalizados = new List<(ClienteContacto, string)>();
+
+        foreach (var tipoId in contactos.Select(c => c.TipoContactoId).Distinct().Where(id => !tiposContacto.ContainsKey(id)))
+            notificacion.Agregar(Errors.Clientes.ReferenciaInexistente(CampoTipoContacto, tipoId));
+
+        foreach (var contacto in contactos)
+        {
+            if (!tiposContacto.TryGetValue(contacto.TipoContactoId, out var tipo))
+                continue;
+
+            var valorNormalizado = ReglasContacto.Normalizar(contacto.Valor, tipo.Formato);
+
+            if (valorNormalizado is null)
+                notificacion.Agregar(Errors.Clientes.ContactoInvalido(contacto.Valor, tipo.Descripcion));
+            else
+                normalizados.Add((contacto, valorNormalizado));
+        }
+
+        return normalizados;
+    }
+
+    private static IEnumerable<AppError> PrincipalesDuplicadas<T>(
+        IEnumerable<T> items, Func<T, int> tipo, Func<T, bool> esPrincipal, Func<int, AppError> error) =>
+        items.GroupBy(tipo)
+             .Where(grupo => grupo.Count(esPrincipal) > 1)
+             .Select(grupo => error(grupo.Key));
+
+    // Si un tipo no tiene ninguna principal, la primera de ese tipo pasa a serlo.
+    private static void MarcarPrincipalesFaltantes<T>(
+        IEnumerable<T> items, Func<T, int> tipo, Func<T, bool> esPrincipal, Action<T> marcar)
+    {
+        foreach (var grupo in items.GroupBy(tipo))
+            if (!grupo.Any(esPrincipal))
+                marcar(grupo.First());
+    }
+}

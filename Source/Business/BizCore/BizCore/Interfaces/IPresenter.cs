@@ -1,11 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace BizCore.Interfaces;
 
-namespace BizCore.Interfaces
+public interface IPresenter<TInput, TOutput>
 {
-    public interface IPresenter<TInput, TOutput>
-    {
-        IEnumerable<TOutput> Present(IEnumerable<TInput> data);
-    }
+    IEnumerable<TOutput> Present(IEnumerable<TInput> data);
 }
