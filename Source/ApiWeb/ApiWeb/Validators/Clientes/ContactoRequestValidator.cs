@@ -8,6 +8,8 @@ public class ContactoRequestValidator : AbstractValidator<ContactoRequest>
 {
     public ContactoRequestValidator()
     {
+        RuleFor(d => d.Id).GreaterThan(0).When(d => d.Id.HasValue).WithMessage("El Id del contacto no es válido.");
+
         RuleFor(c => c.TipoContactoId).GreaterThan(0).WithMessage("El tipo de contacto es obligatorio.");
 
         RuleFor(c => c.Valor)

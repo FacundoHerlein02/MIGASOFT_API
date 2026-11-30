@@ -19,14 +19,16 @@ public static class MovimientosKardex
                 g.Sum(m => impactoPorTipo[m.TipoMovimientoId] == ImpactoMovimiento.Suma ? m.Cantidad : -m.Cantidad)))
             .ToList();
 
+    /// <summary>Un movimiento sin cliente (ClienteId null o 0) es un ajuste de stock: nunca toca el saldo de un cliente.</summary>
+    public static bool EsAjuste(EnvaseKardex movimiento) => movimiento.ClienteId is null or 0;
+
     /// <summary>
-    /// Un delta por cliente y envase: 'R' sube la deuda, 'S' la baja.
-    /// Un movimiento sin cliente (ClienteId null o 0) es un ajuste y nunca toca el saldo.
+    /// Un delta por cliente y envase: 'R' sube la deuda, 'S' la baja. Los ajustes no generan delta.
     /// </summary>
     public static IReadOnlyList<DeltaSaldo> CalcularDeltasSaldo(
         IEnumerable<EnvaseKardex> movimientos, IReadOnlyDictionary<string, string> impactoPorTipo) =>
         movimientos
-            .Where(m => m.ClienteId is > 0)
+            .Where(m => !EsAjuste(m))
             .GroupBy(m => (ClienteId: m.ClienteId!.Value, m.EnvaseId))
             .Select(g => new DeltaSaldo(
                 g.Key.ClienteId,

@@ -16,6 +16,8 @@ CREATE TABLE ClienteCuentaCorrienteAutorizado
 	IsDeleted BIT NOT NULL CONSTRAINT DF_ClienteCuentaCorrienteAutorizado_IsDeleted DEFAULT 0,
 	DeletedUserId INT NULL,
 	DeletedDateUtc DATETIME2(3) NULL,
+	/* Concurrencia optimista: cada autorizado se edita de a uno desde su ABM. */
+	RowVersion ROWVERSION NOT NULL,
 
 	CONSTRAINT PK_ClienteCuentaCorrienteAutorizado PRIMARY KEY (Id),
 

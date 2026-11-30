@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Models = DCCore.Persistence.Generated.Entities;
 namespace DCClientes.Repository;
 
-public class ClienteRepository : IGenericRepository<Cliente>, IGenericBrowseRepository<Cliente>, IClienteRepository
+public class ClienteRepository : IGenericBrowseRepository<Cliente>, IClienteRepository
 {
     private const string IndiceUnicoCuit = "UX_Cliente_CUIT";
     private const string IndiceUnicoCodigo = "UX_Cliente_Codigo";
@@ -23,11 +23,7 @@ public class ClienteRepository : IGenericRepository<Cliente>, IGenericBrowseRepo
     {
         _dbContext = dbContext;
         _timeProvider = timeProvider;
-    }
-
-    // Lo exige IGenericRepository<Cliente>: delega en el alta completa, sin direcciones ni contactos.
-    public Task<Result<Cliente>> AddAsync(Cliente cliente, CancellationToken ct) =>
-        AddAsync(cliente.CreateUserId, cliente, [], [], ct);
+    } 
 
     /// <summary>
     /// Guarda el cliente con sus direcciones y contactos en un único SaveChanges: EF inserta primero
@@ -54,44 +50,14 @@ public class ClienteRepository : IGenericRepository<Cliente>, IGenericBrowseRepo
             Activo = cliente.Activo,
             CreateUserId = userId,
             CreatedDateUtc = ahoraUtc,
-            ClienteDireccion = [.. direcciones.Select(d => new Models.ClienteDireccion
-            {
-                TipoDireccionId = d.TipoDireccionId,
-                Calle = d.Calle,
-                Numero = d.Numero,
-                Piso = d.Piso,
-                Depto = d.Depto,
-                Torre = d.Torre,
-                Sector = d.Sector,
-                Manzana = d.Manzana,
-                CodigoPostal = d.CodigoPostal,
-                LocalidadId = d.LocalidadId,
-                Observaciones = d.Observaciones,
-                EsPrincipal = d.EsPrincipal,
-                CreateUserId = userId,
-                CreatedDateUtc = ahoraUtc
-            })],
-            ClienteContacto = [.. contactos.Select(c => new Models.ClienteContacto
-            {
-                TipoContactoId = c.TipoContactoId,
-                Valor = c.Valor,
-                ValorNormalizado = c.ValorNormalizado,
-                EsPrincipal = c.EsPrincipal,
-                CreateUserId = userId,
-                CreatedDateUtc = ahoraUtc
-            })]
+            ClienteDireccion = [.. direcciones.Select(d => NuevaDireccion(d, userId, ahoraUtc))],
+            ClienteContacto = [.. contactos.Select(c => NuevoContacto(c, userId, ahoraUtc))]
         };
 
         _dbContext.Cliente.Add(model);
 
-        try
-        {
-            await _dbContext.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (ErrorPorIndiceUnico(ex) is { } error)
-        {
+        if (await GuardarAsync(ct) is { } error)
             return Result<Cliente>.Failure(error);
-        }
 
         cliente.Id = model.Id;
         cliente.CreateUserId = userId;
@@ -177,7 +143,8 @@ public class ClienteRepository : IGenericRepository<Cliente>, IGenericBrowseRepo
                 MonedaId = cc.MonedaId,
                 LimiteCredito = cc.LimiteCredito,
                 Observaciones = cc.Observaciones,
-                Activo = cc.Activo
+                Activo = cc.Activo,
+                RowVersion = cc.RowVersion
             })
             .ToListAsync(ct);
 
@@ -200,8 +167,8 @@ public class ClienteRepository : IGenericRepository<Cliente>, IGenericBrowseRepo
 
     public async Task<IEnumerable<Cliente>> BrowseAsync(string text, int limit,CancellationToken ct)
     {
-        return await _dbContext.Cliente
-            .Where(c=> c.RazonSocial.Contains(text) || c.CUIT.Contains(text))
+        return await _dbContext.Cliente        
+            .Where(c => !c.IsDeleted && (c.RazonSocial.Contains(text) || c.CUIT.Contains(text)))
             .OrderBy(c=>c.RazonSocial)
             .Take(limit)
             .Select(c=> new Cliente
@@ -211,40 +178,215 @@ public class ClienteRepository : IGenericRepository<Cliente>, IGenericBrowseRepo
                 RazonSocial = c.RazonSocial
             })
             .ToArrayAsync(ct);
-    }
+    }   
    
-    public async Task<Result<Cliente>> UpdateAsync(Cliente cliente, CancellationToken ct)
+    public Task<bool> ExisteAsync(int clienteId, CancellationToken ct) =>
+    _dbContext.Cliente.AnyAsync(c => c.Id == clienteId && !c.IsDeleted, ct);
+
+    /// <summary>
+    /// Sincroniza el agregado con el estado final en dos SaveChanges (dentro de la transacción del caso de uso):
+    /// 1) datos del cliente (acá se chequea el RowVersion), desmarca todas las principales y da de baja las filas
+    ///    que no volvieron; 2) modifica las filas con Id e inserta las nuevas, ya con sus principales finales.
+    /// Son dos pasos porque SQL valida los índices UX_*_Principal sentencia por sentencia: cambiar la principal
+    /// de A a B en un solo paso puede marcar B antes de desmarcar A.
+    /// </summary>
+    public async Task<Result> UpdateAsync(
+        int userId,
+        Cliente cliente,
+        IReadOnlyList<ClienteDireccion> direcciones,
+        IReadOnlyList<ClienteContacto> contactos,
+        CancellationToken ct)
     {
-        var row = await _dbContext.Cliente.FindAsync(new object[] { cliente.Id }, ct);
+        var ahoraUtc = _timeProvider.GetUtcNow().UtcDateTime;
+
+        var row = await _dbContext.Cliente
+            .Include(c => c.ClienteDireccion.Where(d => !d.IsDeleted))
+            .Include(c => c.ClienteContacto.Where(x => !x.IsDeleted))
+            .FirstOrDefaultAsync(c => c.Id == cliente.Id && !c.IsDeleted, ct);
 
         if (row is null)
-            return Result<Cliente>.Failure(Errors.Clientes.NoEncontrado);
+            return Result.Failure(Errors.Clientes.NoEncontrado);
 
-        // Solo lo que el PUT puede cambiar. Lo que no está acá, no se toca.
+        // La fila se leyó recién: EF tiene que comparar contra la versión que vio la UI.
+        _dbContext.Entry(row).Property(c => c.RowVersion).OriginalValue = cliente.RowVersion;
+
+        // Paso 1. La auditoría cambia siempre: así el UPDATE del cliente sale siempre y chequea la versión.
         row.Codigo = cliente.Codigo;
         row.CUIT = cliente.CUIT;
         row.RazonSocial = cliente.RazonSocial;
+        row.NombreFantasia = cliente.NombreFantasia;
         row.CategoriaIVAId = cliente.CategoriaIVAId;
-        row.FechaNacimiento = cliente.FechaNacimiento;            
+        row.FechaNacimiento = cliente.FechaNacimiento;
+        row.Observaciones = cliente.Observaciones;
         row.Activo = cliente.Activo;
-        row.UpdatedUserId = cliente.UpdatedUserId;
-        row.UpdatedDateUtc = cliente.UpdatedDateUtc;  // lo setea el UseCase
+        row.UpdatedUserId = userId;
+        row.UpdatedDateUtc = ahoraUtc;
 
-        await _dbContext.SaveChangesAsync(ct);
-        return Result<Cliente>.Success(ToEntity(row));
+        var direccionesQueVuelven = direcciones.Where(d => d.Id > 0).Select(d => d.Id).ToHashSet();
+        foreach (var existente in row.ClienteDireccion)
+        {
+            existente.EsPrincipal = false;
+            if (!direccionesQueVuelven.Contains(existente.Id))
+            {
+                existente.IsDeleted = true;
+                existente.DeletedUserId = userId;
+                existente.DeletedDateUtc = ahoraUtc;
+            }
+        }
+
+        var contactosQueVuelven = contactos.Where(c => c.Id > 0).Select(c => c.Id).ToHashSet();
+        foreach (var existente in row.ClienteContacto)
+        {
+            existente.EsPrincipal = false;
+            if (!contactosQueVuelven.Contains(existente.Id))
+            {
+                existente.IsDeleted = true;
+                existente.DeletedUserId = userId;
+                existente.DeletedDateUtc = ahoraUtc;
+            }
+        }
+
+        if (await GuardarAsync(ct) is { } errorPaso1)
+            return Result.Failure(errorPaso1);
+
+        // Paso 2. La pertenencia de cada Id ya la validó el caso de uso, y el RowVersion garantiza que no cambió.
+        var direccionesActuales = row.ClienteDireccion.Where(d => !d.IsDeleted).ToDictionary(d => d.Id);
+        foreach (var direccion in direcciones)
+        {
+            if (direccion.Id > 0)
+            {
+                var existente = direccionesActuales[direccion.Id];
+                CopiarDireccion(direccion, existente);
+
+                // Auditoría solo si algo cambió de verdad.
+                if (_dbContext.Entry(existente).State == EntityState.Modified)
+                {
+                    existente.UpdatedUserId = userId;
+                    existente.UpdatedDateUtc = ahoraUtc;
+                }
+            }
+            else
+            {
+                row.ClienteDireccion.Add(NuevaDireccion(direccion, userId, ahoraUtc));
+            }
+        }
+
+        var contactosActuales = row.ClienteContacto.Where(c => !c.IsDeleted).ToDictionary(c => c.Id);
+        foreach (var contacto in contactos)
+        {
+            if (contacto.Id > 0)
+            {
+                var existente = contactosActuales[contacto.Id];
+                CopiarContacto(contacto, existente);
+
+                if (_dbContext.Entry(existente).State == EntityState.Modified)
+                {
+                    existente.UpdatedUserId = userId;
+                    existente.UpdatedDateUtc = ahoraUtc;
+                }
+            }
+            else
+            {
+                row.ClienteContacto.Add(NuevoContacto(contacto, userId, ahoraUtc));
+            }
+        }
+
+        if (await GuardarAsync(ct) is { } errorPaso2)
+            return Result.Failure(errorPaso2);
+
+        return Result.Success();
     }
-    private static Cliente ToEntity(Models.Cliente row) => new()
+
+    /// <summary>
+    /// Baja lógica con ExecuteUpdate (sin cargar filas). ExecuteUpdate NO chequea el token de concurrencia:
+    /// la versión va a mano en el Where, y 0 filas afectadas significa que otro usuario lo modificó.
+    /// </summary>
+    public async Task<Result> SoftDeleteAsync(int userId, int clienteId, byte[] rowVersion, CancellationToken ct)
     {
-        Id = row.Id,
-        Codigo = row.Codigo,
-        CUIT = row.CUIT,
-        RazonSocial = row.RazonSocial,
-        CategoriaIVAId = row.CategoriaIVAId,
-        FechaNacimiento = row.FechaNacimiento,
-        Activo = row.Activo,
-        CreateUserId = row.CreateUserId,
-        CreatedDateUtc = row.CreatedDateUtc,
-        UpdatedUserId = row.UpdatedUserId ?? 0,
-        UpdatedDateUtc = row.UpdatedDateUtc ?? default
-    };
+        var ahoraUtc = _timeProvider.GetUtcNow().UtcDateTime;
+
+        var filas = await _dbContext.Cliente
+            .Where(c => c.Id == clienteId && !c.IsDeleted && c.RowVersion == rowVersion)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.IsDeleted, true)
+                .SetProperty(c => c.DeletedUserId, userId)
+                .SetProperty(c => c.DeletedDateUtc, ahoraUtc), ct);
+
+        if (filas == 0)
+            return Result.Failure(Errors.Generales.RegistroModificado);
+
+        await _dbContext.ClienteDireccion
+            .Where(d => d.ClienteId == clienteId && !d.IsDeleted)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(d => d.IsDeleted, true)
+                .SetProperty(d => d.DeletedUserId, userId)
+                .SetProperty(d => d.DeletedDateUtc, ahoraUtc), ct);
+
+        await _dbContext.ClienteContacto
+            .Where(c => c.ClienteId == clienteId && !c.IsDeleted)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.IsDeleted, true)
+                .SetProperty(c => c.DeletedUserId, userId)
+                .SetProperty(c => c.DeletedDateUtc, ahoraUtc), ct);
+
+        return Result.Success();
+    }
+
+    // Traduce a errores del catálogo los fallos esperables al guardar. Lo demás sigue como excepción (500).
+    private async Task<AppError?> GuardarAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+            return null;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Va primero: hereda de DbUpdateException.
+            return Errors.Generales.RegistroModificado;
+        }
+        catch (DbUpdateException ex) when (ErrorPorIndiceUnico(ex) is { } error)
+        {
+            return error;
+        }
+    }
+
+    // Filas nuevas para el alta y la modificación: los datos salen de Copiar*, la auditoría de alta va acá.
+    private static Models.ClienteDireccion NuevaDireccion(ClienteDireccion origen, int userId, DateTime ahoraUtc)
+    {
+        var nueva = new Models.ClienteDireccion { CreateUserId = userId, CreatedDateUtc = ahoraUtc };
+        CopiarDireccion(origen, nueva);
+        return nueva;
+    }
+
+    private static Models.ClienteContacto NuevoContacto(ClienteContacto origen, int userId, DateTime ahoraUtc)
+    {
+        var nuevo = new Models.ClienteContacto { CreateUserId = userId, CreatedDateUtc = ahoraUtc };
+        CopiarContacto(origen, nuevo);
+        return nuevo;
+    }
+
+    private static void CopiarDireccion(ClienteDireccion origen, Models.ClienteDireccion destino)
+    {
+        destino.TipoDireccionId = origen.TipoDireccionId;
+        destino.Calle = origen.Calle;
+        destino.Numero = origen.Numero;
+        destino.Piso = origen.Piso;
+        destino.Depto = origen.Depto;
+        destino.Torre = origen.Torre;
+        destino.Sector = origen.Sector;
+        destino.Manzana = origen.Manzana;
+        destino.CodigoPostal = origen.CodigoPostal;
+        destino.LocalidadId = origen.LocalidadId;
+        destino.Observaciones = origen.Observaciones;
+        destino.EsPrincipal = origen.EsPrincipal;
+    }
+
+    private static void CopiarContacto(ClienteContacto origen, Models.ClienteContacto destino)
+    {
+        destino.TipoContactoId = origen.TipoContactoId;
+        destino.Valor = origen.Valor;
+        destino.ValorNormalizado = origen.ValorNormalizado;
+        destino.EsPrincipal = origen.EsPrincipal;
+    }
 }

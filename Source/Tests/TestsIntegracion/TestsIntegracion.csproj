@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--Tests de integración: la API corre en memoria (WebApplicationFactory) contra la base MIGASOFT_Tests del SQL Server local-->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+		<PackageReference Include="Respawn" />	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\ApiWeb\ApiWeb\ApiWeb.csproj" />
+	</ItemGroup>
+
+	<!--El esquema de la base de tests sale de los mismos scripts de DataBase/Tablas que se aplican a la base real-->
+	<ItemGroup>
+		<None Include="$(RepoRoot)DataBase\Tablas\*.sql" Link="Esquema\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

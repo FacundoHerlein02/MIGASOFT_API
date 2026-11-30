@@ -9,9 +9,19 @@ publish/
 Publish/
 
 ############################
+# Tests
+############################
+# Resultados que puede dejar el runner de tests: se regeneran en cada corrida.
+TestResults/
+# El test de contrato deja acá lo que devolvió la API cuando no coincide con la foto aprobada: no se versiona.
+*.recibido.json
+
+############################
 # Herramientas de agentes
 ############################
 .atl/
+# Bitácora de trabajo de los agentes: no es parte de la API.
+odd/
 
 ############################
 # Backups

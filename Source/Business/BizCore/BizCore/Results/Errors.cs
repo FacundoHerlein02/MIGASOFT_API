@@ -53,9 +53,10 @@ public static class Errors
         public static readonly AppError DireccionRequerida =
             new(ErrorType.Validation, "CLI_DIRECCION_REQUERIDA", "El cliente debe tener al menos una dirección.");
 
-        public static AppError DireccionPrincipalDuplicada(int tipoDireccionId) =>
+        // Una sola principal por cliente (p. ej. la fiscal); el resto son secundarias (entregas, respaldo).
+        public static readonly AppError DireccionPrincipalDuplicada =
             new(ErrorType.Validation, "CLI_DIRECCION_PRINCIPAL_DUPLICADA",
-                $"Hay más de una dirección principal para el tipo de dirección {tipoDireccionId}.");
+                "Solo puede haber una dirección principal. Las demás tienen que ser secundarias.");
 
         public static AppError ContactoPrincipalDuplicado(int tipoContactoId) =>
             new(ErrorType.Validation, "CLI_CONTACTO_PRINCIPAL_DUPLICADO",
@@ -66,6 +67,46 @@ public static class Errors
 
         public static AppError ContactoInvalido(string valor, string tipoContacto) =>
             new(ErrorType.Validation, "CLI_CONTACTO_INVALIDO", $"'{valor}' no es un valor válido para {tipoContacto}.");
+
+        public static AppError FilaInvalida(string fila, int id) =>
+            new(ErrorType.Validation, "CLI_FILA_INVALIDA", $"La {fila} con id {id} no pertenece al cliente o está repetida.");
+
+        public static readonly AppError AdeudaEnvases =
+            new(ErrorType.Business, "CLI_ADEUDA_ENVASES", "El cliente adeuda envases. No se puede dar de baja.");
+
+        public static readonly AppError DeudaCuentaCorriente =
+            new(ErrorType.Business, "CLI_DEUDA_CUENTA_CORRIENTE",
+                "El cliente tiene deuda pendiente en cuenta corriente. No se puede dar de baja.");
+    }
+
+    public static class CuentasCorrientes
+    {
+        public static readonly AppError NoEncontrada =
+            new(ErrorType.NotFound, "CCT_NO_ENCONTRADA", "Cuenta corriente no encontrada.");
+
+        public static readonly AppError CuentaDuplicada =
+            new(ErrorType.Conflict, "CCT_CUENTA_DUPLICADA", "El cliente ya tiene una cuenta corriente en esa moneda.");
+
+        public static readonly AppError TieneDeuda =
+            new(ErrorType.Business, "CCT_TIENE_DEUDA",
+                "La cuenta corriente tiene deuda pendiente. No se puede dar de baja.");
+
+        public static AppError ReferenciaInexistente(string campo, int id) =>
+            new(ErrorType.Validation, "CCT_REFERENCIA_INEXISTENTE", $"No existe {campo} con id {id}.");
+
+        public static readonly AppError AutorizadoNoEncontrado =
+            new(ErrorType.NotFound, "CCT_AUTORIZADO_NO_ENCONTRADO", "Autorizado no encontrado en la cuenta corriente.");
+
+        public static readonly AppError AutorizadoEsTitular =
+            new(ErrorType.Business, "CCT_AUTORIZADO_ES_TITULAR",
+                "El titular no puede ser autorizado de su propia cuenta corriente.");
+
+        public static readonly AppError AutorizadoDuplicado =
+            new(ErrorType.Conflict, "CCT_AUTORIZADO_DUPLICADO", "El cliente ya está autorizado en esta cuenta corriente.");
+
+        public static readonly AppError AutorizadoConDeuda =
+            new(ErrorType.Business, "CCT_AUTORIZADO_CON_DEUDA",
+                "El autorizado tiene deuda pendiente en la cuenta corriente. No se lo puede desvincular hasta que se cancele.");
     }
 
     public static class Envases
@@ -103,5 +144,18 @@ public static class Errors
 
         public static AppError TipoMovimientoNoEncontrado(string id) =>
             new(ErrorType.NotFound, "ENV_TIPO_MOV_NO_ENCONTRADO", $"El tipo de movimiento con id {id} no existe.");
+
+        public static readonly AppError CodigoDuplicado =
+            new(ErrorType.Conflict, "ENV_CODIGO_DUPLICADO", "Ya existe un envase con ese código.");
+
+        // Inexistente o dado de baja: para el usuario es lo mismo, no se puede usar.
+        public static AppError ReferenciaInexistente(string campo, int id) =>
+            new(ErrorType.Validation, "ENV_REFERENCIA_INEXISTENTE", $"No existe {campo} con id {id}.");
+
+        public static readonly AppError ConStock =
+            new(ErrorType.Business, "ENV_CON_STOCK", "El envase tiene stock en alguna sucursal. No se puede dar de baja.");
+
+        public static readonly AppError AdeudadoPorClientes =
+            new(ErrorType.Business, "ENV_ADEUDADO_POR_CLIENTES", "Hay clientes que adeudan este envase. No se puede dar de baja.");
     }
 }

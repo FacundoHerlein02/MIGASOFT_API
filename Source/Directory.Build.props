@@ -8,7 +8,8 @@
 		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 		<!--Requerido para que IDE0005 (using sin uso) se reporte al compilar; CS1591 exigiria XML doc en todo lo publico-->
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
-		<NoWarn>$(NoWarn);CS1591</NoWarn>
+		<!--CS1573 exigiria un param por cada parametro, incluido el CancellationToken, que Swagger no muestra-->
+		<NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 		<!--Utiliza el root.maker para saber donde compilar-->

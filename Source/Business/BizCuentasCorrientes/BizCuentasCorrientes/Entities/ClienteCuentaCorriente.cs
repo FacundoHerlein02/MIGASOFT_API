@@ -27,4 +27,7 @@ public class ClienteCuentaCorriente
     public int? DeletedUserId { get; set; }
 
     public DateTime? DeletedDateUtc { get; set; }
+
+    /// <summary>Versión para concurrencia optimista. La cuenta se edita desde su ABM y desde el PUT del cliente.</summary>
+    public byte[] RowVersion { get; set; } = [];
 }

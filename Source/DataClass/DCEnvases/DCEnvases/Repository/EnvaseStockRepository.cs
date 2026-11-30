@@ -16,10 +16,9 @@ public class EnvaseStockRepository : IEnvaseStockRepository
 
     public async Task<IEnumerable<EnvaseStockQueryResult>> GetStockAsync(int id, CancellationToken ct)
     {
+        // Sin Include: el Select hace los JOIN. Envases y sucursales dados de baja no se muestran.
         var query = _dbContext.EnvaseStock
-            .Include(x => x.Sucursal)
-            .Include(x => x.Envase)
-            .AsQueryable();
+            .Where(x => !x.Envase.IsDeleted && !x.Sucursal.IsDeleted);
 
         if (id > 0)
             query = query.Where(x => x.EnvaseId == id);

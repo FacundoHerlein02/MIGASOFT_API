@@ -1,4 +1,4 @@
-﻿using BizClientes.Commands;
+﻿using BizClientes.Entities;
 using BizClientes.Interfaces;
 using BizClientes.QueryResults;
 using DCCore.Persistence.Generated;
@@ -6,35 +6,38 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DCClientes.Repository;
 
-public class ReferenciasAltaClienteRepository(AppDbContext dbContext) : IReferenciasAltaCliente
+public class ReferenciasClienteRepository(AppDbContext dbContext) : IReferenciasCliente
 {
-    public Task<bool> ExisteCuitAsync(string cuit, CancellationToken ct) =>
-        dbContext.Cliente.AnyAsync(c => c.CUIT == cuit && !c.IsDeleted, ct);
+    public Task<bool> ExisteCuitAsync(string cuit, int? excluirClienteId, CancellationToken ct) =>
+        dbContext.Cliente.AnyAsync(c => c.CUIT == cuit && !c.IsDeleted
+            && (excluirClienteId == null || c.Id != excluirClienteId), ct);
 
-    public Task<bool> ExisteCodigoAsync(string codigo, CancellationToken ct) =>
-        dbContext.Cliente.AnyAsync(c => c.Codigo == codigo && !c.IsDeleted, ct);
+    public Task<bool> ExisteCodigoAsync(string codigo, int? excluirClienteId, CancellationToken ct) =>
+        dbContext.Cliente.AnyAsync(c => c.Codigo == codigo && !c.IsDeleted
+            && (excluirClienteId == null || c.Id != excluirClienteId), ct);
 
     public async Task<IReadOnlyList<ReferenciaInexistente>> BuscarInexistentesAsync(
-        AltaClienteCommand comando, CancellationToken ct)
+        int categoriaIVAId, IReadOnlyList<ClienteDireccion> direcciones, int? monedaId, CancellationToken ct)
     {
         var inexistentes = new List<ReferenciaInexistente>();
 
+        // Un registro dado de baja cuenta como inexistente: no se puede asignar a un cliente.
         await AgregarInexistentesAsync(inexistentes, "la categoría de IVA",
-            [comando.Cliente.CategoriaIVAId], dbContext.CategoriaIVA.Select(x => x.Id), ct);
+            [categoriaIVAId], dbContext.CategoriaIVA.Where(x => !x.IsDeleted).Select(x => x.Id), ct);
 
         await AgregarInexistentesAsync(inexistentes, "la localidad",
-            comando.Direcciones.Select(d => d.LocalidadId), dbContext.Localidad.Select(x => x.Id), ct);
+            direcciones.Select(d => d.LocalidadId), dbContext.Localidad.Where(x => !x.IsDeleted).Select(x => x.Id), ct);
 
         await AgregarInexistentesAsync(inexistentes, "el tipo de dirección",
-            comando.Direcciones.Select(d => d.TipoDireccionId), dbContext.TipoDireccion.Select(x => x.Id), ct);
+            direcciones.Select(d => d.TipoDireccionId), dbContext.TipoDireccion.Where(x => !x.IsDeleted).Select(x => x.Id), ct);
 
         // Los tipos de contacto no se chequean acá: ObtenerTiposContactoAsync ya revela cuáles no existen.
-        if (comando.CuentaCorriente is not null)
+        if (monedaId is { } moneda)
             await AgregarInexistentesAsync(inexistentes, "la moneda",
-                [comando.CuentaCorriente.MonedaId], dbContext.Moneda.Select(x => x.Id), ct);
+                [moneda], dbContext.Moneda.Where(x => !x.IsDeleted).Select(x => x.Id), ct);
 
         return inexistentes;
-    }
+    }   
 
     public async Task<IReadOnlyList<TipoContactoFormato>> ObtenerTiposContactoAsync(
         IEnumerable<int> tipoContactoIds, CancellationToken ct)

@@ -6,7 +6,7 @@ namespace ApiWeb.Contracts.Clientes;
 /// Los valores por defecto (cadena vacía, lista vacía) hacen que el JSON siempre se deserialice:
 /// así los faltantes los reporta FluentValidation, con el campo exacto, en lugar de fallar al deserializar.
 /// </summary>
-public sealed record AddClienteRequest
+public sealed record AddClienteRequest : IDatosClienteRequest
 {
     /// <summary>Usuario que realiza el alta. La API no tiene autenticación: lo informa la UI.</summary>
     public int UserId { get; init; }

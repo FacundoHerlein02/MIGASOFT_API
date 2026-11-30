@@ -30,6 +30,11 @@ dotnet_naming_style.end_in_async.required_suffix = Async
 [**/Controllers/**.cs]
 dotnet_naming_rule.async_methods_end_in_async.severity = none
 
+# Los tests quedan exentos: el nombre de un test es una frase que describe el escenario (Alta_duplicada_devuelve_409),
+# y xUnit los encuentra por el atributo, no por el nombre
+[**/Tests/**.cs]
+dotnet_naming_rule.async_methods_end_in_async.severity = none
+
 # Salida del scaffold de EF Core: la regenera "dotnet ef dbcontext scaffold", nunca se edita a mano.
 # Solo se silencian reglas de estilo; "generated_code = true" desactivaría el contexto nullable (CS8669).
 [**/Persistence/Generated/**.cs]

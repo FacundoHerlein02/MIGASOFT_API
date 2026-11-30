@@ -1,0 +1,1523 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "ApiWeb",
+    "version": "1.0"
+  },
+  "paths": {
+    "/MIGASOFT/cuentas-corrientes/{cuentaId}/autorizados": {
+      "get": {
+        "tags": [
+          "AutorizadosCuentaCorriente"
+        ],
+        "summary": "Devuelve los autorizados vigentes de la cuenta, con lo que adeuda cada uno.",
+        "operationId": "ListAutorizadosCuentaCorriente",
+        "parameters": [
+          {
+            "name": "cuentaId",
+            "in": "path",
+            "description": "Id de la cuenta corriente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AutorizadosCuentaCorriente"
+        ],
+        "summary": "Autoriza a un cliente a comprar con la cuenta. No puede ser el titular ni estar ya autorizado.",
+        "operationId": "AddAutorizadoCuentaCorriente",
+        "parameters": [
+          {
+            "name": "cuentaId",
+            "in": "path",
+            "description": "Id de la cuenta corriente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddAutorizadoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddAutorizadoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddAutorizadoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/cuentas-corrientes/{cuentaId}/autorizados/{id}": {
+      "get": {
+        "tags": [
+          "AutorizadosCuentaCorriente"
+        ],
+        "summary": "Devuelve un autorizado de la cuenta, con lo que adeuda.",
+        "operationId": "GetAutorizadoCuentaCorriente",
+        "parameters": [
+          {
+            "name": "cuentaId",
+            "in": "path",
+            "description": "Id de la cuenta corriente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del autorizado (no el del cliente).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AutorizadosCuentaCorriente"
+        ],
+        "summary": "Modifica las observaciones de un autorizado o lo suspende (activo = false), aunque tenga deuda.",
+        "operationId": "UpdateAutorizadoCuentaCorriente",
+        "parameters": [
+          {
+            "name": "cuentaId",
+            "in": "path",
+            "description": "Id de la cuenta corriente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del autorizado.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAutorizadoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAutorizadoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAutorizadoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AutorizadosCuentaCorriente"
+        ],
+        "summary": "Desvincula (baja l\u00F3gica) a un autorizado de la cuenta. No se puede mientras tenga deuda propia en la cuenta.",
+        "operationId": "DeleteAutorizadoCuentaCorriente",
+        "parameters": [
+          {
+            "name": "cuentaId",
+            "in": "path",
+            "description": "Id de la cuenta corriente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del autorizado.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "Usuario que lo desvincula.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/clientes/{id}": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Devuelve la ficha completa de un cliente: direcciones, contactos y cuentas corrientes.",
+        "operationId": "GetCliente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del cliente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Modifica un cliente. Recibe el estado final: hijos con Id se modifican, sin Id se agregan y los que faltan se dan de baja.",
+        "operationId": "UpdateCliente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del cliente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClienteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClienteRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClienteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Da de baja (l\u00F3gica) un cliente. No se puede si adeuda envases o tiene deuda en cuenta corriente.",
+        "operationId": "DeleteCliente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del cliente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "Usuario que da de baja.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/clientes/buscar": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Busca clientes vigentes por raz\u00F3n social o CUIT.",
+        "operationId": "SearchClientes",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Texto a buscar, de 2 caracteres o m\u00E1s.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "description": "Cantidad m\u00E1xima de resultados (mayor a 0).",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/clientes": {
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Da de alta un cliente con sus direcciones y contactos, y le crea su cuenta corriente.",
+        "operationId": "AddCliente",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddClienteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddClienteRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddClienteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/cuentas-corrientes/{id}": {
+      "get": {
+        "tags": [
+          "CuentasCorrientes"
+        ],
+        "summary": "Devuelve una cuenta corriente.",
+        "operationId": "GetCuentaCorriente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la cuenta corriente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "CuentasCorrientes"
+        ],
+        "summary": "Modifica una cuenta corriente.",
+        "operationId": "UpdateCuentaCorriente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la cuenta corriente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCuentaCorrienteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCuentaCorrienteRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCuentaCorrienteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "CuentasCorrientes"
+        ],
+        "summary": "Da de baja (l\u00F3gica) una cuenta corriente. No se puede si tiene deuda pendiente.",
+        "operationId": "DeleteCuentaCorriente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la cuenta corriente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "Usuario que da de baja.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/clientes/{clienteId}/cuentas-corrientes": {
+      "get": {
+        "tags": [
+          "CuentasCorrientes"
+        ],
+        "summary": "Devuelve las cuentas corrientes vigentes de un cliente.",
+        "operationId": "ListCuentasCorrientesCliente",
+        "parameters": [
+          {
+            "name": "clienteId",
+            "in": "path",
+            "description": "Id del cliente titular.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/cuentas-corrientes/buscar": {
+      "get": {
+        "tags": [
+          "CuentasCorrientes"
+        ],
+        "summary": "Busca cuentas corrientes por datos del titular.",
+        "operationId": "SearchCuentasCorrientes",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "C\u00F3digo, raz\u00F3n social o CUIT del titular.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "description": "Cantidad m\u00E1xima de resultados.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "monedaId",
+            "in": "query",
+            "description": "Opcional: solo cuentas en esa moneda.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/cuentas-corrientes/clientes-sin-cuenta": {
+      "get": {
+        "tags": [
+          "CuentasCorrientes"
+        ],
+        "summary": "Busca clientes sin cuenta en la moneda elegida: alimenta el selector de titular del alta.",
+        "operationId": "SearchClientesSinCuentaCorriente",
+        "parameters": [
+          {
+            "name": "monedaId",
+            "in": "query",
+            "description": "Moneda de la cuenta a crear.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Texto a buscar del cliente.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "description": "Cantidad m\u00E1xima de resultados.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/cuentas-corrientes": {
+      "post": {
+        "tags": [
+          "CuentasCorrientes"
+        ],
+        "summary": "Da de alta una cuenta corriente para un cliente.",
+        "operationId": "AddCuentaCorriente",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCuentaCorrienteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCuentaCorrienteRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCuentaCorrienteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/envases/movimientos/{id}": {
+      "get": {
+        "tags": [
+          "EnvaseKardex"
+        ],
+        "summary": "Devuelve un movimiento de kardex.",
+        "operationId": "GetMovimientoEnvase",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del movimiento.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/envases/movimientos": {
+      "get": {
+        "tags": [
+          "EnvaseKardex"
+        ],
+        "summary": "Devuelve los movimientos de kardex con el detalle de envase, sucursal y cliente.",
+        "operationId": "ListMovimientosEnvases",
+        "parameters": [
+          {
+            "name": "clienteId",
+            "in": "query",
+            "description": "Opcional: solo los movimientos de ese cliente. Sin \u00E9l, todos.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "EnvaseKardex"
+        ],
+        "summary": "Registra uno o varios movimientos juntos (todos o ninguno). Sin cliente es un ajuste de stock.",
+        "operationId": "AddMovimientosEnvases",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMovimientosKardexRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMovimientosKardexRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMovimientosKardexRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/clientes/{clienteId}/movimientos-envases": {
+      "get": {
+        "tags": [
+          "EnvaseKardex"
+        ],
+        "summary": "Devuelve los movimientos de kardex de un cliente, sin el detalle de envase y sucursal.",
+        "operationId": "ListMovimientosEnvasesCliente",
+        "parameters": [
+          {
+            "name": "clienteId",
+            "in": "path",
+            "description": "Id del cliente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/envases/tipos-movimiento/{codigo}": {
+      "get": {
+        "tags": [
+          "EnvaseKardexTipoMov"
+        ],
+        "summary": "Devuelve un tipo de movimiento vigente.",
+        "operationId": "GetTipoMovimientoEnvase",
+        "parameters": [
+          {
+            "name": "codigo",
+            "in": "path",
+            "description": "C\u00F3digo del tipo de movimiento.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/envases/tipos-movimiento": {
+      "get": {
+        "tags": [
+          "EnvaseKardexTipoMov"
+        ],
+        "summary": "Devuelve todos los tipos de movimiento vigentes.",
+        "operationId": "ListTiposMovimientoEnvase",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/envases/{id}": {
+      "get": {
+        "tags": [
+          "Envases"
+        ],
+        "summary": "Devuelve un envase vigente.",
+        "operationId": "GetEnvase",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del envase.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Envases"
+        ],
+        "summary": "Modifica el c\u00F3digo y la descripci\u00F3n de un envase.",
+        "operationId": "UpdateEnvase",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del envase.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEnvaseRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEnvaseRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEnvaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Envases"
+        ],
+        "summary": "Da de baja (l\u00F3gica) un envase. No se puede si tiene stock o si alg\u00FAn cliente lo adeuda.",
+        "operationId": "DeleteEnvase",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del envase.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "Usuario que da de baja.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/envases": {
+      "get": {
+        "tags": [
+          "Envases"
+        ],
+        "summary": "Devuelve todos los envases vigentes.",
+        "operationId": "ListEnvases",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Envases"
+        ],
+        "summary": "Da de alta un envase. El c\u00F3digo no se puede repetir entre envases vigentes.",
+        "operationId": "AddEnvase",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddEnvaseRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddEnvaseRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddEnvaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/envases/buscar": {
+      "get": {
+        "tags": [
+          "Envases"
+        ],
+        "summary": "Busca envases vigentes por c\u00F3digo o descripci\u00F3n.",
+        "operationId": "SearchEnvases",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Texto a buscar, de 2 caracteres o m\u00E1s.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "description": "Cantidad m\u00E1xima de resultados (mayor a 0).",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/envases/stock": {
+      "get": {
+        "tags": [
+          "Envases"
+        ],
+        "summary": "Devuelve el stock de envases por sucursal.",
+        "operationId": "ListStockEnvases",
+        "parameters": [
+          {
+            "name": "envaseId",
+            "in": "query",
+            "description": "Opcional: solo el stock de ese envase. Sin \u00E9l, el de todos.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddAutorizadoRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que da de alta. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "clienteId": {
+            "type": "integer",
+            "description": "El cliente que pasa a estar autorizado. No puede ser el titular de la cuenta.",
+            "format": "int32"
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de un autorizado. La cuenta viene de la ruta; el cliente se elige con la b\u00FAsqueda de clientes."
+      },
+      "AddClienteRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que realiza el alta. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "cuit": {
+            "type": "string",
+            "nullable": true
+          },
+          "razonSocial": {
+            "type": "string",
+            "nullable": true
+          },
+          "nombreFantasia": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoriaIVAId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fechaNacimiento": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          },
+          "direcciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DireccionRequest"
+            },
+            "description": "Al menos una. Lo valida FluentValidation y tambi\u00E9n el dominio.",
+            "nullable": true
+          },
+          "contactos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactoRequest"
+            },
+            "description": "Puede venir vac\u00EDa.",
+            "nullable": true
+          },
+          "cuentaCorriente": {
+            "$ref": "#/components/schemas/CuentaCorrienteRequest"
+          }
+        },
+        "additionalProperties": false,
+        "description": "JSON que manda la UI para dar de alta un cliente con sus direcciones, contactos y,\r\nopcionalmente, su cuenta corriente.\r\nLos valores por defecto (cadena vac\u00EDa, lista vac\u00EDa) hacen que el JSON siempre se deserialice:\r\nas\u00ED los faltantes los reporta FluentValidation, con el campo exacto, en lugar de fallar al deserializar."
+      },
+      "AddCuentaCorrienteRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que da de alta. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "clienteId": {
+            "type": "integer",
+            "description": "El titular de la cuenta.",
+            "format": "int32"
+          },
+          "monedaId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limiteCredito": {
+            "type": "number",
+            "description": "null = sin l\u00EDmite.",
+            "format": "double",
+            "nullable": true
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de una cuenta corriente. El titular se elige de los clientes sin cuenta en esa moneda."
+      },
+      "AddEnvaseRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que realiza el alta. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "JSON que manda la UI para dar de alta un envase.\r\nLos valores por defecto hacen que el JSON siempre se deserialice: los faltantes los reporta FluentValidation."
+      },
+      "AddMovimientosKardexRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que registra el lote. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "movimientos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovimientoKardexRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Lote de movimientos de envases. Se registra entero o no se registra nada."
+      },
+      "ContactoRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "null = fila nueva. En la modificaci\u00F3n identifica la fila existente; en el alta se ignora.",
+            "format": "int32",
+            "nullable": true
+          },
+          "tipoContactoId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "valor": {
+            "type": "string",
+            "description": "El valor tal como lo carg\u00F3 el usuario. La versi\u00F3n normalizada la calcula el dominio.",
+            "nullable": true
+          },
+          "esPrincipal": {
+            "type": "boolean",
+            "description": "Uno principal por tipo de contacto. Si no se marca ninguno, el dominio marca el primero."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Un contacto del cliente (mail, tel\u00E9fono, web, etc.) dentro de ApiWeb.Contracts.Clientes.AddClienteRequest."
+      },
+      "CuentaCorrienteModificacionRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion de la cuenta que vino en el GET del cliente, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "limiteCredito": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cambios a una cuenta corriente existente. No tiene MonedaId: cambiar la moneda es imposible por dise\u00F1o."
+      },
+      "CuentaCorrienteRequest": {
+        "type": "object",
+        "properties": {
+          "monedaId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limiteCredito": {
+            "type": "number",
+            "description": "Opcional.",
+            "format": "double",
+            "nullable": true
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Datos de la cuenta corriente a crear junto con el cliente. El titular es el cliente nuevo."
+      },
+      "DireccionRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "null = fila nueva. En la modificaci\u00F3n identifica la fila existente; en el alta se ignora.",
+            "format": "int32",
+            "nullable": true
+          },
+          "tipoDireccionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "calle": {
+            "type": "string",
+            "nullable": true
+          },
+          "numero": {
+            "type": "string",
+            "description": "Es texto a prop\u00F3sito: admite \u0022S/N\u0022, \u00221200 bis\u0022, \u0022KM 12\u0022.",
+            "nullable": true
+          },
+          "piso": {
+            "type": "string",
+            "nullable": true
+          },
+          "depto": {
+            "type": "string",
+            "nullable": true
+          },
+          "torre": {
+            "type": "string",
+            "nullable": true
+          },
+          "sector": {
+            "type": "string",
+            "nullable": true
+          },
+          "manzana": {
+            "type": "string",
+            "nullable": true
+          },
+          "codigoPostal": {
+            "type": "string",
+            "nullable": true
+          },
+          "localidadId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          },
+          "esPrincipal": {
+            "type": "boolean",
+            "description": "Una sola principal por cliente (p. ej. la fiscal); las dem\u00E1s son secundarias. Si no se marca ninguna, el dominio marca la primera."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Una direcci\u00F3n del cliente dentro de ApiWeb.Contracts.Clientes.AddClienteRequest."
+      },
+      "MovimientoKardexRequest": {
+        "type": "object",
+        "properties": {
+          "clienteId": {
+            "type": "integer",
+            "description": "null o 0 = ajuste de stock: no toca el saldo de ning\u00FAn cliente.",
+            "format": "int32",
+            "nullable": true
+          },
+          "envaseId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sucursalId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tipoMovimientoId": {
+            "type": "string",
+            "nullable": true
+          },
+          "fechaMovimiento": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cantidad": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Un movimiento de envases dentro del lote que manda la UI."
+      },
+      "UpdateAutorizadoRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que modifica. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "false = suspendido: sigue vinculado (y debiendo) pero no puede comprar. true por defecto, para no suspenderlo por accidente."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Modificaci\u00F3n de un autorizado. No tiene ClienteId: para cambiar de cliente se desvincula y se autoriza otro."
+      },
+      "UpdateClienteRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que modifica. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "cuit": {
+            "type": "string",
+            "nullable": true
+          },
+          "razonSocial": {
+            "type": "string",
+            "nullable": true
+          },
+          "nombreFantasia": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoriaIVAId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fechaNacimiento": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "true por defecto: si la UI no lo manda, no desactiva al cliente por accidente."
+          },
+          "direcciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DireccionRequest"
+            },
+            "nullable": true
+          },
+          "contactos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactoRequest"
+            },
+            "nullable": true
+          },
+          "cuentasCorrientes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CuentaCorrienteModificacionRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "JSON del PUT: el estado FINAL del cliente completo, con la misma forma que ApiWeb.Contracts.Clientes.ClienteDetalleDTO.\r\nDirecciones y contactos: con Id = modificar, sin Id = nueva, la que no viene = se da de baja.\r\nCuentas corrientes: solo se modifican las que vienen; las que no vienen no se tocan."
+      },
+      "UpdateCuentaCorrienteRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que modifica. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "limiteCredito": {
+            "type": "number",
+            "description": "null = sin l\u00EDmite.",
+            "format": "double",
+            "nullable": true
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "true por defecto: si la UI no lo manda, no desactiva la cuenta por accidente."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Modificaci\u00F3n de una cuenta corriente. No tiene ClienteId ni MonedaId: titular y moneda no se pueden cambiar."
+      },
+      "UpdateEnvaseRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que modifica. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Modificaci\u00F3n de un envase. El Id viene de la ruta, no del body."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "AutorizadosCuentaCorriente",
+      "description": "ABM de las personas autorizadas a comprar con la cuenta corriente de un titular. El autorizado es el deudor de lo\r\nque compra y el titular responde por esa deuda. Solo orquesta: las reglas est\u00E1n en los casos de uso."
+    },
+    {
+      "name": "Clientes",
+      "description": "Ficha del cliente: alta, consulta, b\u00FAsqueda, modificaci\u00F3n y baja."
+    },
+    {
+      "name": "CuentasCorrientes",
+      "description": "ABM de las cuentas corrientes de clientes. Solo orquesta: las reglas est\u00E1n en los casos de uso."
+    },
+    {
+      "name": "EnvaseKardex",
+      "description": "Movimientos de envases (kardex): cada movimiento actualiza el stock y la deuda del cliente."
+    },
+    {
+      "name": "EnvaseKardexTipoMov",
+      "description": "Tipos de movimiento de kardex y si suman o restan stock."
+    },
+    {
+      "name": "Envases",
+      "description": "ABM de envases y consulta de su stock por sucursal."
+    }
+  ]
+}

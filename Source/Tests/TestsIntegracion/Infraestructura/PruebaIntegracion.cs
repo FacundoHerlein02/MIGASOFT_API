@@ -1,0 +1,105 @@
+using System.Net;
+
+namespace TestsIntegracion.Infraestructura;
+
+/// <summary>
+/// Base de todo test de integración: antes de cada test vacía la base y carga los catálogos mínimos,
+/// así cada test arranca igual sin importar cuáles corrieron antes, y se puede correr solo.
+/// </summary>
+public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
+{
+    protected const int Usuario = 1;
+
+    protected const int Inexistente = 999999;
+
+    protected ApiFixture Api { get; } = api;
+
+    protected static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    protected Catalogos Catalogos { get; private set; } = null!;
+
+    /// <summary>Una clase de tests que necesita más datos de partida la extiende, llamando primero a base.InitializeAsync().</summary>
+    public virtual async ValueTask InitializeAsync()
+    {
+        await Api.LimpiarAsync(Ct);
+        Catalogos = await Catalogos.SembrarAsync(Api, Ct);
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    /// <summary>Alta de un cliente por la API, con una dirección fiscal principal. Devuelve su Id.</summary>
+    protected async Task<int> CrearClienteAsync(string codigo, string cuitBase)
+    {
+        var respuesta = await Api.PostAsync("MIGASOFT/clientes", new
+        {
+            userId = Usuario,
+            codigo,
+            cuit = Cuit.Valido(cuitBase),
+            razonSocial = RazonSocial(codigo),
+            categoriaIVAId = Catalogos.CategoriaIvaId,
+            fechaNacimiento = "1990-05-10",
+            direcciones = new[] { Direccion(id: null, calle: "Calle " + codigo) },
+            contactos = Array.Empty<object>()
+        }, Ct);
+
+        return respuesta.Debe(HttpStatusCode.Created).Id;
+    }
+
+    protected async Task BorrarClienteEnLaBaseAsync(int clienteId) =>
+        await Api.EjecutarSqlAsync($"UPDATE Cliente SET IsDeleted = 1, DeletedUserId = {Usuario}, DeletedDateUtc = SYSUTCDATETIME() WHERE Id = {clienteId}", Ct);
+
+    protected static string RazonSocial(string codigo) => $"Cliente {codigo}";
+
+    protected object Direccion(int? id, string calle, bool esPrincipal = true, int? tipoDireccionId = null) => new
+    {
+        id,
+        tipoDireccionId = tipoDireccionId ?? Catalogos.TipoDireccionId,
+        calle,
+        numero = "123",
+        codigoPostal = "1000",
+        localidadId = Catalogos.LocalidadId,
+        esPrincipal
+    };
+
+    /// <summary>
+    /// Deja la cuenta corriente con deuda: un comprobante vigente con una cuota sin imputar. Arma con datos reales toda la
+    /// cadena que exigen las FK (serie, tipo de comprobante); la sucursal es la de los catálogos.
+    /// </summary>
+    protected async Task AgregarDeudaAsync(int cuentaId, int clienteId, int monedaId) =>
+        await Api.EjecutarSqlAsync($"""
+            DECLARE @objeto smallint, @tipo int, @serie int;
+            INSERT SecuenciaObjeto(Codigo, Descripcion, CreateUserId) VALUES ('COMPROBANTE', 'Comprobantes', {Usuario});
+            SET @objeto = SCOPE_IDENTITY();
+            INSERT TipoComprobante(TipoComprobanteGrupoId, Codigo, Descripcion, CreateUserId)
+            VALUES ((SELECT TOP 1 Id FROM TipoComprobanteGrupo ORDER BY Id), 'FCPRB', 'Factura de prueba', {Usuario});
+            SET @tipo = SCOPE_IDENTITY();
+            INSERT SecuenciaNumerica(ObjetoId, TipoComprobanteId, SucursalId, Prefijo, CreateUserId)
+            VALUES (@objeto, @tipo, {Catalogos.SucursalId}, 'PRB', {Usuario});
+            SET @serie = SCOPE_IDENTITY();
+            INSERT Comprobante(TipoComprobanteId, SecuenciaNumericaId, SucursalId, Prefijo, Numero, Fecha, ClienteId,
+                               ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, Total, CreateUserId)
+            VALUES (@tipo, @serie, {Catalogos.SucursalId}, 'PRB', 1, '2026-11-01', {clienteId}, {cuentaId}, {monedaId},
+                    (SELECT TOP 1 Id FROM CondicionVenta ORDER BY Id), 100, {Usuario});
+            INSERT ComprobanteVencimiento(ComprobanteId, NumeroCuota, FechaVencimiento, Importe, CreateUserId)
+            VALUES (SCOPE_IDENTITY(), 1, '2026-12-01', 100, {Usuario});
+            """, Ct);
+
+    /// <summary>
+    /// Cancela toda la deuda de la cuenta con un recibo a nombre de quien paga (puede ser el titular pagando lo de un
+    /// autorizado), imputado por el total a cada cuota. Usa la serie que armó AgregarDeudaAsync.
+    /// </summary>
+    protected async Task PagarDeudaAsync(int cuentaId, int clienteQuePagaId) =>
+        await Api.EjecutarSqlAsync($"""
+            DECLARE @recibo int;
+            INSERT Comprobante(TipoComprobanteId, SecuenciaNumericaId, SucursalId, Prefijo, Numero, Fecha, ClienteId,
+                               ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, Total, CreateUserId)
+            SELECT TOP 1 TipoComprobanteId, SecuenciaNumericaId, SucursalId, Prefijo, (SELECT MAX(Numero) + 1 FROM Comprobante),
+                   '2026-11-15', {clienteQuePagaId}, ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, 100, {Usuario}
+            FROM Comprobante WHERE ClienteCuentaCorrienteId = {cuentaId};
+            SET @recibo = SCOPE_IDENTITY();
+            INSERT Imputacion(ComprobanteVencimientoId, ComprobanteOrigenId, FechaImputacion, Importe, CreateUserId)
+            SELECT v.Id, @recibo, '2026-11-15', v.Importe, {Usuario}
+            FROM ComprobanteVencimiento v JOIN Comprobante c ON c.Id = v.ComprobanteId
+            WHERE c.ClienteCuentaCorrienteId = {cuentaId};
+            """, Ct);
+}

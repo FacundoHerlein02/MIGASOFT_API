@@ -2,6 +2,7 @@
 using ApiWeb.Extensions;
 using ApiWeb.Presenters.Clientes;
 using ApiWeb.Responses;
+using BizClientes.Commands;
 using BizClientes.Entities;
 using BizClientes.UseCases;
 using BizCore.Interfaces;
@@ -10,26 +11,32 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ApiWeb.Controllers.Clientes;
 
-[Route("MIGASOFT/[controller]")]
+/// <summary>Ficha del cliente: alta, consulta, búsqueda, modificación y baja.</summary>
+[Route("MIGASOFT/clientes")]
 [ApiController]
 public class ClientesController : ControllerBase
 {
     private readonly IGenericBrowseRepository<Cliente> _svClienteBrowse;
     private readonly UpdateClienteUseCase _updateClienteUseCase;
     private readonly AddClienteUseCase _addClienteUseCase;
+    private readonly DeleteClienteUseCase _deleteClienteUseCase;
     private readonly GetClienteUseCase _getClienteUseCase;
 
     public ClientesController(IGenericBrowseRepository<Cliente> svClienteBrowse,
         UpdateClienteUseCase updateClienteUseCase,
         AddClienteUseCase addClienteUseCase,
+        DeleteClienteUseCase deleteClienteUseCase,
         GetClienteUseCase getClienteUseCase)
     {
-        _svClienteBrowse=svClienteBrowse;
-        _updateClienteUseCase=updateClienteUseCase;
+        _svClienteBrowse = svClienteBrowse;
+        _updateClienteUseCase = updateClienteUseCase;
         _addClienteUseCase = addClienteUseCase;
+        _deleteClienteUseCase = deleteClienteUseCase;
         _getClienteUseCase = getClienteUseCase;
     }
 
+    /// <summary>Devuelve la ficha completa de un cliente: direcciones, contactos y cuentas corrientes.</summary>
+    /// <param name="id">Id del cliente.</param>
     [HttpGet("{id:int}", Name = "GetCliente")]
     public async Task<ActionResult> Get([FromRoute] int id, CancellationToken ct)
     {
@@ -37,10 +44,13 @@ public class ClientesController : ControllerBase
         return resultado.ToActionResult(ClienteDetallePresenter.Present, "Cliente encontrado.");
     }
 
-    [HttpGet("browseClientes",Name = "BrowseByFiledsClientes")]
-    public async Task<ActionResult> BrowseByFiledsClientes([FromQuery] string q, [FromQuery] int l,CancellationToken ct)
+    /// <summary>Busca clientes vigentes por razón social o CUIT.</summary>
+    /// <param name="q">Texto a buscar, de 2 caracteres o más.</param>
+    /// <param name="limite">Cantidad máxima de resultados (mayor a 0).</param>
+    [HttpGet("buscar", Name = "SearchClientes")]
+    public async Task<ActionResult> Search([FromQuery] string q, [FromQuery] int limite, CancellationToken ct)
     {
-        if (String.IsNullOrWhiteSpace(q) || q.Length < 2 || l <= 0)
+        if (string.IsNullOrWhiteSpace(q) || q.Length < 2 || limite <= 0)
             return BadRequest(new ApiResponse<object>
             {
                 IsSuccess = false,
@@ -48,29 +58,42 @@ public class ClientesController : ControllerBase
                 Errors = [Errors.Generales.ParametrosInvalidos.ToApiError()]
             });
 
-        var response = await _svClienteBrowse.BrowseAsync(q, l,ct);
+        var response = await _svClienteBrowse.BrowseAsync(q, limite, ct);
 
         return Ok(new ApiResponse<IEnumerable<Cliente>>()
         {
             IsSuccess = true,
             Data = response,
             Message = "Clientes encontrados."
-           
         });
     }
 
-    [HttpPost("addClientes", Name = "AddCliente")]
+    /// <summary>Da de alta un cliente con sus direcciones y contactos, y le crea su cuenta corriente.</summary>
+    [HttpPost(Name = "AddCliente")]
     public async Task<ActionResult> Add([FromBody] AddClienteRequest request, CancellationToken ct)
     {
         var resultado = await _addClienteUseCase.ExecuteAsync(request.ToCommand(), ct);
-        return resultado.ToActionResult("Cliente creado.");
+        return resultado.ToCreatedResult("GetCliente", c => new { id = c.Id }, c => c, "Cliente creado.");
     }
 
+    /// <summary>Modifica un cliente. Recibe el estado final: hijos con Id se modifican, sin Id se agregan y los que faltan se dan de baja.</summary>
+    /// <param name="id">Id del cliente.</param>
     [HttpPut("{id:int}", Name = "UpdateCliente")]
-    public async Task<ActionResult> Update([FromRoute] int id, [FromBody] Cliente cliente, CancellationToken ct)
+    public async Task<ActionResult> Update([FromRoute] int id, [FromBody] UpdateClienteRequest request, CancellationToken ct)
     {
-        cliente.Id = id;
-        var resultado = await _updateClienteUseCase.ExecuteAsync(cliente, ct);
-        return resultado.ToActionResult("Cliente actualizado.");
+        var resultado = await _updateClienteUseCase.ExecuteAsync(request.ToCommand(id), ct);
+        return resultado.ToActionResult(ClienteDetallePresenter.Present, "Cliente actualizado.");
+    }
+
+    /// <summary>Da de baja (lógica) un cliente. No se puede si adeuda envases o tiene deuda en cuenta corriente.</summary>
+    /// <param name="id">Id del cliente.</param>
+    /// <param name="userId">Usuario que da de baja.</param>
+    /// <param name="rowVersion">Versión que vino en el GET, en base64 y codificada para la URL.</param>
+    [HttpDelete("{id:int}", Name = "DeleteCliente")]
+    public async Task<ActionResult> Delete(
+        [FromRoute] int id, [FromQuery] int userId, [FromQuery] byte[]? rowVersion, CancellationToken ct)
+    {
+        var resultado = await _deleteClienteUseCase.ExecuteAsync(new BajaClienteCommand(userId, id, rowVersion ?? []), ct);
+        return resultado.ToActionResult("Cliente dado de baja.");
     }
 }

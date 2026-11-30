@@ -25,4 +25,6 @@ public class ClienteCuentaCorrienteAutorizado
     public int? DeletedUserId { get; set; }
 
     public DateTime? DeletedDateUtc { get; set; }
+
+    public byte[] RowVersion { get; set; } = [];
 }

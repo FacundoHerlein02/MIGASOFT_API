@@ -8,4 +8,7 @@ public sealed record CuentaCorrienteDTO
     public required decimal? LimiteCredito { get; init; }
     public required string? Observaciones { get; init; }
     public required bool Activo { get; init; }
+
+    /// <summary>Versión de la cuenta (base64 en el JSON). La UI la devuelve sin tocar en el PUT del cliente.</summary>
+    public required byte[] RowVersion { get; init; }
 }

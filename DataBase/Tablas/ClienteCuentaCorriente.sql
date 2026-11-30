@@ -17,6 +17,8 @@ CREATE TABLE ClienteCuentaCorriente
 	IsDeleted BIT NOT NULL CONSTRAINT DF_ClienteCuentaCorriente_IsDeleted DEFAULT 0,
 	DeletedUserId INT NULL,
 	DeletedDateUtc DATETIME2(3) NULL,
+	/* Concurrencia optimista: la cuenta se edita desde su ABM y desde la modificacion del cliente. */
+	RowVersion ROWVERSION NOT NULL,
 
 	CONSTRAINT PK_ClienteCuentaCorriente PRIMARY KEY (Id),
 

@@ -1,4 +1,6 @@
-﻿using ApiWeb.Extensions;
+﻿using ApiWeb.Contracts.Envases;
+using ApiWeb.Extensions;
+using ApiWeb.Presenters.Envases;
 using ApiWeb.Responses;
 using BizCore.Interfaces;
 using BizEnvases.Entities;
@@ -6,34 +8,38 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ApiWeb.Controllers.Envases;
 
-[Route("MIGASOFT/[controller]")]
+/// <summary>Tipos de movimiento de kardex y si suman o restan stock.</summary>
+[Route("MIGASOFT/envases/tipos-movimiento")]
 [ApiController]
 public class EnvaseKardexTipoMovController : ControllerBase
 {
-    private readonly IReadOnlyRepository<EnvaseKardexTipoMov,string> _readOnlyRepository;
-    public EnvaseKardexTipoMovController(IReadOnlyRepository<EnvaseKardexTipoMov,string> readOnlyRepository)
+    private readonly IReadOnlyRepository<EnvaseKardexTipoMov, string> _readOnlyRepository;
+
+    public EnvaseKardexTipoMovController(IReadOnlyRepository<EnvaseKardexTipoMov, string> readOnlyRepository)
     {
         _readOnlyRepository = readOnlyRepository;
     }
 
-    [HttpGet("GetEnvaseKardexTipoMov/{id}",Name = "GetEnvaseKardexTipoMovByIdAsync")]
-    public async Task<ActionResult> GetEnvaseKardexTipoMovByIdAsync(string id, CancellationToken ct)
+    /// <summary>Devuelve un tipo de movimiento vigente.</summary>
+    /// <param name="codigo">Código del tipo de movimiento.</param>
+    [HttpGet("{codigo}", Name = "GetTipoMovimientoEnvase")]
+    public async Task<ActionResult> Get([FromRoute] string codigo, CancellationToken ct)
     {
-        var resultado = await _readOnlyRepository.GetByIdAsync(id,ct);
-        return resultado.ToActionResult("Tipo de movimiento encontrado.");           
+        var resultado = await _readOnlyRepository.GetByIdAsync(codigo, ct);
+        return resultado.ToActionResult(EnvasePresenter.PresentTipo, "Tipo de movimiento encontrado.");
     }
 
-    [HttpGet("GetAllEnvasesKardexTiposMovs", Name = "GetAllEnvaseKardexTiposMovsAsync")]
-    public async Task<ActionResult> GetAllEnvaseKardexTiposMovsAsync(CancellationToken ct)
+    /// <summary>Devuelve todos los tipos de movimiento vigentes.</summary>
+    [HttpGet(Name = "ListTiposMovimientoEnvase")]
+    public async Task<ActionResult> List(CancellationToken ct)
     {
-        var tiposMovsKardex = await _readOnlyRepository.GetAllAsync(ct);
+        var tipos = await _readOnlyRepository.GetAllAsync(ct);
 
-        return Ok(new ApiResponse<IEnumerable<EnvaseKardexTipoMov>>
+        return Ok(new ApiResponse<IReadOnlyList<TipoMovimientoKardexDTO>>
         {
             IsSuccess = true,
-            Data = tiposMovsKardex,
+            Data = EnvasePresenter.PresentTipos(tipos),
             Message = "Tipos de movimientos encontrados."
         });
     }
-
 }

@@ -17,27 +17,9 @@ public static class AddClienteRequestExtensions
             FechaNacimiento = request.FechaNacimiento,
             Observaciones = request.Observaciones
         },
-        [.. request.Direcciones.Select(d => new ClienteDireccion
-        {
-            TipoDireccionId = d.TipoDireccionId,
-            Calle = d.Calle,
-            Numero = d.Numero,
-            Piso = d.Piso,
-            Depto = d.Depto,
-            Torre = d.Torre,
-            Sector = d.Sector,
-            Manzana = d.Manzana,
-            CodigoPostal = d.CodigoPostal,
-            LocalidadId = d.LocalidadId,
-            Observaciones = d.Observaciones,
-            EsPrincipal = d.EsPrincipal
-        })],
-        [.. request.Contactos.Select(c => new ClienteContacto
-        {
-            TipoContactoId = c.TipoContactoId,
-            Valor = c.Valor,
-            EsPrincipal = c.EsPrincipal
-        })],
+        // Mapeo compartido con la modificación. El alta ignora el Id: el repositorio siempre inserta filas nuevas.
+        [.. request.Direcciones.Select(d => d.ToEntity())],
+        [.. request.Contactos.Select(c => c.ToEntity())],
         request.CuentaCorriente is null
             ? null
             : new CuentaCorrienteAlta(

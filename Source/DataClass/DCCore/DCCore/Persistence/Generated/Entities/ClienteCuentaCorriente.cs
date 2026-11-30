@@ -31,6 +31,8 @@ public partial class ClienteCuentaCorriente
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual Cliente Cliente { get; set; } = null!;
 
     public virtual ICollection<ClienteCuentaCorrienteAutorizado> ClienteCuentaCorrienteAutorizado { get; set; } = new List<ClienteCuentaCorrienteAutorizado>();

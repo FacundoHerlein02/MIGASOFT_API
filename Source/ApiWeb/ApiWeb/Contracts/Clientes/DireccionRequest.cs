@@ -3,6 +3,8 @@ namespace ApiWeb.Contracts.Clientes;
 /// <summary>Una dirección del cliente dentro de <see cref="AddClienteRequest"/>.</summary>
 public sealed record DireccionRequest
 {
+    /// <summary>null = fila nueva. En la modificación identifica la fila existente; en el alta se ignora.</summary>
+    public int? Id { get; init; }
     public int TipoDireccionId { get; init; }
 
     public string Calle { get; init; } = string.Empty;
@@ -26,6 +28,6 @@ public sealed record DireccionRequest
 
     public string? Observaciones { get; init; }
 
-    /// <summary>Una principal por tipo de dirección. Si no se marca ninguna, el dominio marca la primera.</summary>
+    /// <summary>Una sola principal por cliente (p. ej. la fiscal); las demás son secundarias. Si no se marca ninguna, el dominio marca la primera.</summary>
     public bool EsPrincipal { get; init; }
 }

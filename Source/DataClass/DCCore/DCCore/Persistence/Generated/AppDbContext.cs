@@ -451,6 +451,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Observaciones)
                 .HasMaxLength(200)
                 .IsUnicode(false);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
             entity.HasOne(d => d.Cliente).WithMany(p => p.ClienteCuentaCorriente)
@@ -480,6 +483,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Observaciones)
                 .HasMaxLength(200)
                 .IsUnicode(false);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
             entity.HasOne(d => d.ClienteCuentaCorriente).WithMany(p => p.ClienteCuentaCorrienteAutorizado)
@@ -501,7 +507,7 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.TipoDireccionId, "IX_ClienteDireccion_TipoDireccionId");
 
-            entity.HasIndex(e => new { e.ClienteId, e.TipoDireccionId }, "UX_ClienteDireccion_Principal")
+            entity.HasIndex(e => new { e.ClienteId, e.EsPrincipal }, "UX_ClienteDireccion_Principal")
                 .IsUnique()
                 .HasFilter("([EsPrincipal]=(1) AND [IsDeleted]=(0))");
 

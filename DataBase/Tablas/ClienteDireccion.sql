@@ -43,10 +43,12 @@ CREATE TABLE ClienteDireccion
 	CHECK (LEN(LTRIM(RTRIM(CodigoPostal))) > 0)
 )
 
-/* Como maximo una direccion principal por tipo y cliente:
-   puede haber una fiscal principal Y una de entrega principal al mismo tiempo. */
+/* Una sola direccion principal por cliente (p. ej. la fiscal, donde vive);
+   las demas son secundarias: entregas o respaldo.
+   EsPrincipal esta en la clave a proposito (dentro del filtro siempre vale 1): un indice unico solo sobre
+   ClienteId hace que el scaffold de EF interprete la relacion Cliente-Direccion como 1 a 1. */
 CREATE UNIQUE INDEX UX_ClienteDireccion_Principal
-ON ClienteDireccion(ClienteId, TipoDireccionId)
+ON ClienteDireccion(ClienteId, EsPrincipal)
 WHERE EsPrincipal = 1 AND IsDeleted = 0;
 
 CREATE INDEX IX_ClienteDireccion_ClienteId

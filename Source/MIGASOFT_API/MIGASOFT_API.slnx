@@ -21,6 +21,11 @@
     <Project Path="../DataClass/DCCuentasCorrientes/DCCuentasCorrientes/DCCuentasCorrientes.csproj" />
     <Project Path="../DataClass/DCEnvases/DCEnvases/DCEnvases.csproj" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="../Tests/TestsArquitectura/TestsArquitectura.csproj" />
+    <Project Path="../Tests/TestsIntegracion/TestsIntegracion.csproj" />
+    <Project Path="../Tests/TestsUnidad/TestsUnidad.csproj" />
+  </Folder>
   <Folder Name="/Elementos de la solución/">
     <File Path="../Directory.Build.props" />
     <File Path="../Directory.Packages.props" />

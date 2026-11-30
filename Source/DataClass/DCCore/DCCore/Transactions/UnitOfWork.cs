@@ -6,10 +6,11 @@ namespace DCCore.Transactions;
 
 public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
 {
-    
-    public async Task<Result<T>> ExecuteInTransactionAsync<T>(
-        Func<CancellationToken, Task<Result<T>>> operation,
+
+    public async Task<TResult> ExecuteInTransactionAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> operation,
         CancellationToken ct)
+        where TResult : Result
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
@@ -21,7 +22,10 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
             return result;
         }
 
+        // Sin commit, el dispose hace rollback. Se limpia el tracker para no arrastrar cambios fallidos.
         dbContext.ChangeTracker.Clear();
         return result;
     }
 }
+
+

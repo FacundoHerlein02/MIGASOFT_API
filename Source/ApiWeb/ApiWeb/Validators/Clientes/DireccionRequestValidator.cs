@@ -7,6 +7,7 @@ public class DireccionRequestValidator : AbstractValidator<DireccionRequest>
 {
     public DireccionRequestValidator()
     {
+        RuleFor(d => d.Id).GreaterThan(0).When(d => d.Id.HasValue).WithMessage("El Id de la dirección no es válido.");
         RuleFor(d => d.TipoDireccionId).GreaterThan(0).WithMessage("El tipo de dirección es obligatorio.");
         RuleFor(d => d.LocalidadId).GreaterThan(0).WithMessage("La localidad es obligatoria.");
 

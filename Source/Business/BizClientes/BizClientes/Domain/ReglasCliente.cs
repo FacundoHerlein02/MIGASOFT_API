@@ -11,13 +11,13 @@ public static class ReglasCliente
 
     /// <summary>
     /// Valida direcciones y contactos y, si todo es válido, los prepara para guardar:
-    /// marca la principal faltante de cada tipo y completa el ValorNormalizado de cada contacto.
+    /// marca la dirección principal y el contacto principal de cada tipo si faltan, y completa el ValorNormalizado de cada contacto.
     /// Primero valida todo; solo modifica si no hubo errores.
     /// </summary>
-    /// <param name="direcciones">Direcciones finales del cliente. Se les marca la principal faltante de cada tipo.</param>
+    /// <param name="direcciones">Direcciones finales del cliente. Una sola puede ser principal; si no hay ninguna, se marca la primera.</param>
     /// <param name="contactos">Contactos finales del cliente. Se les completa el ValorNormalizado.</param>
     /// <param name="tiposContacto">Tipos de contacto existentes, por Id. Un tipo ausente se informa como inexistente.</param>
-    public static Result PrepararAlta(
+    public static Result PrepararDetalle(
         IReadOnlyList<ClienteDireccion> direcciones,
         IReadOnlyList<ClienteContacto> contactos,
         IReadOnlyDictionary<int, TipoContactoFormato> tiposContacto)
@@ -27,9 +27,9 @@ public static class ReglasCliente
 
         var notificacion = new Notificacion();
 
-        foreach (var error in PrincipalesDuplicadas(direcciones, d => d.TipoDireccionId, d => d.EsPrincipal,
-                     Errors.Clientes.DireccionPrincipalDuplicada))
-            notificacion.Agregar(error);
+        // Direcciones: una sola principal en todo el cliente. Contactos: una principal por tipo.
+        if (direcciones.Count(d => d.EsPrincipal) > 1)
+            notificacion.Agregar(Errors.Clientes.DireccionPrincipalDuplicada);
 
         foreach (var error in PrincipalesDuplicadas(contactos, c => c.TipoContactoId, c => c.EsPrincipal,
                      Errors.Clientes.ContactoPrincipalDuplicado))
@@ -40,7 +40,9 @@ public static class ReglasCliente
         if (notificacion.TieneErrores)
             return notificacion.ToFailure();
 
-        MarcarPrincipalesFaltantes(direcciones, d => d.TipoDireccionId, d => d.EsPrincipal, d => d.EsPrincipal = true);
+        // Si no marcaron ninguna, la primera pasa a ser la principal.
+        if (!direcciones.Any(d => d.EsPrincipal))
+            direcciones[0].EsPrincipal = true;
         MarcarPrincipalesFaltantes(contactos, c => c.TipoContactoId, c => c.EsPrincipal, c => c.EsPrincipal = true);
 
         foreach (var (contacto, valorNormalizado) in normalizados)
@@ -89,5 +91,34 @@ public static class ReglasCliente
         foreach (var grupo in items.GroupBy(tipo))
             if (!grupo.Any(esPrincipal))
                 marcar(grupo.First());
+    }
+
+    /// <summary>
+    /// Cada Id que mandó la UI tiene que ser una fila actual de este cliente y no puede repetirse.
+    /// Id 0 = fila nueva: no se chequea.
+    /// </summary>
+    public static Result ValidarPertenencia(
+        ClienteDetalle actual,
+        IEnumerable<int> direccionIds,
+        IEnumerable<int> contactoIds,
+        IEnumerable<int> cuentaCorrienteIds)
+    {
+        var notificacion = new Notificacion();
+
+        AgregarFilasInvalidas(notificacion, "dirección", direccionIds, actual.Direcciones.Select(d => d.Id));
+        AgregarFilasInvalidas(notificacion, "contacto", contactoIds, actual.Contactos.Select(c => c.Id));
+        AgregarFilasInvalidas(notificacion, "cuenta corriente", cuentaCorrienteIds, actual.CuentasCorrientes.Select(cc => cc.Id));
+
+        return notificacion.TieneErrores ? notificacion.ToFailure() : Result.Success();
+    }
+
+    private static void AgregarFilasInvalidas(
+        Notificacion notificacion, string fila, IEnumerable<int> pedidos, IEnumerable<int> existentes)
+    {
+        var validos = existentes.ToHashSet();
+
+        foreach (var grupo in pedidos.Where(id => id > 0).GroupBy(id => id))
+            if (grupo.Count() > 1 || !validos.Contains(grupo.Key))
+                notificacion.Agregar(Errors.Clientes.FilaInvalida(fila, grupo.Key));
     }
 }

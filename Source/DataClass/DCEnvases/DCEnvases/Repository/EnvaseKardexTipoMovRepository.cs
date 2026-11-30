@@ -16,7 +16,7 @@ public class EnvaseKardexTipoMovRepository : IReadOnlyRepository<EnvaseKardexTip
     public async Task<IEnumerable<EnvaseKardexTipoMov>> GetAllAsync(CancellationToken ct)
     {
         var response=
-            await _dbContext.EnvaseKardexTipoMov.Select(e => new EnvaseKardexTipoMov
+            await _dbContext.EnvaseKardexTipoMov.Where(e => !e.IsDeleted).Select(e => new EnvaseKardexTipoMov
             {
                 Id = e.Id,
                 Descripcion = e.Descripcion,
@@ -30,7 +30,7 @@ public class EnvaseKardexTipoMovRepository : IReadOnlyRepository<EnvaseKardexTip
     public async Task<Result<EnvaseKardexTipoMov>> GetByIdAsync(string id,CancellationToken ct)
     {
         var tipoMovModel = await _dbContext.EnvaseKardexTipoMov
-            .Where(e => e.Id == id)
+            .Where(e => e.Id == id && !e.IsDeleted)
             .Select(e => new EnvaseKardexTipoMov
             {
                 Id = e.Id,

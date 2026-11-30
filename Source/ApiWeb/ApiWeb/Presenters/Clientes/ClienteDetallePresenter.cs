@@ -54,7 +54,8 @@ public static class ClienteDetallePresenter
                 MonedaId = cc.MonedaId,
                 LimiteCredito = cc.LimiteCredito,
                 Observaciones = cc.Observaciones,
-                Activo = cc.Activo
+                Activo = cc.Activo,
+                RowVersion = cc.RowVersion
             })]
         };
     }

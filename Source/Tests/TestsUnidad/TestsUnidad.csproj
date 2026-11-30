@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--Tests de dominio y de casos de uso: sin base ni HTTP. Los puertos se reemplazan con NSubstitute-->
+	<ItemGroup>
+		<PackageReference Include="NSubstitute" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Business\BizClientes\BizClientes\BizClientes.csproj" />
+		<ProjectReference Include="..\..\Business\BizCore\BizCore\BizCore.csproj" />
+		<ProjectReference Include="..\..\Business\BizCuentasCorrientes\BizCuentasCorrientes\BizCuentasCorrientes.csproj" />
+		<ProjectReference Include="..\..\Business\BizEnvases\BizEnvases\BizEnvases.csproj" />
+	</ItemGroup>
+
+</Project>

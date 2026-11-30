@@ -1,4 +1,4 @@
-Correr este comando desde la raíz (C:\Users\herle\Desktop\MIGASOFT\MIGASOFT_API) 
+Correr este comando desde la raíz del repo (MIGASOFT_API/) 
 de la API para actualizar el context y las entities
 
 dotnet ef dbcontext scaffold Name=DefaultConnection Microsoft.EntityFrameworkCore.SqlServer `
@@ -12,4 +12,8 @@ dotnet ef dbcontext scaffold Name=DefaultConnection Microsoft.EntityFrameworkCor
   --use-database-names `
   --no-pluralize `
   --no-onconfiguring `
-  --force
+  --force `
+  --no-build
+
+La ultima linea NO lleva backtick: en PowerShell el backtick final deja el comando esperando otra linea (prompt >>).
+--no-build usa la ultima compilacion exitosa: sirve cuando el codigo no compila porque el scaffold anterior quedo desactualizado.

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--Tests de arquitectura: verifican las reglas de dependencias de Clean Architecture sobre los ensamblados compilados-->
+	<ItemGroup>
+		<PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+	</ItemGroup>
+
+	<!--Todos los proyectos de la solución, también los que la API todavía no usa: las reglas valen para todos-->
+	<ItemGroup>
+		<ProjectReference Include="..\..\ApiWeb\ApiWeb\ApiWeb.csproj" />
+		<ProjectReference Include="..\..\Business\BizArticulos\BizArticulos\BizArticulos.csproj" />
+		<ProjectReference Include="..\..\Business\BizCatalogos\BizCatalogos\BizCatalogos.csproj" />
+		<ProjectReference Include="..\..\Business\BizClientes\BizClientes\BizClientes.csproj" />
+		<ProjectReference Include="..\..\Business\BizCore\BizCore\BizCore.csproj" />
+		<ProjectReference Include="..\..\Business\BizCuentasCorrientes\BizCuentasCorrientes\BizCuentasCorrientes.csproj" />
+		<ProjectReference Include="..\..\Business\BizEnvases\BizEnvases\BizEnvases.csproj" />
+		<ProjectReference Include="..\..\Business\BizFacturacion\BizFacturacion\BizFacturacion.csproj" />
+		<ProjectReference Include="..\..\Business\BizImpuestos\BizImpuestos\BizImpuestos.csproj" />
+		<ProjectReference Include="..\..\Business\BizListaPrecio\BizListaPrecio\BizListaPrecio.csproj" />
+		<ProjectReference Include="..\..\Business\BizTesoreria\BizTesoreria\BizTesoreria.csproj" />
+		<ProjectReference Include="..\..\DataClass\DCArticulos\DCArticulos\DCArticulos.csproj" />
+		<ProjectReference Include="..\..\DataClass\DCClientes\DCClientes\DCClientes.csproj" />
+		<ProjectReference Include="..\..\DataClass\DCCore\DCCore\DCCore.csproj" />
+		<ProjectReference Include="..\..\DataClass\DCCuentasCorrientes\DCCuentasCorrientes\DCCuentasCorrientes.csproj" />
+		<ProjectReference Include="..\..\DataClass\DCEnvases\DCEnvases\DCEnvases.csproj" />
+	</ItemGroup>
+
+</Project>

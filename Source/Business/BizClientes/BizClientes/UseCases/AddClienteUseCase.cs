@@ -17,7 +17,7 @@ namespace BizClientes.UseCases;
 public class AddClienteUseCase(
     IUnitOfWork unitOfWork,
     IClienteRepository clienteRepository,
-    IReferenciasAltaCliente referencias,
+    IReferenciasCliente referencias,
     IClienteCuentaCorrienteRepository cuentaCorrienteRepository)
 {
     public async Task<Result<Cliente>> ExecuteAsync(AltaClienteCommand comando, CancellationToken ct)
@@ -38,15 +38,17 @@ public class AddClienteUseCase(
                 comando.Contactos.Select(c => c.TipoContactoId), ct))
             .ToDictionary(t => t.Id);
 
-        notificacion.Agregar(ReglasCliente.PrepararAlta(comando.Direcciones, comando.Contactos, tiposContacto));
+        notificacion.Agregar(ReglasCliente.PrepararDetalle(comando.Direcciones, comando.Contactos, tiposContacto));
 
-        if (await referencias.ExisteCuitAsync(cliente.CUIT, ct))
+        // En el alta no hay cliente propio que excluir: cualquier coincidencia es un duplicado.
+        if (await referencias.ExisteCuitAsync(cliente.CUIT, excluirClienteId: null, ct))
             notificacion.Agregar(Errors.Clientes.CuitDuplicado);
 
-        if (await referencias.ExisteCodigoAsync(cliente.Codigo, ct))
+        if (await referencias.ExisteCodigoAsync(cliente.Codigo, excluirClienteId: null, ct))
             notificacion.Agregar(Errors.Clientes.CodigoDuplicado);
 
-        foreach (var referencia in await referencias.BuscarInexistentesAsync(comando, ct))
+        foreach (var referencia in await referencias.BuscarInexistentesAsync(
+                     cliente.CategoriaIVAId, comando.Direcciones, comando.CuentaCorriente?.MonedaId, ct))
             notificacion.Agregar(Errors.Clientes.ReferenciaInexistente(referencia.Campo, referencia.Id));
 
         if (notificacion.TieneErrores)
@@ -71,7 +73,7 @@ public class AddClienteUseCase(
                 Activo = true
             }, token);
 
-            return cuenta.IsSuccess ? alta : Result<Cliente>.Failure([.. cuenta.Errors]);
+            return cuenta.IsSuccess ? alta : cuenta.ToFailure<Cliente>();
         }, ct);
     }
 }

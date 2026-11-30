@@ -26,6 +26,9 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 - **No refactorices en grande si no se te pidió.**
 - Si una regla no se puede cumplir por una limitación real del código, **decilo explícitamente**.
   Nunca simules que la cumpliste.
+- **Los tests acompañan al desarrollo.** Todo cambio de comportamiento (regla, caso de uso, endpoint, validación, script
+  SQL, contrato) agrega o actualiza sus tests **en el mismo cambio**, y la suite completa queda en verde. Un test en
+  rojo por un bug no se adapta al bug: se corrige el código o se reporta. Guía: `Documentacion/Tests/03_Como_estan_armados.md`.
 
 ## 2. Invariantes del dominio de envases — no las rompas
 
@@ -33,6 +36,20 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 - No se permite stock negativo ni que el cliente quede con envases a favor.
 - `Cantidad > 0`, validado en FluentValidation y en un `CHECK` de SQL.
 - `ClienteId == 0` o `null` significa ajuste: no toca el saldo del cliente.
+
+### Invariantes de cuenta corriente y autorizados
+
+- Un **autorizado** es un cliente registrado que compra con la cuenta de otro (el **titular**). El autorizado es el
+  deudor de lo que compra; el titular **responde** por esa deuda (se le cobra si el autorizado no paga).
+- En `Comprobante`: `ClienteId` = **quien compró** (titular o autorizado, a su nombre sale la factura) y
+  `ClienteCuentaCorrienteId` = la cuenta que responde.
+- Deuda del autorizado = cuotas sin cancelar de los comprobantes **de esa cuenta con su `ClienteId`**. La del titular =
+  **toda** la cuenta (la suya y la de sus autorizados). Un recibo del titular puede cancelar cuotas de un autorizado.
+- No se desvincula a un autorizado con deuda propia en la cuenta (`CCT_AUTORIZADO_CON_DEUDA`); sí se lo puede
+  **suspender** (`Activo = 0`). No se da de baja a un cliente con deuda propia ni con deuda de sus autorizados
+  (`CLI_DEUDA_CUENTA_CORRIENTE`).
+- **Pendiente para Facturación** (todavía no hay código que lo aplique): un comprobante a cuenta corriente solo se emite
+  si su `ClienteId` es el titular de la cuenta o un autorizado **vigente y activo** de esa cuenta.
 
 ## 3. Comandos
 
@@ -47,10 +64,36 @@ dotnet format style Source/MIGASOFT_API/MIGASOFT_API.slnx --verify-no-changes
 
 - Scaffold DB-first (regenera `AppDbContext` y `Generated/Entities`): el comando exacto está en
   `Documentacion/DbFirst_Scaffold.txt`.
-- SDK .NET 10 (verificado con 10.0.402), sin `global.json`.
+- SDK .NET 10 (verificado con 10.0.402). `global.json` **no** fija el SDK: solo activa Microsoft.Testing.Platform
+  para `dotnet test` (xUnit v3 lo exige en .NET 10). No le agregues una sección `sdk`.
 - La salida de compilación va a `bin/` en la raíz vía `root.marker`: no la muevas ni la versiones.
 - Swagger solo en Development: `https://localhost:7137/swagger`.
-- **No hay proyecto de tests todavía** (ver §7). No inventes comandos de test.
+
+**Tests** (ver §7 y `Documentacion/Tests/`). La forma simple: doble clic en `Source/Tests/CorrerTests.cmd`, o
+`Source\Tests\CorrerTests unidad|arquitectura|integracion|<texto>`. También desde el Explorador de pruebas de Visual Studio, o:
+
+```powershell
+dotnet test --solution Source/MIGASOFT_API/MIGASOFT_API.slnx                                  # todos
+dotnet test --project Source/Tests/TestsUnidad/TestsUnidad.csproj                              # un proyecto
+dotnet test --project Source/Tests/TestsIntegracion/TestsIntegracion.csproj --filter-class "*BajaCuentaCorrienteTests"
+dotnet test --project Source/Tests/TestsIntegracion/TestsIntegracion.csproj --filter-method "*Cuenta_con_deuda_pendiente_devuelve_422"
+```
+
+| Proyecto | Qué prueba | Con qué |
+|---|---|---|
+| `TestsArquitectura` | Las reglas de dependencias del §1 y §4 sobre los ensamblados compilados | Reflexión + ArchUnitNET |
+| `TestsUnidad` | Reglas de `Domain` y ramas de los casos de uso, con los puertos reemplazados | NSubstitute |
+| `TestsIntegracion` | La API real en memoria (DI, FluentValidation, middleware, EF, SQL) | `WebApplicationFactory` + Respawn |
+
+- Base de integración: **`MIGASOFT_Tests`** en el mismo SQL Server de desarrollo. Se crea sola con los scripts de
+  `DataBase/Tablas` y se recrea cuando un script cambia (guarda una huella). Respawn la vacía antes de cada test,
+  menos las tablas que los scripts cargan con semillas.
+- Connection string: `ConnectionStrings:Tests` (user-secrets de ApiWeb o variable `ConnectionStrings__Tests`); si no está,
+  la `DefaultConnection` con la base `<base>_Tests`. **Solo acepta bases que terminen en `_Tests`**: los tests borran datos.
+- Los tests de integración no corren en paralelo (comparten la base). Asserts con Shouldly.
+- `TestsIntegracion/Contrato` guarda una foto del `swagger.json` (`ContratoApi.aprobado.json`). Si cambiás un request, un DTO
+  o una ruta a propósito, aprobá la foto nueva (reemplazá el `.aprobado.json` por el `.recibido.json`) y avisá: la UI se rompe en silencio.
+- No uses `Verify` (pide licencia paga para compilar) ni Testcontainers (no hay Docker).
 
 ## 4. Arquitectura — Clean Architecture
 
@@ -74,7 +117,7 @@ ApiWeb (presentación + composition root) → Business (dominio + aplicación) �
 | `IGenericRepository<T>` | `AddAsync` / `UpdateAsync` → `Result<T>` |
 | `IGenericBrowseRepository<T>` | `BrowseAsync(texto, límite)` |
 | `IPresenter<TIn, TOut>` | Puerto de salida: `QueryResult` → DTO. Lo implementa `ApiWeb/Presenters` |
-| `IUnitOfWork` | `ExecuteInTransactionAsync`: ejecuta una operación de forma atómica. Commit si devuelve `Success`; rollback si devuelve `Failure` o lanza una excepción. Lo implementa `DCCore/Transactions/UnitOfWork` |
+| `IUnitOfWork` | `ExecuteInTransactionAsync<TResult>` (`TResult : Result`, con valor o sin él): ejecuta una operación de forma atómica. Commit si devuelve `Success`; rollback si devuelve `Failure` o lanza una excepción. Lo implementa `DCCore/Transactions/UnitOfWork` |
 
 Un repositorio implementa solo los puertos que necesita y se registra una vez, exponiendo cada puerto con
 `sp.GetRequiredService<XRepository>()` (ver `EnvaseRepository` en `Program.cs`). Un puerto específico de módulo
@@ -83,6 +126,8 @@ Un repositorio implementa solo los puertos que necesita y se registra una vez, e
 **Flujos:**
 - **Escritura**: `Controller` → (validación automática de FluentValidation) → `UseCase` → puerto → `Repository`.
 - **Lectura con transformación**: `Repository` → `QueryResult` → `UseCase` → `Presenter` → `DTO` → `ApiResponse<T>`.
+  Para **un solo objeto** el presenter es una función estática pura que usa el controller:
+  `resultado.ToActionResult(ClienteDetallePresenter.Present, "mensaje")`. `IPresenter` es para listas que presenta el caso de uso.
 
 ### Módulos
 
@@ -113,8 +158,24 @@ Antes de agregar una referencia nueva entre módulos, verificá que no cierre un
   un `AppError` del catálogo (ver §5.1). El controller hace `resultado.ToActionResult("mensaje")`.
 - **Excepciones**: solo para lo inesperado. `ExceptionHandlingMiddleware` las loguea y responde 500 con `ApiResponse`.
 - **Respuesta**: toda acción devuelve `ApiResponse<T>`, normalmente vía `ToActionResult`.
-- **Controladores**: `[Route("MIGASOFT/[controller]")]` + `[ApiController]`, cada acción con `Name = "..."`
-  (la UI arma sus rutas relativas a `MIGASOFT/`). Reciben `CancellationToken` y solo orquestan: sin lógica.
+- **Controladores**: `[ApiController]` + `[Route("MIGASOFT/<recurso>")]` con el recurso escrito a mano (no `[controller]`).
+  Reciben `CancellationToken` y solo orquestan: sin lógica. Cada acción lleva un `/// <summary>` en español (es lo que
+  muestra Swagger) y `<param>` para los parámetros que no son obvios.
+- **Estándar de endpoints (REST)** — lo hace cumplir `TestsArquitectura/EstandarEndpointsTests`:
+
+  | Operación | Ruta | `Name` (operationId) | Respuesta OK |
+  |---|---|---|---|
+  | Traer uno | `GET MIGASOFT/envases/{id:int}` | `GetEnvase` | 200 |
+  | Listar | `GET MIGASOFT/envases` (filtros opcionales por query: `?clienteId=`) | `ListEnvases` | 200 |
+  | Buscar por texto | `GET MIGASOFT/envases/buscar?q=&limite=` | `SearchEnvases` | 200 (lista vacía si no hay) |
+  | Alta | `POST MIGASOFT/envases` | `AddEnvase` | **201** + header `Location` (`ToCreatedResult`) |
+  | Modificación | `PUT MIGASOFT/envases/{id:int}` | `UpdateEnvase` | 200 |
+  | Baja | `DELETE MIGASOFT/envases/{id:int}?userId=&rowVersion=` | `DeleteEnvase` | 200 |
+  | Hijo de otro recurso | `GET MIGASOFT/clientes/{clienteId:int}/cuentas-corrientes` (ruta absoluta con `/`) | `ListCuentasCorrientesCliente` | 200 |
+
+  - Recursos en **plural**, **minúscula** y **kebab-case** (`cuentas-corrientes`). **Sin verbos en la URL**: el verbo es el método HTTP.
+  - Todo `{id}` o `{xxxId}` lleva `:int`. Un filtro opcional va por query, nunca como un `0` mágico en la ruta.
+  - `Name` = `<Get|List|Search|Add|Update|Delete><Recurso>`, único y sin sufijo `Async`.
 - **Requests de entrada**: `record` en `ApiWeb/Contracts/<Área>/`.
 - **Validación**: FluentValidation (`AbstractValidator<T>`) en `ApiWeb/Validators/<Área>/`, registrada **a mano** en
   `Program.cs`. `AddFluentValidationAutoValidation()` la ejecuta sola sobre `[FromBody]`, y
@@ -128,6 +189,22 @@ Antes de agregar una referencia nueva entre módulos, verificá que no cierre un
   - **Entre repositorios o módulos**: el `UseCase` declara el límite con `IUnitOfWork.ExecuteInTransactionAsync`, y los
     repositorios no saben que hay una transacción. Todos comparten el mismo `AppDbContext` scoped, así que quedan adentro.
     Las lecturas de validación van **antes** de abrir la transacción. Ver `AddClienteUseCase`.
+  - **Sincronizar un agregado** (PUT con el estado final: hijos con `Id` = modificar, sin `Id` = insertar, ausentes = baja lógica):
+    el caso de uso valida que cada `Id` pertenezca al agregado (`ReglasCliente.ValidarPertenencia`). Si hay un índice único
+    filtrado de "principal", el repositorio usa **dos** `SaveChanges` dentro de la transacción: primero desmarca y da de baja,
+    después modifica e inserta. SQL valida el índice sentencia por sentencia. Ver `ClienteRepository.UpdateAsync`.
+- **Concurrencia optimista (`RowVersion`)**: columna `ROWVERSION` solo en las raíces de agregado que se editan desde una
+  pantalla (`Cliente`, `Envase`, `Articulo`, `ListaPrecio`) y en hijos que se editan de a uno (`ListaPrecioDetalle`,
+  `ClienteCuentaCorriente`, `ClienteCuentaCorrienteAutorizado`). Si un hijo con versión propia también se edita desde el
+  PUT de la raíz, el request lleva la versión de cada hijo y el repositorio la compara fila por fila. Nunca en
+  tablas de solo inserción (kardex, imputaciones) ni en contadores con `UPDATE` atómico (`EnvaseStock`, `ClienteEnvaseSaldo`).
+  - El GET devuelve la versión y el PUT o el DELETE la reciben. Sin versión → `Errors.Generales.VersionRequerida` (400).
+  - Como la fila se carga fresca en cada request, antes del `SaveChanges` asigná
+    `Entry(row).Property(x => x.RowVersion).OriginalValue = versionDeLaUI`. Si no, EF nunca detecta el choque.
+  - `DbUpdateConcurrencyException` → `Errors.Generales.RegistroModificado` (409). Atrapala **antes** que `DbUpdateException`.
+  - `ExecuteUpdate` **no** chequea el token: poné `.Where(x => x.RowVersion == version)` y 0 filas afectadas = 409.
+  - Si los hijos no tienen versión propia, toda modificación tiene que tocar la fila de la raíz (auditoría `Updated*`) en el
+    **primer** `SaveChanges`. Ver `EnvaseRepository.UpdateAsync` y `ClienteRepository.UpdateAsync`/`SoftDeleteAsync`.
 - **Dónde vive la lógica**: en el dominio o en el `UseCase`. Un `Repository` traduce entre persistencia y dominio — **no decide reglas**.
   Excepción acotada: un invariante que debe garantizarse bajo concurrencia (p. ej. stock no negativo) se **chequea** en el
   repositorio con un `UPDATE ... WHERE` atómico, pero el repositorio solo informa qué pasó (`ResultadoRegistroKardex`) y el
@@ -154,7 +231,7 @@ Es la fuente de verdad. **Nunca** armes un `AppError` suelto en un caso de uso, 
 | `Type` | Define el status HTTP (tabla de abajo) |
 | `Message` | En español, para mostrar al usuario. Puede cambiar sin romper a nadie |
 
-**Prefijos por área**: `GEN_` (generales), `CLI_` (Clientes), `ENV_` (Envases). Un área nueva agrega su clase anidada en
+**Prefijos por área**: `GEN_` (generales), `CLI_` (Clientes), `CCT_` (Cuentas corrientes), `ENV_` (Envases). Un área nueva agrega su clase anidada en
 `Errors` con su prefijo (p. ej. `Errors.Facturacion` → `FAC_`).
 
 **`ErrorType` → HTTP** (lo traduce `ApiWeb/Extensions/ResultExtensions.ToActionResult`):
@@ -226,8 +303,10 @@ métodos públicos no obvios llevan un `/// <summary>`. Esto incluye el `.editor
 
 1. Compilá la solución y confirmá **0 errores** (incluye las reglas de estilo).
 2. **No agregues warnings nuevos.** Si tocaste un archivo, dejalo con menos de los que tenía.
-3. **Tests**: no hay proyecto de tests. Si cambiás una regla de negocio, crear el proyecto de tests y un test que falle
-   sin tu cambio **es parte del trabajo**. Fuera de ese caso, no inventes tests ni comandos de test.
+3. **Tests**: agregá o actualizá los tests de lo que cambiaste (§1) y corré `Source/Tests/CorrerTests.cmd` (o
+   `dotnet test --solution Source/MIGASOFT_API/MIGASOFT_API.slnx`) hasta 0 errores. Una regla nueva o cambiada lleva un test
+   que falle sin tu cambio: la regla pura o la rama del caso de uso en `TestsUnidad`; el efecto de punta a punta (status,
+   códigos de error, lo que queda guardado) en `TestsIntegracion`. Qué test va dónde: `Documentacion/Tests/03_Como_estan_armados.md`.
 4. Si tocaste un contrato (request, DTO o `ApiResponse`), avisá: la UI deserializa el JSON sin validación y un
    campo renombrado la rompe en silencio.
 5. Si cambiaste el esquema, seguí la receta del §8 completa.
@@ -240,16 +319,20 @@ métodos públicos no obvios llevan un `/// <summary>`. Esto incluye el `.editor
 → `QueryResult` + `Presenter` (`ApiWeb/Presenters/<Área>`) + `DTO` (`ApiWeb/Contracts/<Área>`) si la lectura necesita otra forma
 → request en `ApiWeb/Contracts/<Área>`
 → `Validator` (`ApiWeb/Validators/<Área>`) → acción con `CancellationToken` que devuelve `ToActionResult(...)`
-→ **registrar todo en `Program.cs`**.
+→ **registrar todo en `Program.cs`**
+→ **tests**: unidad de las ramas del caso de uso + integración del endpoint + aprobar la foto del contrato.
 
 **Cambiar el esquema de la base** — DB-first, no hay migraciones EF:
 1. Script en `DataBase/Tablas/<Tabla>.sql` y aplicarlo a la base.
 2. Regenerar con el comando de `Documentacion/DbFirst_Scaffold.txt`.
 3. Actualizar la entidad Biz espejo (§5) y los `Select` que la usan.
+4. Correr los tests: la base `MIGASOFT_Tests` se recrea sola con el script nuevo. Si una tabla nueva referencia a otra
+   con `FOREIGN KEY`, el orden de creación sale de esas referencias.
 
-**Agregar un módulo `Biz<Área>`**: nombre en **plural** (`BizCuentasCorrientes`, no `BizCuentaCorriente`);
+**Agregar un módulo `Biz<Área>`** (o `DC<Área>`): nombre en **plural** (`BizCuentasCorrientes`, no `BizCuentaCorriente`);
 `Business/Biz<Área>/Biz<Área>/Biz<Área>.csproj` + `Business/Biz<Área>/Biz<Área>.slnx` + alta en
-`Source/MIGASOFT_API/MIGASOFT_API.slnx`.
+`Source/MIGASOFT_API/MIGASOFT_API.slnx` + `ProjectReference` en `Source/Tests/TestsArquitectura/TestsArquitectura.csproj`
+(si no, las reglas de arquitectura no lo ven).
 
 ## 9. Trampas y deuda
 
@@ -273,11 +356,11 @@ métodos públicos no obvios llevan un `/// <summary>`. Esto incluye el `.editor
 
 **Regla de convivencia**: no copies ninguno de estos patrones en código nuevo. Si tocás un archivo de la lista, migralo hacia la regla correspondiente.
 
-### Pendientes de diseño — decididos a medias, no los implementes sin consultar
+### Propagar y acumular errores de `Result`
 
-| Tema | Situación | Propuesta |
-|---|---|---|
-| Propagar los errores de un `Result` a otro de distinto tipo | Para **acumular** validaciones ya existe `BizCore/Results/Notificacion` (ver abajo). Para **propagar** un único fallo hoy se escribe `Result<A>.Failure([.. otro.Errors])` (un uso: `AddClienteUseCase`) | Extensión en `BizCore/Results`: `public static Result<TOut> ToFailure<TOut>(this Result result) => Result<TOut>.Failure([.. result.Errors]);` → uso: `return cc.ToFailure<Cliente>();`. Ojo: sobre un `Result` exitoso tira `ArgumentException`, porque `Errors` está vacío. Agregarla cuando el patrón aparezca por tercera vez |
+**Propagar un fallo** a un `Result` de otro tipo: `resultado.ToFailure<TOut>()` (`BizCore/Results/ResultPropagacionExtensions`).
+Nunca escribas `Result<A>.Failure([.. otro.Errors])` a mano. Ojo: sobre un `Result` exitoso lanza `ArgumentException`,
+así que llamalo solo en la rama de fallo. Ver `AddClienteUseCase` y `UpdateClienteUseCase`.
 
 **`Notificacion` (notification pattern)** — `BizCore/Results/Notificacion`. En un caso de uso, las validaciones
 **independientes** (reglas de dominio, duplicados, referencias inexistentes) se acumulan con `notificacion.Agregar(...)`

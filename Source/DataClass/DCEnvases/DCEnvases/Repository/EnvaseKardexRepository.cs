@@ -60,12 +60,8 @@ public class EnvaseKardexRepository : IEnvaseKardexRepository
 
     public async Task<IEnumerable<EnvaseKardexMovimientosQueryResult>> GetAllMovimientosKardexAsync(int clienteId, CancellationToken ct)
     {
-        var query = _dbContext.EnvaseKardex
-            .Include(x => x.TipoMovimiento)
-            .Include(x => x.Cliente)
-            .Include(x => x.Sucursal)
-            .Include(x => x.Envase)
-            .AsQueryable();
+        // Sin Include: el Select hace los JOIN. El kardex es historia: muestra también movimientos de datos ya dados de baja.
+        var query = _dbContext.EnvaseKardex.AsQueryable();
 
         if (clienteId > 0)
             query = query.Where(x => x.ClienteId == clienteId);
