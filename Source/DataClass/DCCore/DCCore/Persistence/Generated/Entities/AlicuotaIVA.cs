@@ -7,6 +7,10 @@ public partial class AlicuotaIVA
 {
     public int Id { get; set; }
 
+    public int CodigoArca { get; set; }
+
+    public string Descripcion { get; set; } = null!;
+
     public decimal Alicuota { get; set; }
 
     public int CreateUserId { get; set; }
@@ -26,4 +30,10 @@ public partial class AlicuotaIVA
     public virtual ICollection<Articulo> Articulo { get; set; } = new List<Articulo>();
 
     public virtual ICollection<ComprobanteDetalle> ComprobanteDetalle { get; set; } = new List<ComprobanteDetalle>();
+
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

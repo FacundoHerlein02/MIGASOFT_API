@@ -45,5 +45,9 @@ public partial class Cheque
 
     public virtual ComprobanteMedioPago? ComprobanteMedioPago { get; set; }
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
     public virtual Moneda Moneda { get; set; } = null!;
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

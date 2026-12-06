@@ -33,7 +33,13 @@ public partial class ListaPrecio
 
     public virtual ICollection<ClienteListaPrecio> ClienteListaPrecio { get; set; } = new List<ClienteListaPrecio>();
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual ICollection<ListaPrecioDetalle> ListaPrecioDetalle { get; set; } = new List<ListaPrecioDetalle>();
 
     public virtual Moneda Moneda { get; set; } = null!;
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

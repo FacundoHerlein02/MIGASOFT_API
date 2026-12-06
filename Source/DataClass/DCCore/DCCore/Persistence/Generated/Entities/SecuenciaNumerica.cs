@@ -37,11 +37,17 @@ public partial class SecuenciaNumerica
 
     public DateTime? DeletedDateUtc { get; set; }
 
-    public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
+    public virtual ICollection<Documento> Documento { get; set; } = new List<Documento>();
 
     public virtual SecuenciaObjeto Objeto { get; set; } = null!;
 
     public virtual Sucursal? Sucursal { get; set; }
 
     public virtual TipoComprobante? TipoComprobante { get; set; }
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

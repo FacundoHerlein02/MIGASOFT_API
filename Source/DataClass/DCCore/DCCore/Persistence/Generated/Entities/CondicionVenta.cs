@@ -30,4 +30,10 @@ public partial class CondicionVenta
     public DateTime? DeletedDateUtc { get; set; }
 
     public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
+
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

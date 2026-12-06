@@ -33,5 +33,11 @@ public partial class ClienteContacto
 
     public virtual Cliente Cliente { get; set; } = null!;
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual TipoContacto TipoContacto { get; set; } = null!;
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

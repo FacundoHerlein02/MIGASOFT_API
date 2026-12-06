@@ -21,7 +21,11 @@ public partial class EnvaseStock
 
     public DateTime? UpdatedDateUtc { get; set; }
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
     public virtual Envase Envase { get; set; } = null!;
 
     public virtual Sucursal Sucursal { get; set; } = null!;
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

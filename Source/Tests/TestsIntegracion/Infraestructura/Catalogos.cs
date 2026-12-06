@@ -35,7 +35,7 @@ public sealed record Catalogos(
         var dolaresId = await InsertarAsync(api,
             $"INSERT Moneda(Codigo, Descripcion, Activo, CreateUserId) VALUES ('USD', 'Dólar estadounidense', 1, {Auditoria})", ct);
         var sucursalId = await InsertarAsync(api,
-            $"INSERT Sucursal(Codigo, Descripcion, CreateUserId) VALUES ('S1', 'Sucursal de prueba', {Auditoria})", ct);
+            $"INSERT Sucursal(Codigo, Descripcion, Prefijo, CreateUserId) VALUES ('S1', 'Sucursal de prueba', '0001', {Auditoria})", ct);
 
         return new Catalogos(categoriaIvaId, localidadId, tipoDireccionId, tipoDireccionEntregaId,
             mailId, telefonoId, pesosId, dolaresId, sucursalId);

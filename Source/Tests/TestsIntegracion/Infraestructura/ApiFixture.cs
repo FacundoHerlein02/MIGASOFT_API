@@ -27,6 +27,7 @@ public sealed class ApiFixture : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await EsquemaTests.PrepararAsync(Cadena, ct);
+        await CrearUsuariosDePruebaAsync(ct);
 
         _factory = new ApiFactory(Cadena);
         _cliente = _factory.CreateClient();
@@ -45,6 +46,17 @@ public sealed class ApiFixture : IAsyncLifetime
         _cliente.Dispose();
         await _factory.DisposeAsync();
     }
+
+    // La auditoría tiene FK a Usuario: los tests usan el 1 (SISTEMA, de la semilla) y además el 2 y el 3 para los
+    // casos con otro usuario. Usuario tiene semilla, así que la limpieza no los borra y alcanza con crearlos una vez.
+    private Task CrearUsuariosDePruebaAsync(CancellationToken ct) => EjecutarSqlAsync("""
+        SET IDENTITY_INSERT Usuario ON;
+        INSERT INTO Usuario (Id, NombreUsuario, Nombre, Apellido, CreateUserId)
+        SELECT v.Id, v.NombreUsuario, 'Usuario', v.Apellido, 1
+        FROM (VALUES (2, 'PRUEBA2', 'de prueba 2'), (3, 'PRUEBA3', 'de prueba 3')) AS v (Id, NombreUsuario, Apellido)
+        WHERE NOT EXISTS (SELECT 1 FROM Usuario u WHERE u.Id = v.Id);
+        SET IDENTITY_INSERT Usuario OFF;
+        """, ct);
 
     /// <summary>Borra los datos de todas las tablas, menos los catálogos que cargan los scripts.</summary>
     public async Task LimpiarAsync(CancellationToken ct)

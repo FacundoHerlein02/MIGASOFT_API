@@ -18,6 +18,15 @@ CREATE TABLE Banco
 
 	CONSTRAINT PK_Banco PRIMARY KEY (Id),
 
+	CONSTRAINT FK_Banco_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Banco_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Banco_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT CK_Banco_Descripcion
 	CHECK (LEN(LTRIM(RTRIM(Descripcion))) > 0),
 

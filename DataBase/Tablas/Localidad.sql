@@ -19,6 +19,15 @@ CREATE TABLE Localidad
 
 	CONSTRAINT PK_Localidad PRIMARY KEY (Id),
 
+	CONSTRAINT FK_Localidad_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Localidad_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Localidad_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_Localidad_Provincia
 	FOREIGN KEY (ProvinciaId) REFERENCES Provincia(Id),
 

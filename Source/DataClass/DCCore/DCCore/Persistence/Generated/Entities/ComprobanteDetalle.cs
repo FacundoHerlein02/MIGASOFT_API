@@ -38,4 +38,6 @@ public partial class ComprobanteDetalle
     public virtual Articulo Articulo { get; set; } = null!;
 
     public virtual Comprobante Comprobante { get; set; } = null!;
+
+    public virtual Usuario CreateUser { get; set; } = null!;
 }

@@ -31,6 +31,18 @@ public class BajaAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
     }
 
     [Fact]
+    public async Task Un_comprobante_anulado_del_autorizado_no_impide_desvincularlo()
+    {
+        var autorizado = await CrearAutorizadoAsync();
+        await AgregarDeudaAsync(CuentaId, ClienteAutorizable, Catalogos.PesosId);
+        await AnularDeudaAsync(CuentaId);
+
+        (await DesvincularAsync(autorizado.Id, autorizado.RowVersion)).Debe(HttpStatusCode.OK);
+
+        (await AutorizadosVivosAsync()).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task La_deuda_del_titular_no_impide_desvincular_al_autorizado()
     {
         var autorizado = await CrearAutorizadoAsync();

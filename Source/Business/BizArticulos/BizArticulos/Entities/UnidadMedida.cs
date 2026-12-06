@@ -1,26 +1,27 @@
 ﻿namespace BizArticulos.Entities;
 
+/// <summary>Unidad en la que se mide un artículo (p. ej. Kilogramo, KG). El stock y el precio van en esta unidad.</summary>
 public class UnidadMedida
 {
-    public int Id { get; set; }
+    public int Id { get; init; }
 
-    public string Descripcion { get; set; } = null!;
+    public required string Descripcion { get; init; }
 
-    public string Simbolo { get; set; } = null!;
+    public required string Simbolo { get; init; }
 
-    public bool Activo { get; set; }
+    public bool Activo { get; init; }
 
-    public int CreateUserId { get; set; }
+    public int CreateUserId { get; init; }
 
-    public DateTime CreatedDateUtc { get; set; }
+    public DateTime CreatedDateUtc { get; init; }
 
-    public int? UpdatedUserId { get; set; }
+    public int? UpdatedUserId { get; init; }
 
-    public DateTime? UpdatedDateUtc { get; set; }
+    public DateTime? UpdatedDateUtc { get; init; }
 
-    public bool IsDeleted { get; set; }
+    public bool IsDeleted { get; init; }
 
-    public int? DeletedUserId { get; set; }
+    public int? DeletedUserId { get; init; }
 
-    public DateTime? DeletedDateUtc { get; set; }
+    public DateTime? DeletedDateUtc { get; init; }
 }

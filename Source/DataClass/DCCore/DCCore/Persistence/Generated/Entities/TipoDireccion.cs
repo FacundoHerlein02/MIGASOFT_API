@@ -26,4 +26,10 @@ public partial class TipoDireccion
     public DateTime? DeletedDateUtc { get; set; }
 
     public virtual ICollection<ClienteDireccion> ClienteDireccion { get; set; } = new List<ClienteDireccion>();
+
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

@@ -24,6 +24,9 @@ CREATE TABLE ChequeKardex
 
 	CONSTRAINT PK_ChequeKardex PRIMARY KEY (Id),
 
+	CONSTRAINT FK_ChequeKardex_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_ChequeKardex_Cheque
 	FOREIGN KEY (ChequeId) REFERENCES Cheque(Id),
 	CONSTRAINT FK_ChequeKardex_TipoMov

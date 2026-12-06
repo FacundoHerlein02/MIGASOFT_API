@@ -23,6 +23,9 @@ CREATE TABLE ComprobanteDetalle
 
 	CONSTRAINT PK_ComprobanteDetalle PRIMARY KEY (Id),
 
+	CONSTRAINT FK_ComprobanteDetalle_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_ComprobanteDetalle_Comprobante
 	FOREIGN KEY (ComprobanteId) REFERENCES Comprobante(Id),
 	CONSTRAINT FK_ComprobanteDetalle_Articulo

@@ -21,6 +21,15 @@ CREATE TABLE ClienteCuentaCorrienteAutorizado
 
 	CONSTRAINT PK_ClienteCuentaCorrienteAutorizado PRIMARY KEY (Id),
 
+	CONSTRAINT FK_ClienteCuentaCorrienteAutorizado_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_ClienteCuentaCorrienteAutorizado_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_ClienteCuentaCorrienteAutorizado_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_ClienteCuentaCorrienteAutorizado_Cuenta
 	FOREIGN KEY (ClienteCuentaCorrienteId) REFERENCES ClienteCuentaCorriente(Id),
 

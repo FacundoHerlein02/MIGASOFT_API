@@ -44,6 +44,19 @@ public class BajaCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorriente(ap
     }
 
     [Fact]
+    public async Task Un_comprobante_anulado_no_cuenta_como_deuda_y_la_cuenta_se_puede_dar_de_baja()
+    {
+        var clienteId = await CrearClienteAsync("A01", "2310101010");
+        var cuenta = await CrearCuentaAsync(clienteId, Catalogos.PesosId);
+        await AgregarDeudaAsync(cuenta.Id, clienteId, Catalogos.PesosId);
+        await AnularDeudaAsync(cuenta.Id);
+
+        (await BorrarAsync(cuenta.Id, cuenta.RowVersion)).Debe(HttpStatusCode.OK);
+
+        (await CuentasVivasAsync(clienteId)).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Baja_valida_borra_la_cuenta_y_sus_autorizados_y_deja_viva_la_otra_cuenta_con_deuda()
     {
         var titular = await CrearClienteAsync("A01", "2310101010");

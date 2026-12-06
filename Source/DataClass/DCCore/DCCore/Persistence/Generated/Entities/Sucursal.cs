@@ -25,11 +25,23 @@ public partial class Sucursal
 
     public DateTime? DeletedDateUtc { get; set; }
 
-    public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
+    public string Prefijo { get; set; } = null!;
+
+    public virtual ICollection<ArticuloKardex> ArticuloKardex { get; set; } = new List<ArticuloKardex>();
+
+    public virtual ICollection<ArticuloStock> ArticuloStock { get; set; } = new List<ArticuloStock>();
+
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
+    public virtual ICollection<Documento> Documento { get; set; } = new List<Documento>();
 
     public virtual ICollection<EnvaseKardex> EnvaseKardex { get; set; } = new List<EnvaseKardex>();
 
     public virtual ICollection<EnvaseStock> EnvaseStock { get; set; } = new List<EnvaseStock>();
 
     public virtual ICollection<SecuenciaNumerica> SecuenciaNumerica { get; set; } = new List<SecuenciaNumerica>();
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

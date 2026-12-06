@@ -21,5 +21,7 @@ public partial class ComprobanteVencimiento
 
     public virtual Comprobante Comprobante { get; set; } = null!;
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
     public virtual ICollection<Imputacion> Imputacion { get; set; } = new List<Imputacion>();
 }

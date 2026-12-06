@@ -5,6 +5,197 @@
     "version": "1.0"
   },
   "paths": {
+    "/MIGASOFT/alicuotas-iva": {
+      "get": {
+        "tags": [
+          "AlicuotasIva"
+        ],
+        "summary": "Devuelve las al\u00EDcuotas de IVA vigentes, ordenadas por porcentaje.",
+        "operationId": "ListAlicuotasIva",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/articulos/{id}": {
+      "get": {
+        "tags": [
+          "Articulos"
+        ],
+        "summary": "Devuelve un art\u00EDculo con sus c\u00F3digos.",
+        "operationId": "GetArticulo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del art\u00EDculo.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Articulos"
+        ],
+        "summary": "Modifica un art\u00EDculo. Recibe el estado final: c\u00F3digos con Id se modifican, sin Id se agregan y los que faltan se dan de baja.",
+        "operationId": "UpdateArticulo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del art\u00EDculo.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateArticuloRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateArticuloRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateArticuloRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Articulos"
+        ],
+        "summary": "Da de baja (l\u00F3gica) un art\u00EDculo y sus c\u00F3digos. No se puede si tiene stock en alguna sucursal.",
+        "operationId": "DeleteArticulo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del art\u00EDculo.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "Usuario que da de baja.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/articulos/buscar": {
+      "get": {
+        "tags": [
+          "Articulos"
+        ],
+        "summary": "Busca art\u00EDculos (activos o no) por c\u00F3digo, descripci\u00F3n o c\u00F3digo de barras exacto.",
+        "operationId": "SearchArticulos",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Texto a buscar. Para un c\u00F3digo de barras, el c\u00F3digo completo.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "description": "Cantidad m\u00E1xima de resultados (1 a 100).",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/articulos": {
+      "post": {
+        "tags": [
+          "Articulos"
+        ],
+        "summary": "Da de alta un art\u00EDculo con sus c\u00F3digos.",
+        "operationId": "AddArticulo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddArticuloRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddArticuloRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddArticuloRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/MIGASOFT/cuentas-corrientes/{cuentaId}/autorizados": {
       "get": {
         "tags": [
@@ -1006,10 +1197,728 @@
           }
         }
       }
+    },
+    "/MIGASOFT/grupos/{id}": {
+      "get": {
+        "tags": [
+          "Grupos"
+        ],
+        "summary": "Devuelve un grupo con sus permisos y cu\u00E1ntos usuarios tiene.",
+        "operationId": "GetGrupo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Grupos"
+        ],
+        "summary": "Deja el grupo con el estado enviado: datos, activo y permisos (los que no vienen se quitan). No puede dejar al\r\nsistema sin administradores.",
+        "operationId": "UpdateGrupo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGrupoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGrupoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGrupoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Grupos"
+        ],
+        "summary": "Da de baja (l\u00F3gica) un grupo. Solo si no tiene usuarios.",
+        "operationId": "DeleteGrupo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del grupo.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "Usuario que da la baja.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/grupos": {
+      "get": {
+        "tags": [
+          "Grupos"
+        ],
+        "summary": "Devuelve los grupos activos e inactivos, ordenados por nombre.",
+        "operationId": "ListGrupos",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Grupos"
+        ],
+        "summary": "Da de alta un grupo con sus permisos.",
+        "operationId": "AddGrupo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddGrupoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddGrupoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddGrupoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/movimientos-stock/tipos-ajuste": {
+      "get": {
+        "tags": [
+          "MovimientosStock"
+        ],
+        "summary": "Devuelve los tipos de ajuste que se pueden cargar a mano.",
+        "operationId": "ListTiposAjusteStock",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/movimientos-stock/{id}": {
+      "get": {
+        "tags": [
+          "MovimientosStock"
+        ],
+        "summary": "Devuelve un movimiento de stock con sus l\u00EDneas.",
+        "operationId": "GetMovimientoStock",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del documento.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/movimientos-stock": {
+      "post": {
+        "tags": [
+          "MovimientosStock"
+        ],
+        "summary": "Carga un ajuste de stock: lo numera, lo registra en el kardex y actualiza el stock de la sucursal.",
+        "operationId": "AddMovimientoStock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddAjusteStockRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddAjusteStockRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddAjusteStockRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/permisos": {
+      "get": {
+        "tags": [
+          "Permisos"
+        ],
+        "summary": "Devuelve los permisos vigentes, ordenados por m\u00F3dulo y c\u00F3digo.",
+        "operationId": "ListPermisos",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/articulos/stock": {
+      "get": {
+        "tags": [
+          "StockArticulos"
+        ],
+        "summary": "Devuelve el stock por sucursal y art\u00EDculo.",
+        "operationId": "ListStockArticulos",
+        "parameters": [
+          {
+            "name": "sucursalId",
+            "in": "query",
+            "description": "Opcional: solo esa sucursal.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "articuloId",
+            "in": "query",
+            "description": "Opcional: solo ese art\u00EDculo.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "description": "N\u00FAmero de p\u00E1gina, desde 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "tamanio",
+            "in": "query",
+            "description": "Filas por p\u00E1gina (1 a 200).",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/articulos/kardex": {
+      "get": {
+        "tags": [
+          "StockArticulos"
+        ],
+        "summary": "Devuelve el kardex general, del movimiento m\u00E1s nuevo al m\u00E1s viejo.",
+        "operationId": "ListKardexArticulos",
+        "parameters": [
+          {
+            "name": "articuloId",
+            "in": "query",
+            "description": "Opcional: solo ese art\u00EDculo.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sucursalId",
+            "in": "query",
+            "description": "Opcional: solo esa sucursal.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "description": "Opcional: desde ese d\u00EDa, inclusive (yyyy-MM-dd).",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "description": "Opcional: hasta ese d\u00EDa, inclusive (yyyy-MM-dd).",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "tipoComprobanteId",
+            "in": "query",
+            "description": "Opcional: solo ese tipo de comprobante.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "description": "N\u00FAmero de p\u00E1gina, desde 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "tamanio",
+            "in": "query",
+            "description": "Filas por p\u00E1gina (1 a 200).",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/tipos-articulo": {
+      "get": {
+        "tags": [
+          "TiposArticulo"
+        ],
+        "summary": "Devuelve los tipos de art\u00EDculo vigentes, ordenados por descripci\u00F3n.",
+        "operationId": "ListTiposArticulo",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/transferencias-stock": {
+      "post": {
+        "tags": [
+          "TransferenciasStock"
+        ],
+        "summary": "Transfiere mercader\u00EDa: emite la salida en el origen y la entrada en el destino, y mueve el stock de las dos\r\nsucursales. El header Location apunta a la salida.",
+        "operationId": "AddTransferenciaStock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTransferenciaStockRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTransferenciaStockRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTransferenciaStockRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/unidades-medida": {
+      "get": {
+        "tags": [
+          "UnidadesMedida"
+        ],
+        "summary": "Devuelve las unidades de medida vigentes, ordenadas por descripci\u00F3n.",
+        "operationId": "ListUnidadesMedida",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/usuarios/{id}": {
+      "get": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Devuelve un usuario con sus grupos y sus excepciones.",
+        "operationId": "GetUsuario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Deja el usuario con el estado enviado: datos, activo, grupos y excepciones (lo que no viene se quita).\r\nDesactivarlo le cierra las sesiones.",
+        "operationId": "UpdateUsuario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUsuarioRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUsuarioRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUsuarioRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Da de baja (l\u00F3gica) un usuario y le cierra las sesiones. Su nombre de usuario no se reutiliza.",
+        "operationId": "DeleteUsuario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del usuario.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "Usuario que da la baja.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/usuarios/buscar": {
+      "get": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Busca usuarios activos e inactivos por nombre de usuario, nombre o apellido.",
+        "operationId": "SearchUsuarios",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Texto a buscar (m\u00EDnimo 2 caracteres).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "description": "Cantidad m\u00E1xima de resultados (hasta 100).",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/usuarios/{id}/permisos": {
+      "get": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Todo el cat\u00E1logo de permisos visto desde el usuario: si lo termina teniendo y de d\u00F3nde le viene.",
+        "operationId": "ListPermisosUsuario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/usuarios": {
+      "post": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Da de alta un usuario sin clave: no puede ingresar hasta que se le asigne una temporal.",
+        "operationId": "AddUsuario",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddUsuarioRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddUsuarioRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddUsuarioRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AddAjusteStockRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que carga el ajuste. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "tipoComprobanteId": {
+            "type": "integer",
+            "description": "Un tipo de GET MIGASOFT/movimientos-stock/tipos-ajuste.",
+            "format": "int32"
+          },
+          "sucursalId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          },
+          "lineas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineaStockRequest"
+            },
+            "description": "Una l\u00EDnea por art\u00EDculo.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Ajuste manual de stock (ingreso, egreso o merma). El n\u00FAmero y la fecha (hoy) los pone la API."
+      },
+      "AddArticuloRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que da de alta. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          },
+          "articuloTipoId": {
+            "type": "string",
+            "description": "P Producto, M Materia prima, I Insumo, S Servicio (ver GET MIGASOFT/tipos-articulo).",
+            "nullable": true
+          },
+          "unidadMedidaId": {
+            "type": "integer",
+            "description": "Unidad base: el stock y el precio van en esta unidad.",
+            "format": "int32"
+          },
+          "controlaStock": {
+            "type": "boolean"
+          },
+          "alicuotaIVAId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "true por defecto: un art\u00EDculo nuevo se puede usar enseguida."
+          },
+          "codigos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodigoArticuloRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de un art\u00EDculo con sus c\u00F3digos."
+      },
       "AddAutorizadoRequest": {
         "type": "object",
         "properties": {
@@ -1142,6 +2051,39 @@
         "additionalProperties": false,
         "description": "JSON que manda la UI para dar de alta un envase.\r\nLos valores por defecto hacen que el JSON siempre se deserialice: los faltantes los reporta FluentValidation."
       },
+      "AddGrupoRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que da el alta. Hasta que entre el login lo informa la UI.",
+            "format": "int32"
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Clave estable en may\u00FAsculas (p. ej. CAJEROS). No cambia despu\u00E9s del alta.",
+            "nullable": true
+          },
+          "nombre": {
+            "type": "string",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          },
+          "permisoIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de un grupo con sus permisos."
+      },
       "AddMovimientosKardexRequest": {
         "type": "object",
         "properties": {
@@ -1160,6 +2102,111 @@
         },
         "additionalProperties": false,
         "description": "Lote de movimientos de envases. Se registra entero o no se registra nada."
+      },
+      "AddTransferenciaStockRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que carga la transferencia. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "sucursalOrigenId": {
+            "type": "integer",
+            "description": "Sucursal de la que sale la mercader\u00EDa: tiene que tener stock suficiente.",
+            "format": "int32"
+          },
+          "sucursalDestinoId": {
+            "type": "integer",
+            "description": "Sucursal a la que entra la mercader\u00EDa. Distinta del origen.",
+            "format": "int32"
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          },
+          "lineas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineaStockRequest"
+            },
+            "description": "Una l\u00EDnea por art\u00EDculo.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Transferencia de mercader\u00EDa entre sucursales. Los n\u00FAmeros de los dos documentos y la fecha (hoy) los pone la API."
+      },
+      "AddUsuarioRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que da el alta. Hasta que entre el login lo informa la UI.",
+            "format": "int32"
+          },
+          "nombreUsuario": {
+            "type": "string",
+            "description": "Login: de 3 a 30 letras, n\u00FAmeros, punto, guion o guion bajo. El de un usuario dado de baja no se reutiliza.",
+            "nullable": true
+          },
+          "nombre": {
+            "type": "string",
+            "nullable": true
+          },
+          "apellido": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "grupoIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Grupos a los que pertenece.",
+            "nullable": true
+          },
+          "excepciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExcepcionPermisoRequest"
+            },
+            "description": "Excepciones individuales a los permisos de sus grupos.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de un usuario. Nace sin clave: no puede ingresar hasta que un administrador le asigne una temporal."
+      },
+      "CodigoArticuloRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "null = c\u00F3digo nuevo. En la modificaci\u00F3n identifica el c\u00F3digo existente; en el alta se ignora.",
+            "format": "int32",
+            "nullable": true
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "esInterno": {
+            "type": "boolean",
+            "description": "true = lo gener\u00F3 la empresa; false = es el c\u00F3digo de f\u00E1brica del producto."
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "true por defecto: si la UI no lo manda, no desactiva el c\u00F3digo por accidente."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Un c\u00F3digo del art\u00EDculo (barras, QR o interno)."
       },
       "ContactoRequest": {
         "type": "object",
@@ -1299,6 +2346,35 @@
         "additionalProperties": false,
         "description": "Una direcci\u00F3n del cliente dentro de ApiWeb.Contracts.Clientes.AddClienteRequest."
       },
+      "ExcepcionPermisoRequest": {
+        "type": "object",
+        "properties": {
+          "permisoId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "permitido": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Excepci\u00F3n individual a los permisos de los grupos: permitido = true lo da, false lo quita (el denegar gana)."
+      },
+      "LineaStockRequest": {
+        "type": "object",
+        "properties": {
+          "articuloId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cantidad": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cantidad en la unidad base del art\u00EDculo, siempre positiva: si suma o resta lo dice el tipo."
+      },
       "MovimientoKardexRequest": {
         "type": "object",
         "properties": {
@@ -1335,6 +2411,58 @@
         },
         "additionalProperties": false,
         "description": "Un movimiento de envases dentro del lote que manda la UI."
+      },
+      "UpdateArticuloRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que modifica. La API no tiene autenticaci\u00F3n: lo informa la UI.",
+            "format": "int32"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          },
+          "articuloTipoId": {
+            "type": "string",
+            "nullable": true
+          },
+          "unidadMedidaId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "controlaStock": {
+            "type": "boolean"
+          },
+          "alicuotaIVAId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "true por defecto: si la UI no lo manda, no desactiva el art\u00EDculo por accidente."
+          },
+          "codigos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodigoArticuloRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "JSON del PUT: el estado FINAL del art\u00EDculo, con la misma forma que ApiWeb.Contracts.Articulos.ArticuloDetalleDTO.\r\nC\u00F3digos: con Id = modificar, sin Id = nuevo, el que no viene = se da de baja."
       },
       "UpdateAutorizadoRequest": {
         "type": "object",
@@ -1491,10 +2619,110 @@
         },
         "additionalProperties": false,
         "description": "Modificaci\u00F3n de un envase. El Id viene de la ruta, no del body."
+      },
+      "UpdateGrupoRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que modifica. Hasta que entre el login lo informa la UI.",
+            "format": "int32"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "nombre": {
+            "type": "string",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "false = sus permisos dejan de valer para todos sus usuarios. true por defecto."
+          },
+          "permisoIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Estado final de un grupo: los permisos que no vienen se le quitan. El c\u00F3digo no cambia."
+      },
+      "UpdateUsuarioRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Usuario que modifica. Hasta que entre el login lo informa la UI.",
+            "format": "int32"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "nombreUsuario": {
+            "type": "string",
+            "description": "Login. Si cambia, queda en la bit\u00E1cora y el nombre viejo queda libre.",
+            "nullable": true
+          },
+          "nombre": {
+            "type": "string",
+            "nullable": true
+          },
+          "apellido": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "false = no puede ingresar y se le cierran las sesiones. true por defecto, para no desactivarlo por accidente."
+          },
+          "grupoIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          },
+          "excepciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExcepcionPermisoRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Estado final de un usuario: lo que no viene en grupoIds o en excepciones se le quita."
       }
     }
   },
   "tags": [
+    {
+      "name": "AlicuotasIva",
+      "description": "Cat\u00E1logo de al\u00EDcuotas de IVA."
+    },
+    {
+      "name": "Articulos",
+      "description": "ABM de art\u00EDculos con sus c\u00F3digos de barras. Solo orquesta: las reglas est\u00E1n en los casos de uso."
+    },
     {
       "name": "AutorizadosCuentaCorriente",
       "description": "ABM de las personas autorizadas a comprar con la cuenta corriente de un titular. El autorizado es el deudor de lo\r\nque compra y el titular responde por esa deuda. Solo orquesta: las reglas est\u00E1n en los casos de uso."
@@ -1518,6 +2746,38 @@
     {
       "name": "Envases",
       "description": "ABM de envases y consulta de su stock por sucursal."
+    },
+    {
+      "name": "Grupos",
+      "description": "ABM de los grupos de usuarios y sus permisos. Solo orquesta: las reglas est\u00E1n en los casos de uso."
+    },
+    {
+      "name": "MovimientosStock",
+      "description": "Documentos de stock: ajustes manuales (ingreso, egreso, merma) y consulta de un movimiento."
+    },
+    {
+      "name": "Permisos",
+      "description": "Cat\u00E1logo de permisos. Solo lectura: los permisos se cargan por script porque cada uno viene con c\u00F3digo."
+    },
+    {
+      "name": "StockArticulos",
+      "description": "Consultas del stock y del kardex general de art\u00EDculos, paginadas."
+    },
+    {
+      "name": "TiposArticulo",
+      "description": "Cat\u00E1logo de tipos de art\u00EDculo."
+    },
+    {
+      "name": "TransferenciasStock",
+      "description": "Transferencias de mercader\u00EDa entre sucursales. Cada documento se consulta en MIGASOFT/movimientos-stock."
+    },
+    {
+      "name": "UnidadesMedida",
+      "description": "Cat\u00E1logo de unidades de medida de los art\u00EDculos."
+    },
+    {
+      "name": "Usuarios",
+      "description": "ABM de los usuarios del sistema con sus grupos y sus excepciones de permisos. Solo orquesta: las reglas\r\n(SISTEMA, autobaja, \u00FAltimo administrador) est\u00E1n en los casos de uso."
     }
   ]
 }

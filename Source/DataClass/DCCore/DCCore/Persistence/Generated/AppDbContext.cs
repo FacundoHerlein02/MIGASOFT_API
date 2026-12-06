@@ -18,6 +18,10 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<ArticuloCodigo> ArticuloCodigo { get; set; }
 
+    public virtual DbSet<ArticuloKardex> ArticuloKardex { get; set; }
+
+    public virtual DbSet<ArticuloStock> ArticuloStock { get; set; }
+
     public virtual DbSet<ArticuloTipo> ArticuloTipo { get; set; }
 
     public virtual DbSet<Banco> Banco { get; set; }
@@ -56,6 +60,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<CondicionVenta> CondicionVenta { get; set; }
 
+    public virtual DbSet<Documento> Documento { get; set; }
+
     public virtual DbSet<Envase> Envase { get; set; }
 
     public virtual DbSet<EnvaseKardex> EnvaseKardex { get; set; }
@@ -63,6 +69,10 @@ public partial class AppDbContext : DbContext
     public virtual DbSet<EnvaseKardexTipoMov> EnvaseKardexTipoMov { get; set; }
 
     public virtual DbSet<EnvaseStock> EnvaseStock { get; set; }
+
+    public virtual DbSet<Grupo> Grupo { get; set; }
+
+    public virtual DbSet<GrupoPermiso> GrupoPermiso { get; set; }
 
     public virtual DbSet<Imputacion> Imputacion { get; set; }
 
@@ -75,6 +85,10 @@ public partial class AppDbContext : DbContext
     public virtual DbSet<MarcaTarjeta> MarcaTarjeta { get; set; }
 
     public virtual DbSet<Moneda> Moneda { get; set; }
+
+    public virtual DbSet<Opcion> Opcion { get; set; }
+
+    public virtual DbSet<Permiso> Permiso { get; set; }
 
     public virtual DbSet<PlanFinanciacion> PlanFinanciacion { get; set; }
 
@@ -100,6 +114,16 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<UnidadMedida> UnidadMedida { get; set; }
 
+    public virtual DbSet<Usuario> Usuario { get; set; }
+
+    public virtual DbSet<UsuarioEventoSeguridad> UsuarioEventoSeguridad { get; set; }
+
+    public virtual DbSet<UsuarioGrupo> UsuarioGrupo { get; set; }
+
+    public virtual DbSet<UsuarioPermiso> UsuarioPermiso { get; set; }
+
+    public virtual DbSet<UsuarioSesion> UsuarioSesion { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AlicuotaIVA>(entity =>
@@ -108,12 +132,32 @@ public partial class AppDbContext : DbContext
                 .IsUnique()
                 .HasFilter("([IsDeleted]=(0))");
 
+            entity.HasIndex(e => e.CodigoArca, "UX_AlicuotaIVA_CodigoArca")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
             entity.Property(e => e.Alicuota).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.CreatedDateUtc)
                 .HasPrecision(3)
                 .HasDefaultValueSql("(sysutcdatetime())", "DF_AlicuotaIVA_CreatedDate");
             entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
+            entity.Property(e => e.Descripcion)
+                .HasMaxLength(50)
+                .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.AlicuotaIVACreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_AlicuotaIVA_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.AlicuotaIVADeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_AlicuotaIVA_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.AlicuotaIVAUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_AlicuotaIVA_UpdatedUser");
         });
 
         modelBuilder.Entity<Articulo>(entity =>
@@ -122,12 +166,16 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.ArticuloTipoId, "IX_Articulo_ArticuloTipoId");
 
-            entity.HasIndex(e => e.ArticuloMedidaId, "IX_Articulo_UnidadMedidaId");
+            entity.HasIndex(e => e.UnidadMedidaId, "IX_Articulo_UnidadMedidaId");
 
             entity.HasIndex(e => e.Codigo, "UX_Articulo_Codigo")
                 .IsUnique()
                 .HasFilter("([IsDeleted]=(0))");
 
+            entity.Property(e => e.ArticuloTipoId)
+                .HasMaxLength(1)
+                .IsUnicode(false)
+                .IsFixedLength();
             entity.Property(e => e.Codigo)
                 .HasMaxLength(10)
                 .IsUnicode(false);
@@ -148,15 +196,28 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Articulo_AlicuotaIVA");
 
-            entity.HasOne(d => d.ArticuloMedida).WithMany(p => p.Articulo)
-                .HasForeignKey(d => d.ArticuloMedidaId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Articulo_UnidadMedida");
-
             entity.HasOne(d => d.ArticuloTipo).WithMany(p => p.Articulo)
                 .HasForeignKey(d => d.ArticuloTipoId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Articulo_ArticuloTipo");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ArticuloCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Articulo_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ArticuloDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Articulo_DeletedUser");
+
+            entity.HasOne(d => d.UnidadMedida).WithMany(p => p.Articulo)
+                .HasForeignKey(d => d.UnidadMedidaId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Articulo_UnidadMedida");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ArticuloUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Articulo_UpdatedUser");
         });
 
         modelBuilder.Entity<ArticuloCodigo>(entity =>
@@ -180,6 +241,90 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.ArticuloId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ArticuloCodigo_Articulo");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ArticuloCodigoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ArticuloCodigo_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ArticuloCodigoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_ArticuloCodigo_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ArticuloCodigoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ArticuloCodigo_UpdatedUser");
+        });
+
+        modelBuilder.Entity<ArticuloKardex>(entity =>
+        {
+            entity.HasIndex(e => new { e.ArticuloId, e.SucursalId, e.FechaMovimiento }, "IX_ArticuloKardex_Articulo_Sucursal_Fecha").IsDescending(false, false, true);
+
+            entity.HasIndex(e => new { e.SucursalId, e.FechaMovimiento }, "IX_ArticuloKardex_Sucursal_Fecha").IsDescending(false, true);
+
+            entity.HasIndex(e => new { e.DocumentoId, e.DocumentoLinea }, "UX_ArticuloKardex_Documento_Linea").IsUnique();
+
+            entity.Property(e => e.Cantidad).HasColumnType("decimal(18, 4)");
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_ArticuloKardex_CreatedDate");
+            entity.Property(e => e.FechaMovimiento).HasPrecision(3);
+            entity.Property(e => e.Impacto)
+                .HasMaxLength(1)
+                .IsUnicode(false)
+                .IsFixedLength();
+
+            entity.HasOne(d => d.Articulo).WithMany(p => p.ArticuloKardex)
+                .HasForeignKey(d => d.ArticuloId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ArticuloKardex_Articulo");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ArticuloKardex)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ArticuloKardex_CreateUser");
+
+            entity.HasOne(d => d.Documento).WithMany(p => p.ArticuloKardex)
+                .HasForeignKey(d => d.DocumentoId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ArticuloKardex_Documento");
+
+            entity.HasOne(d => d.Sucursal).WithMany(p => p.ArticuloKardex)
+                .HasForeignKey(d => d.SucursalId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ArticuloKardex_Sucursal");
+        });
+
+        modelBuilder.Entity<ArticuloStock>(entity =>
+        {
+            entity.HasIndex(e => e.ArticuloId, "IX_ArticuloStock_ArticuloId");
+
+            entity.HasIndex(e => new { e.SucursalId, e.ArticuloId }, "UQ_ArticuloStock_Sucursal_Articulo").IsUnique();
+
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_ArticuloStock_CreatedDate");
+            entity.Property(e => e.Stock).HasColumnType("decimal(18, 4)");
+            entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.Articulo).WithMany(p => p.ArticuloStock)
+                .HasForeignKey(d => d.ArticuloId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ArticuloStock_Articulo");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ArticuloStockCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ArticuloStock_CreateUser");
+
+            entity.HasOne(d => d.Sucursal).WithMany(p => p.ArticuloStock)
+                .HasForeignKey(d => d.SucursalId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ArticuloStock_Sucursal");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ArticuloStockUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ArticuloStock_UpdatedUser");
         });
 
         modelBuilder.Entity<ArticuloTipo>(entity =>
@@ -188,6 +333,10 @@ public partial class AppDbContext : DbContext
                 .IsUnique()
                 .HasFilter("([IsDeleted]=(0))");
 
+            entity.Property(e => e.Id)
+                .HasMaxLength(1)
+                .IsUnicode(false)
+                .IsFixedLength();
             entity.Property(e => e.CreatedDateUtc)
                 .HasPrecision(3)
                 .HasDefaultValueSql("(sysutcdatetime())", "DF_ArticuloTipo_CreatedDate");
@@ -196,6 +345,19 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ArticuloTipoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ArticuloTipo_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ArticuloTipoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_ArticuloTipo_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ArticuloTipoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ArticuloTipo_UpdatedUser");
         });
 
         modelBuilder.Entity<Banco>(entity =>
@@ -217,6 +379,19 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(80)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.BancoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Banco_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.BancoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Banco_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.BancoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Banco_UpdatedUser");
         });
 
         modelBuilder.Entity<CategoriaIVA>(entity =>
@@ -240,6 +415,19 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.CategoriaIVACreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CategoriaIVA_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.CategoriaIVADeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_CategoriaIVA_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.CategoriaIVAUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_CategoriaIVA_UpdatedUser");
         });
 
         modelBuilder.Entity<Cheque>(entity =>
@@ -278,10 +466,19 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Cheque_Banco");
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ChequeCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Cheque_CreateUser");
+
             entity.HasOne(d => d.Moneda).WithMany(p => p.Cheque)
                 .HasForeignKey(d => d.MonedaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Cheque_Moneda");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ChequeUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Cheque_UpdatedUser");
         });
 
         modelBuilder.Entity<ChequeKardex>(entity =>
@@ -330,6 +527,11 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.ComprobanteMedioPago).WithMany(p => p.ChequeKardex)
                 .HasForeignKey(d => d.ComprobanteMedioPagoId)
                 .HasConstraintName("FK_ChequeKardex_ComprobanteMedioPago");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ChequeKardex)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ChequeKardex_CreateUser");
         });
 
         modelBuilder.Entity<ChequeKardexTipoMov>(entity =>
@@ -354,6 +556,19 @@ public partial class AppDbContext : DbContext
                 .IsUnicode(false)
                 .IsFixedLength();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ChequeKardexTipoMovCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ChequeKardexTipoMov_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ChequeKardexTipoMovDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_ChequeKardexTipoMov_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ChequeKardexTipoMovUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ChequeKardexTipoMov_UpdatedUser");
         });
 
         modelBuilder.Entity<Cliente>(entity =>
@@ -397,6 +612,19 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.CategoriaIVAId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Cliente_CategoriaIVA");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ClienteCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Cliente_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ClienteDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Cliente_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ClienteUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Cliente_UpdatedUser");
         });
 
         modelBuilder.Entity<ClienteContacto>(entity =>
@@ -428,10 +656,23 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteContacto_Cliente");
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ClienteContactoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ClienteContacto_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ClienteContactoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_ClienteContacto_DeletedUser");
+
             entity.HasOne(d => d.TipoContacto).WithMany(p => p.ClienteContacto)
                 .HasForeignKey(d => d.TipoContactoId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteContacto_TipoContacto");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ClienteContactoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ClienteContacto_UpdatedUser");
         });
 
         modelBuilder.Entity<ClienteCuentaCorriente>(entity =>
@@ -461,10 +702,23 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteCuentaCorriente_Cliente");
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ClienteCuentaCorrienteCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ClienteCuentaCorriente_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ClienteCuentaCorrienteDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_ClienteCuentaCorriente_DeletedUser");
+
             entity.HasOne(d => d.Moneda).WithMany(p => p.ClienteCuentaCorriente)
                 .HasForeignKey(d => d.MonedaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteCuentaCorriente_Moneda");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ClienteCuentaCorrienteUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ClienteCuentaCorriente_UpdatedUser");
         });
 
         modelBuilder.Entity<ClienteCuentaCorrienteAutorizado>(entity =>
@@ -497,6 +751,19 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.ClienteId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteCuentaCorrienteAutorizado_Cliente");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ClienteCuentaCorrienteAutorizadoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ClienteCuentaCorrienteAutorizado_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ClienteCuentaCorrienteAutorizadoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_ClienteCuentaCorrienteAutorizado_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ClienteCuentaCorrienteAutorizadoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ClienteCuentaCorrienteAutorizado_UpdatedUser");
         });
 
         modelBuilder.Entity<ClienteDireccion>(entity =>
@@ -549,6 +816,15 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteDireccion_Cliente");
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ClienteDireccionCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ClienteDireccion_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ClienteDireccionDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_ClienteDireccion_DeletedUser");
+
             entity.HasOne(d => d.Localidad).WithMany(p => p.ClienteDireccion)
                 .HasForeignKey(d => d.LocalidadId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -558,6 +834,10 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.TipoDireccionId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteDireccion_TipoDireccion");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ClienteDireccionUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ClienteDireccion_UpdatedUser");
         });
 
         modelBuilder.Entity<ClienteEnvaseSaldo>(entity =>
@@ -576,10 +856,19 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteEnvaseSaldo_Cliente");
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ClienteEnvaseSaldoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ClienteEnvaseSaldo_CreateUser");
+
             entity.HasOne(d => d.Envase).WithMany(p => p.ClienteEnvaseSaldo)
                 .HasForeignKey(d => d.EnvaseId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteEnvaseSaldo_Envase");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ClienteEnvaseSaldoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ClienteEnvaseSaldo_UpdatedUser");
         });
 
         modelBuilder.Entity<ClienteListaPrecio>(entity =>
@@ -601,34 +890,33 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteListaPrecio_Cliente");
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ClienteListaPrecioCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ClienteListaPrecio_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ClienteListaPrecioDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_ClienteListaPrecio_DeletedUser");
+
             entity.HasOne(d => d.ListaPrecio).WithMany(p => p.ClienteListaPrecio)
                 .HasForeignKey(d => d.ListaPrecioId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ClienteListaPrecio_ListaPrecio");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ClienteListaPrecioUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ClienteListaPrecio_UpdatedUser");
         });
 
         modelBuilder.Entity<Comprobante>(entity =>
         {
-            entity.HasIndex(e => new { e.ClienteCuentaCorrienteId, e.Fecha }, "IX_Comprobante_ClienteCuentaCorriente_Fecha").HasFilter("([ClienteCuentaCorrienteId] IS NOT NULL)");
+            entity.HasIndex(e => e.ClienteCuentaCorrienteId, "IX_Comprobante_ClienteCuentaCorrienteId").HasFilter("([ClienteCuentaCorrienteId] IS NOT NULL)");
 
-            entity.HasIndex(e => new { e.ClienteId, e.Fecha }, "IX_Comprobante_Cliente_Fecha");
+            entity.HasIndex(e => e.ClienteId, "IX_Comprobante_ClienteId");
 
-            entity.HasIndex(e => e.ComprobanteOrigenId, "IX_Comprobante_ComprobanteOrigenId").HasFilter("([ComprobanteOrigenId] IS NOT NULL)");
-
-            entity.HasIndex(e => e.Fecha, "IX_Comprobante_Fecha");
-
-            entity.HasIndex(e => new { e.Prefijo, e.Numero }, "IX_Comprobante_Prefijo_Numero").HasFilter("([Prefijo] IS NOT NULL)");
-
-            entity.HasIndex(e => new { e.PuntoVenta, e.Numero }, "IX_Comprobante_PuntoVenta_Numero").HasFilter("([PuntoVenta] IS NOT NULL)");
-
-            entity.HasIndex(e => new { e.SucursalId, e.Fecha }, "IX_Comprobante_Sucursal_Fecha");
-
-            entity.HasIndex(e => new { e.TipoComprobanteId, e.Fecha }, "IX_Comprobante_TipoComprobante_Fecha");
-
-            entity.HasIndex(e => new { e.SecuenciaNumericaId, e.Numero }, "UX_Comprobante_Serie_Numero").IsUnique();
-
+            entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.AfectaStock).HasDefaultValue(true, "DF_Comprobante_AfectaStock");
-            entity.Property(e => e.AnuladoDateUtc).HasPrecision(3);
             entity.Property(e => e.CAE)
                 .HasMaxLength(14)
                 .IsUnicode(false);
@@ -636,21 +924,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Cotizacion)
                 .HasDefaultValue(1m, "DF_Comprobante_Cotizacion")
                 .HasColumnType("decimal(18, 6)");
-            entity.Property(e => e.CreatedDateUtc)
-                .HasPrecision(3)
-                .HasDefaultValueSql("(sysutcdatetime())", "DF_Comprobante_CreatedDate");
             entity.Property(e => e.Descuento).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.IVA).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.MotivoAnulacion)
-                .HasMaxLength(200)
-                .IsUnicode(false);
-            entity.Property(e => e.Observaciones)
-                .HasMaxLength(500)
-                .IsUnicode(false);
             entity.Property(e => e.PercepcionIIBB).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.Prefijo)
-                .HasMaxLength(10)
-                .IsUnicode(false);
             entity.Property(e => e.ReceptorDocNro)
                 .HasMaxLength(20)
                 .IsUnicode(false);
@@ -672,14 +948,15 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Comprobante_Cliente");
 
-            entity.HasOne(d => d.ComprobanteOrigen).WithMany(p => p.InverseComprobanteOrigen)
-                .HasForeignKey(d => d.ComprobanteOrigenId)
-                .HasConstraintName("FK_Comprobante_ComprobanteOrigen");
-
             entity.HasOne(d => d.CondicionVenta).WithMany(p => p.Comprobante)
                 .HasForeignKey(d => d.CondicionVentaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Comprobante_CondicionVenta");
+
+            entity.HasOne(d => d.IdNavigation).WithOne(p => p.Comprobante)
+                .HasForeignKey<Comprobante>(d => d.Id)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Comprobante_Documento");
 
             entity.HasOne(d => d.Moneda).WithMany(p => p.Comprobante)
                 .HasForeignKey(d => d.MonedaId)
@@ -689,21 +966,6 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.PlanFinanciacion).WithMany(p => p.Comprobante)
                 .HasForeignKey(d => d.PlanFinanciacionId)
                 .HasConstraintName("FK_Comprobante_PlanFinanciacion");
-
-            entity.HasOne(d => d.SecuenciaNumerica).WithMany(p => p.Comprobante)
-                .HasForeignKey(d => d.SecuenciaNumericaId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Comprobante_SecuenciaNumerica");
-
-            entity.HasOne(d => d.Sucursal).WithMany(p => p.Comprobante)
-                .HasForeignKey(d => d.SucursalId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Comprobante_Sucursal");
-
-            entity.HasOne(d => d.TipoComprobante).WithMany(p => p.Comprobante)
-                .HasForeignKey(d => d.TipoComprobanteId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Comprobante_TipoComprobante");
         });
 
         modelBuilder.Entity<ComprobanteCAE>(entity =>
@@ -736,6 +998,11 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey<ComprobanteCAE>(d => d.ComprobanteId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ComprobanteCAE_Comprobante");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ComprobanteCAE)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ComprobanteCAE_CreateUser");
         });
 
         modelBuilder.Entity<ComprobanteDetalle>(entity =>
@@ -771,6 +1038,11 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.ComprobanteId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ComprobanteDetalle_Comprobante");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ComprobanteDetalle)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ComprobanteDetalle_CreateUser");
         });
 
         modelBuilder.Entity<ComprobanteMedioPago>(entity =>
@@ -803,6 +1075,11 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ComprobanteMedioPago_Comprobante");
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ComprobanteMedioPago)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ComprobanteMedioPago_CreateUser");
+
             entity.HasOne(d => d.MarcaTarjeta).WithMany(p => p.ComprobanteMedioPago)
                 .HasForeignKey(d => d.MarcaTarjetaId)
                 .HasConstraintName("FK_ComprobanteMedioPago_MarcaTarjeta");
@@ -832,6 +1109,11 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.ComprobanteId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ComprobanteVencimiento_Comprobante");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ComprobanteVencimiento)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ComprobanteVencimiento_CreateUser");
         });
 
         modelBuilder.Entity<CondicionVenta>(entity =>
@@ -849,6 +1131,80 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.CondicionVentaCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CondicionVenta_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.CondicionVentaDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_CondicionVenta_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.CondicionVentaUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_CondicionVenta_UpdatedUser");
+        });
+
+        modelBuilder.Entity<Documento>(entity =>
+        {
+            entity.HasIndex(e => e.DocumentoOrigenId, "IX_Documento_DocumentoOrigenId").HasFilter("([DocumentoOrigenId] IS NOT NULL)");
+
+            entity.HasIndex(e => e.Fecha, "IX_Documento_Fecha");
+
+            entity.HasIndex(e => new { e.Prefijo, e.Numero }, "IX_Documento_Prefijo_Numero").HasFilter("([Prefijo] IS NOT NULL)");
+
+            entity.HasIndex(e => new { e.PuntoVenta, e.Numero }, "IX_Documento_PuntoVenta_Numero").HasFilter("([PuntoVenta] IS NOT NULL)");
+
+            entity.HasIndex(e => new { e.SucursalId, e.Fecha }, "IX_Documento_Sucursal_Fecha");
+
+            entity.HasIndex(e => new { e.TipoComprobanteId, e.Fecha }, "IX_Documento_TipoComprobante_Fecha");
+
+            entity.HasIndex(e => new { e.SecuenciaNumericaId, e.Numero }, "UX_Documento_Secuencia_Numero").IsUnique();
+
+            entity.HasIndex(e => new { e.TipoComprobanteId, e.PuntoVenta, e.Prefijo, e.Anio, e.Numero }, "UX_Documento_Tipo_Serie_Numero").IsUnique();
+
+            entity.Property(e => e.AnuladoDateUtc).HasPrecision(3);
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Documento_CreatedDate");
+            entity.Property(e => e.MotivoAnulacion)
+                .HasMaxLength(200)
+                .IsUnicode(false);
+            entity.Property(e => e.Observaciones)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.Prefijo)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.AnuladoUser).WithMany(p => p.DocumentoAnuladoUser)
+                .HasForeignKey(d => d.AnuladoUserId)
+                .HasConstraintName("FK_Documento_AnuladoUser");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.DocumentoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Documento_CreateUser");
+
+            entity.HasOne(d => d.DocumentoOrigen).WithMany(p => p.InverseDocumentoOrigen)
+                .HasForeignKey(d => d.DocumentoOrigenId)
+                .HasConstraintName("FK_Documento_DocumentoOrigen");
+
+            entity.HasOne(d => d.SecuenciaNumerica).WithMany(p => p.Documento)
+                .HasForeignKey(d => d.SecuenciaNumericaId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Documento_SecuenciaNumerica");
+
+            entity.HasOne(d => d.Sucursal).WithMany(p => p.Documento)
+                .HasForeignKey(d => d.SucursalId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Documento_Sucursal");
+
+            entity.HasOne(d => d.TipoComprobante).WithMany(p => p.Documento)
+                .HasForeignKey(d => d.TipoComprobanteId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Documento_TipoComprobante");
         });
 
         modelBuilder.Entity<Envase>(entity =>
@@ -871,6 +1227,19 @@ public partial class AppDbContext : DbContext
                 .IsRowVersion()
                 .IsConcurrencyToken();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.EnvaseCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Envase_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.EnvaseDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Envase_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.EnvaseUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Envase_UpdatedUser");
         });
 
         modelBuilder.Entity<EnvaseKardex>(entity =>
@@ -898,6 +1267,11 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.Cliente).WithMany(p => p.EnvaseKardex)
                 .HasForeignKey(d => d.ClienteId)
                 .HasConstraintName("FK_EnvaseKardex_Cliente");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.EnvaseKardex)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EnvaseKardex_CreateUser");
 
             entity.HasOne(d => d.Envase).WithMany(p => p.EnvaseKardex)
                 .HasForeignKey(d => d.EnvaseId)
@@ -937,6 +1311,19 @@ public partial class AppDbContext : DbContext
                 .IsUnicode(false)
                 .IsFixedLength();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.EnvaseKardexTipoMovCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EnvaseKardexTipoMov_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.EnvaseKardexTipoMovDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_EnvaseKardexTipoMov_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.EnvaseKardexTipoMovUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_EnvaseKardexTipoMov_UpdatedUser");
         });
 
         modelBuilder.Entity<EnvaseStock>(entity =>
@@ -950,6 +1337,11 @@ public partial class AppDbContext : DbContext
                 .HasDefaultValueSql("(sysutcdatetime())", "DF_EnvaseStock_CreatedDate");
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.EnvaseStockCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EnvaseStock_CreateUser");
+
             entity.HasOne(d => d.Envase).WithMany(p => p.EnvaseStock)
                 .HasForeignKey(d => d.EnvaseId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -959,6 +1351,86 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.SucursalId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_EnvaseStock_Sucursal");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.EnvaseStockUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_EnvaseStock_UpdatedUser");
+        });
+
+        modelBuilder.Entity<Grupo>(entity =>
+        {
+            entity.HasIndex(e => e.Codigo, "UX_Grupo_Codigo")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.HasIndex(e => e.Nombre, "UX_Grupo_Nombre")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Activo).HasDefaultValue(true, "DF_Grupo_Activo");
+            entity.Property(e => e.Codigo)
+                .HasMaxLength(30)
+                .IsUnicode(false);
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Grupo_CreatedDate");
+            entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
+            entity.Property(e => e.Descripcion)
+                .HasMaxLength(200)
+                .IsUnicode(false);
+            entity.Property(e => e.Nombre)
+                .HasMaxLength(60)
+                .IsUnicode(false);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
+            entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.GrupoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Grupo_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.GrupoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Grupo_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.GrupoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Grupo_UpdatedUser");
+        });
+
+        modelBuilder.Entity<GrupoPermiso>(entity =>
+        {
+            entity.HasIndex(e => e.PermisoId, "IX_GrupoPermiso_PermisoId");
+
+            entity.HasIndex(e => new { e.GrupoId, e.PermisoId }, "UX_GrupoPermiso_GrupoPermiso")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_GrupoPermiso_CreatedDate");
+            entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.GrupoPermisoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_GrupoPermiso_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.GrupoPermisoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_GrupoPermiso_DeletedUser");
+
+            entity.HasOne(d => d.Grupo).WithMany(p => p.GrupoPermiso)
+                .HasForeignKey(d => d.GrupoId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_GrupoPermiso_Grupo");
+
+            entity.HasOne(d => d.Permiso).WithMany(p => p.GrupoPermiso)
+                .HasForeignKey(d => d.PermisoId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_GrupoPermiso_Permiso");
         });
 
         modelBuilder.Entity<Imputacion>(entity =>
@@ -981,6 +1453,10 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(200)
                 .IsUnicode(false);
 
+            entity.HasOne(d => d.AnuladoUser).WithMany(p => p.ImputacionAnuladoUser)
+                .HasForeignKey(d => d.AnuladoUserId)
+                .HasConstraintName("FK_Imputacion_AnuladoUser");
+
             entity.HasOne(d => d.ComprobanteOrigen).WithMany(p => p.Imputacion)
                 .HasForeignKey(d => d.ComprobanteOrigenId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -990,6 +1466,11 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.ComprobanteVencimientoId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Imputacion_ComprobanteVencimiento");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ImputacionCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Imputacion_CreateUser");
         });
 
         modelBuilder.Entity<ListaPrecio>(entity =>
@@ -1015,10 +1496,23 @@ public partial class AppDbContext : DbContext
                 .IsConcurrencyToken();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ListaPrecioCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ListaPrecio_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ListaPrecioDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_ListaPrecio_DeletedUser");
+
             entity.HasOne(d => d.Moneda).WithMany(p => p.ListaPrecio)
                 .HasForeignKey(d => d.MonedaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ListaPrecio_Moneda");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ListaPrecioUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ListaPrecio_UpdatedUser");
         });
 
         modelBuilder.Entity<ListaPrecioDetalle>(entity =>
@@ -1044,10 +1538,23 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ListaPrecioDetalle_Articulo");
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ListaPrecioDetalleCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ListaPrecioDetalle_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ListaPrecioDetalleDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_ListaPrecioDetalle_DeletedUser");
+
             entity.HasOne(d => d.ListaPrecio).WithMany(p => p.ListaPrecioDetalle)
                 .HasForeignKey(d => d.ListaPrecioId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ListaPrecioDetalle_ListaPrecio");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ListaPrecioDetalleUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_ListaPrecioDetalle_UpdatedUser");
         });
 
         modelBuilder.Entity<Localidad>(entity =>
@@ -1067,10 +1574,23 @@ public partial class AppDbContext : DbContext
                 .UseCollation("Modern_Spanish_CI_AI");
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.LocalidadCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Localidad_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.LocalidadDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Localidad_DeletedUser");
+
             entity.HasOne(d => d.Provincia).WithMany(p => p.Localidad)
                 .HasForeignKey(d => d.ProvinciaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Localidad_Provincia");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.LocalidadUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Localidad_UpdatedUser");
         });
 
         modelBuilder.Entity<MarcaTarjeta>(entity =>
@@ -1088,6 +1608,19 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.MarcaTarjetaCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MarcaTarjeta_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.MarcaTarjetaDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_MarcaTarjeta_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.MarcaTarjetaUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_MarcaTarjeta_UpdatedUser");
         });
 
         modelBuilder.Entity<Moneda>(entity =>
@@ -1107,6 +1640,106 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.MonedaCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Moneda_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.MonedaDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Moneda_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.MonedaUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Moneda_UpdatedUser");
+        });
+
+        modelBuilder.Entity<Opcion>(entity =>
+        {
+            entity.HasIndex(e => e.PadreId, "IX_Opcion_PadreId");
+
+            entity.HasIndex(e => e.PermisoId, "IX_Opcion_PermisoId");
+
+            entity.HasIndex(e => e.Codigo, "UX_Opcion_Codigo")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Activo).HasDefaultValue(true, "DF_Opcion_Activo");
+            entity.Property(e => e.Codigo)
+                .HasMaxLength(60)
+                .IsUnicode(false);
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Opcion_CreatedDate");
+            entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
+            entity.Property(e => e.Descripcion)
+                .HasMaxLength(80)
+                .IsUnicode(false);
+            entity.Property(e => e.Icono)
+                .HasMaxLength(40)
+                .IsUnicode(false);
+            entity.Property(e => e.Tooltip)
+                .HasMaxLength(200)
+                .IsUnicode(false);
+            entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.OpcionCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Opcion_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.OpcionDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Opcion_DeletedUser");
+
+            entity.HasOne(d => d.Padre).WithMany(p => p.InversePadre)
+                .HasForeignKey(d => d.PadreId)
+                .HasConstraintName("FK_Opcion_Padre");
+
+            entity.HasOne(d => d.Permiso).WithMany(p => p.Opcion)
+                .HasForeignKey(d => d.PermisoId)
+                .HasConstraintName("FK_Opcion_Permiso");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.OpcionUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Opcion_UpdatedUser");
+        });
+
+        modelBuilder.Entity<Permiso>(entity =>
+        {
+            entity.HasIndex(e => e.Codigo, "UX_Permiso_Codigo")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Activo).HasDefaultValue(true, "DF_Permiso_Activo");
+            entity.Property(e => e.Codigo)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Permiso_CreatedDate");
+            entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
+            entity.Property(e => e.Descripcion)
+                .HasMaxLength(120)
+                .IsUnicode(false);
+            entity.Property(e => e.Modulo)
+                .HasMaxLength(40)
+                .IsUnicode(false);
+            entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.PermisoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Permiso_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.PermisoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Permiso_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.PermisoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Permiso_UpdatedUser");
         });
 
         modelBuilder.Entity<PlanFinanciacion>(entity =>
@@ -1136,9 +1769,22 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.MesesPrimerVencimiento).HasDefaultValue((short)1, "DF_PlanFinanciacion_MesesPrimerVencimiento");
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.PlanFinanciacionCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PlanFinanciacion_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.PlanFinanciacionDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_PlanFinanciacion_DeletedUser");
+
             entity.HasOne(d => d.MarcaTarjeta).WithMany(p => p.PlanFinanciacion)
                 .HasForeignKey(d => d.MarcaTarjetaId)
                 .HasConstraintName("FK_PlanFinanciacion_MarcaTarjeta");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.PlanFinanciacionUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_PlanFinanciacion_UpdatedUser");
         });
 
         modelBuilder.Entity<Provincia>(entity =>
@@ -1164,6 +1810,19 @@ public partial class AppDbContext : DbContext
                 .IsUnicode(false)
                 .UseCollation("Modern_Spanish_CI_AI");
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ProvinciaCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Provincia_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.ProvinciaDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Provincia_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.ProvinciaUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Provincia_UpdatedUser");
         });
 
         modelBuilder.Entity<SecuenciaNumerica>(entity =>
@@ -1182,6 +1841,15 @@ public partial class AppDbContext : DbContext
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.SecuenciaNumericaCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SecuenciaNumerica_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.SecuenciaNumericaDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_SecuenciaNumerica_DeletedUser");
+
             entity.HasOne(d => d.Objeto).WithMany(p => p.SecuenciaNumerica)
                 .HasForeignKey(d => d.ObjetoId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -1194,6 +1862,10 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.TipoComprobante).WithMany(p => p.SecuenciaNumerica)
                 .HasForeignKey(d => d.TipoComprobanteId)
                 .HasConstraintName("FK_SecuenciaNumerica_TipoComprobante");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.SecuenciaNumericaUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_SecuenciaNumerica_UpdatedUser");
         });
 
         modelBuilder.Entity<SecuenciaObjeto>(entity =>
@@ -1218,6 +1890,19 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(80)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.SecuenciaObjetoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SecuenciaObjeto_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.SecuenciaObjetoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_SecuenciaObjeto_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.SecuenciaObjetoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_SecuenciaObjeto_UpdatedUser");
         });
 
         modelBuilder.Entity<Sucursal>(entity =>
@@ -1230,6 +1915,8 @@ public partial class AppDbContext : DbContext
                 .IsUnique()
                 .HasFilter("([IsDeleted]=(0))");
 
+            entity.HasIndex(e => e.Prefijo, "UX_Sucursal_Prefijo").IsUnique();
+
             entity.Property(e => e.Codigo)
                 .HasMaxLength(10)
                 .IsUnicode(false);
@@ -1240,7 +1927,23 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Descripcion)
                 .HasMaxLength(150)
                 .IsUnicode(false);
+            entity.Property(e => e.Prefijo)
+                .HasMaxLength(10)
+                .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.SucursalCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Sucursal_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.SucursalDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Sucursal_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.SucursalUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Sucursal_UpdatedUser");
         });
 
         modelBuilder.Entity<TasaMora>(entity =>
@@ -1257,6 +1960,19 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.DiasBase).HasDefaultValue((short)30, "DF_TasaMora_DiasBase");
             entity.Property(e => e.TasaMensual).HasColumnType("decimal(9, 6)");
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.TasaMoraCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_TasaMora_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.TasaMoraDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_TasaMora_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.TasaMoraUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_TasaMora_UpdatedUser");
         });
 
         modelBuilder.Entity<TipoComprobante>(entity =>
@@ -1303,10 +2019,23 @@ public partial class AppDbContext : DbContext
                 .IsFixedLength();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.TipoComprobanteCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_TipoComprobante_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.TipoComprobanteDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_TipoComprobante_DeletedUser");
+
             entity.HasOne(d => d.TipoComprobanteGrupo).WithMany(p => p.TipoComprobante)
                 .HasForeignKey(d => d.TipoComprobanteGrupoId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_TipoComprobante_Grupo");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.TipoComprobanteUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_TipoComprobante_UpdatedUser");
         });
 
         modelBuilder.Entity<TipoComprobanteGrupo>(entity =>
@@ -1331,6 +2060,19 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.TipoComprobanteGrupoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_TipoComprobanteGrupo_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.TipoComprobanteGrupoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_TipoComprobanteGrupo_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.TipoComprobanteGrupoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_TipoComprobanteGrupo_UpdatedUser");
         });
 
         modelBuilder.Entity<TipoContacto>(entity =>
@@ -1351,6 +2093,19 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(10)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.TipoContactoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_TipoContacto_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.TipoContactoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_TipoContacto_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.TipoContactoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_TipoContacto_UpdatedUser");
         });
 
         modelBuilder.Entity<TipoDireccion>(entity =>
@@ -1368,6 +2123,19 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.TipoDireccionCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_TipoDireccion_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.TipoDireccionDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_TipoDireccion_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.TipoDireccionUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_TipoDireccion_UpdatedUser");
         });
 
         modelBuilder.Entity<TipoMedioPago>(entity =>
@@ -1392,6 +2160,19 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.TipoMedioPagoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_TipoMedioPago_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.TipoMedioPagoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_TipoMedioPago_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.TipoMedioPagoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_TipoMedioPago_UpdatedUser");
         });
 
         modelBuilder.Entity<UnidadMedida>(entity =>
@@ -1411,6 +2192,207 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(10)
                 .IsUnicode(false);
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.UnidadMedidaCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UnidadMedida_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.UnidadMedidaDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_UnidadMedida_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.UnidadMedidaUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_UnidadMedida_UpdatedUser");
+        });
+
+        modelBuilder.Entity<Usuario>(entity =>
+        {
+            entity.HasIndex(e => e.Email, "UX_Usuario_Email")
+                .IsUnique()
+                .HasFilter("([Email] IS NOT NULL AND [IsDeleted]=(0))");
+
+            entity.HasIndex(e => e.EsSistema, "UX_Usuario_EsSistema")
+                .IsUnique()
+                .HasFilter("([EsSistema]=(1))");
+
+            entity.HasIndex(e => e.NombreUsuario, "UX_Usuario_NombreUsuario").IsUnique();
+
+            entity.Property(e => e.Activo).HasDefaultValue(true, "DF_Usuario_Activo");
+            entity.Property(e => e.Apellido)
+                .HasMaxLength(60)
+                .IsUnicode(false);
+            entity.Property(e => e.BloqueadoHastaDateUtc).HasPrecision(3);
+            entity.Property(e => e.ClaveCambiadaDateUtc).HasPrecision(3);
+            entity.Property(e => e.ClaveHash)
+                .HasMaxLength(256)
+                .IsUnicode(false);
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Usuario_CreatedDate");
+            entity.Property(e => e.DebeCambiarClave).HasDefaultValue(true, "DF_Usuario_DebeCambiarClave");
+            entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
+            entity.Property(e => e.Email)
+                .HasMaxLength(150)
+                .IsUnicode(false);
+            entity.Property(e => e.Nombre)
+                .HasMaxLength(60)
+                .IsUnicode(false);
+            entity.Property(e => e.NombreUsuario)
+                .HasMaxLength(30)
+                .IsUnicode(false);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
+            entity.Property(e => e.SecurityStamp).HasDefaultValueSql("(newid())", "DF_Usuario_SecurityStamp");
+            entity.Property(e => e.UltimoIngresoDateUtc).HasPrecision(3);
+            entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.InverseCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Usuario_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.InverseDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_Usuario_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.InverseUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_Usuario_UpdatedUser");
+        });
+
+        modelBuilder.Entity<UsuarioEventoSeguridad>(entity =>
+        {
+            entity.HasIndex(e => e.EventoDateUtc, "IX_UsuarioEventoSeguridad_EventoDate");
+
+            entity.HasIndex(e => new { e.UsuarioId, e.EventoDateUtc }, "IX_UsuarioEventoSeguridad_UsuarioId").IsDescending(false, true);
+
+            entity.Property(e => e.Detalle)
+                .HasMaxLength(400)
+                .IsUnicode(false);
+            entity.Property(e => e.EventoDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_UsuarioEventoSeguridad_EventoDate");
+            entity.Property(e => e.Ip)
+                .HasMaxLength(45)
+                .IsUnicode(false);
+            entity.Property(e => e.Tipo)
+                .HasMaxLength(30)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.ActorUser).WithMany(p => p.UsuarioEventoSeguridadActorUser)
+                .HasForeignKey(d => d.ActorUserId)
+                .HasConstraintName("FK_UsuarioEventoSeguridad_ActorUser");
+
+            entity.HasOne(d => d.Usuario).WithMany(p => p.UsuarioEventoSeguridadUsuario)
+                .HasForeignKey(d => d.UsuarioId)
+                .HasConstraintName("FK_UsuarioEventoSeguridad_Usuario");
+        });
+
+        modelBuilder.Entity<UsuarioGrupo>(entity =>
+        {
+            entity.HasIndex(e => e.GrupoId, "IX_UsuarioGrupo_GrupoId");
+
+            entity.HasIndex(e => new { e.UsuarioId, e.GrupoId }, "UX_UsuarioGrupo_UsuarioGrupo")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_UsuarioGrupo_CreatedDate");
+            entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.UsuarioGrupoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UsuarioGrupo_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.UsuarioGrupoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_UsuarioGrupo_DeletedUser");
+
+            entity.HasOne(d => d.Grupo).WithMany(p => p.UsuarioGrupo)
+                .HasForeignKey(d => d.GrupoId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UsuarioGrupo_Grupo");
+
+            entity.HasOne(d => d.Usuario).WithMany(p => p.UsuarioGrupoUsuario)
+                .HasForeignKey(d => d.UsuarioId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UsuarioGrupo_Usuario");
+        });
+
+        modelBuilder.Entity<UsuarioPermiso>(entity =>
+        {
+            entity.HasIndex(e => e.PermisoId, "IX_UsuarioPermiso_PermisoId");
+
+            entity.HasIndex(e => new { e.UsuarioId, e.PermisoId }, "UX_UsuarioPermiso_UsuarioPermiso")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_UsuarioPermiso_CreatedDate");
+            entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
+            entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.UsuarioPermisoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UsuarioPermiso_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.UsuarioPermisoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_UsuarioPermiso_DeletedUser");
+
+            entity.HasOne(d => d.Permiso).WithMany(p => p.UsuarioPermiso)
+                .HasForeignKey(d => d.PermisoId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UsuarioPermiso_Permiso");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.UsuarioPermisoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_UsuarioPermiso_UpdatedUser");
+
+            entity.HasOne(d => d.Usuario).WithMany(p => p.UsuarioPermisoUsuario)
+                .HasForeignKey(d => d.UsuarioId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UsuarioPermiso_Usuario");
+        });
+
+        modelBuilder.Entity<UsuarioSesion>(entity =>
+        {
+            entity.HasIndex(e => e.FamiliaId, "IX_UsuarioSesion_FamiliaId");
+
+            entity.HasIndex(e => e.UsuarioId, "IX_UsuarioSesion_UsuarioId").HasFilter("([UsadoDateUtc] IS NULL AND [RevocadoDateUtc] IS NULL)");
+
+            entity.HasIndex(e => e.RefreshTokenHash, "UX_UsuarioSesion_RefreshTokenHash").IsUnique();
+
+            entity.Property(e => e.Cliente)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_UsuarioSesion_CreatedDate");
+            entity.Property(e => e.ExpiraDateUtc).HasPrecision(3);
+            entity.Property(e => e.Ip)
+                .HasMaxLength(45)
+                .IsUnicode(false);
+            entity.Property(e => e.MotivoRevocacion)
+                .HasMaxLength(20)
+                .IsUnicode(false);
+            entity.Property(e => e.RefreshTokenHash)
+                .HasMaxLength(32)
+                .IsFixedLength();
+            entity.Property(e => e.RevocadoDateUtc).HasPrecision(3);
+            entity.Property(e => e.UsadoDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.Usuario).WithMany(p => p.UsuarioSesion)
+                .HasForeignKey(d => d.UsuarioId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UsuarioSesion_Usuario");
         });
 
         OnModelCreatingPartial(modelBuilder);

@@ -21,6 +21,15 @@ CREATE TABLE SecuenciaObjeto
 
 	CONSTRAINT PK_SecuenciaObjeto PRIMARY KEY (Id),
 
+	CONSTRAINT FK_SecuenciaObjeto_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_SecuenciaObjeto_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_SecuenciaObjeto_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT CK_SecuenciaObjeto_Codigo
 	CHECK (LEN(LTRIM(RTRIM(Codigo))) > 0),
 
@@ -53,6 +62,22 @@ GO
 --		('ASIENTO_PASE',       'Pases de asiento',         1, 0, 1, @AuditUserId),
 --		('CAJA',               'Movimientos de caja',      1, 0, 1, @AuditUserId),
 --		('CENTRO_COSTO',       'Centros de costo',         0, 0, 1, @AuditUserId),
---		('CLIENTE_PERCEPCION', 'Percepciones de clientes', 1, 0, 1, @AuditUserId),
---		('MOVIMIENTO_STOCK',   'Movimientos de stock',     1, 0, 1, @AuditUserId);
+--		('CLIENTE_PERCEPCION', 'Percepciones de clientes', 1, 0, 1, @AuditUserId);
 --END
+
+GO
+
+/* ----------------------------------------------------------------------------
+   SEEDS ACTIVOS - fila por fila (por Codigo), para poder activar el bloque de arriba
+   despues sin chocar (al activarlo, cambiar su guarda por la misma condicion por Codigo).
+   MOVIMIENTO_STOCK no corta por anio: tipo + prefijo + numero identifica al documento
+   para siempre, sin repetirse entre anios.
+   ---------------------------------------------------------------------------- */
+DECLARE @AuditUserId INT = 1;  -- usuario de auditoria del sistema
+
+INSERT INTO SecuenciaObjeto (Codigo, Descripcion, CortaPorAnio, RequierePuntoVenta, Activo, CreateUserId)
+SELECT v.Codigo, v.Descripcion, v.CortaPorAnio, v.RequierePuntoVenta, 1, @AuditUserId
+FROM (VALUES
+	('MOVIMIENTO_STOCK', 'Movimientos de stock', 0, 0)
+) AS v (Codigo, Descripcion, CortaPorAnio, RequierePuntoVenta)
+WHERE NOT EXISTS (SELECT 1 FROM SecuenciaObjeto s WHERE s.Codigo = v.Codigo AND s.IsDeleted = 0);

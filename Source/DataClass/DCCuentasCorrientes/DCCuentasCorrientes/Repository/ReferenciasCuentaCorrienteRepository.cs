@@ -17,17 +17,18 @@ public class ReferenciasCuentaCorrienteRepository(AppDbContext dbContext) : IRef
             cc => cc.ClienteId == clienteId && cc.MonedaId == monedaId && !cc.IsDeleted, ct);
 
     // Una cuota adeuda si su importe supera lo imputado (sin contar imputaciones anuladas).
+    // La anulación es de la cabecera: Comprobante.IdNavigation es su Documento (mismo Id).
     // Sum sobre un conjunto vacío: EF lo traduce con COALESCE(..., 0).
     public Task<bool> TieneDeudaPendienteAsync(int cuentaId, CancellationToken ct) =>
         dbContext.ComprobanteVencimiento
-            .Where(v => v.Comprobante.ClienteCuentaCorrienteId == cuentaId && !v.Comprobante.Anulado)
+            .Where(v => v.Comprobante.ClienteCuentaCorrienteId == cuentaId && !v.Comprobante.IdNavigation.Anulado)
             .AnyAsync(v => v.Importe > v.Imputacion.Where(i => !i.Anulado).Sum(i => i.Importe), ct);
 
     // Igual que TieneDeudaPendienteAsync, pero solo los comprobantes a nombre del cliente: lo que compró él.
     public Task<bool> TieneDeudaPendienteDeClienteAsync(int cuentaId, int clienteId, CancellationToken ct) =>
         dbContext.ComprobanteVencimiento
             .Where(v => v.Comprobante.ClienteCuentaCorrienteId == cuentaId
-                && v.Comprobante.ClienteId == clienteId && !v.Comprobante.Anulado)
+                && v.Comprobante.ClienteId == clienteId && !v.Comprobante.IdNavigation.Anulado)
             .AnyAsync(v => v.Importe > v.Imputacion.Where(i => !i.Anulado).Sum(i => i.Importe), ct);
 
     public Task<bool> EsAutorizadoAsync(int cuentaId, int clienteId, CancellationToken ct) =>

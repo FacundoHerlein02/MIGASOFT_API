@@ -30,4 +30,10 @@ public partial class TasaMora
     public int? DeletedUserId { get; set; }
 
     public DateTime? DeletedDateUtc { get; set; }
+
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

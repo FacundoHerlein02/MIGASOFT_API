@@ -223,6 +223,8 @@ public class EnvaseKardexRepository : IEnvaseKardexRepository
             ClienteId = clienteId,
             EnvaseId = envaseId,
             CantidadPrestada = delta,
+            CreateUserId = userId,
+            CreatedDateUtc = ahoraUtc,
             UpdatedUserId = userId,
             UpdatedDateUtc = ahoraUtc
         }, ct);

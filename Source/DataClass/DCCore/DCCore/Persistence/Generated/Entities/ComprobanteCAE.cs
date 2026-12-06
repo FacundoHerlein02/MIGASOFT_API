@@ -30,4 +30,6 @@ public partial class ComprobanteCAE
     public DateTime CreatedDateUtc { get; set; }
 
     public virtual Comprobante Comprobante { get; set; } = null!;
+
+    public virtual Usuario CreateUser { get; set; } = null!;
 }

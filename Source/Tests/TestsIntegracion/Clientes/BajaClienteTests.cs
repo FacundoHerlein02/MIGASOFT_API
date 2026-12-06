@@ -81,6 +81,19 @@ public class BajaClienteTests(ApiFixture api) : PruebaCliente(api)
             .Debe(HttpStatusCode.UnprocessableEntity, "CLI_DEUDA_CUENTA_CORRIENTE");
     }
 
+    [Fact]
+    public async Task Un_comprobante_anulado_no_cuenta_como_deuda_y_el_cliente_se_puede_dar_de_baja()
+    {
+        var id = (await AltaAsync(Alta("C01", "2310101010", [Direccion(null, "A")], [], new { monedaId = Catalogos.PesosId })))
+            .Debe(HttpStatusCode.Created).Id;
+        var detalle = await DetalleAsync(id);
+        var cuentaId = detalle.GetProperty("cuentasCorrientes")[0].GetProperty("id").GetInt32();
+        await AgregarDeudaAsync(cuentaId, id, Catalogos.PesosId);
+        await AnularDeudaAsync(cuentaId);
+
+        (await BorrarAsync(id, detalle.GetProperty("rowVersion").GetString())).Debe(HttpStatusCode.OK);
+    }
+
     // El titular responde por lo que compran sus autorizados: mientras su cuenta tenga deuda, de quien sea, no se va.
     [Fact]
     public async Task Si_un_autorizado_adeuda_en_la_cuenta_del_titular_el_titular_no_se_puede_dar_de_baja()

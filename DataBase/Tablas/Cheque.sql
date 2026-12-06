@@ -28,6 +28,12 @@ CREATE TABLE Cheque
 
 	CONSTRAINT PK_Cheque PRIMARY KEY (Id),
 
+	CONSTRAINT FK_Cheque_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Cheque_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_Cheque_Banco
 	FOREIGN KEY (BancoId) REFERENCES Banco(Id),
 	CONSTRAINT FK_Cheque_Moneda

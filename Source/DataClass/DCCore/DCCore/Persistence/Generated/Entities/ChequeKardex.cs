@@ -34,4 +34,6 @@ public partial class ChequeKardex
     public virtual Cliente? Cliente { get; set; }
 
     public virtual ComprobanteMedioPago? ComprobanteMedioPago { get; set; }
+
+    public virtual Usuario CreateUser { get; set; } = null!;
 }

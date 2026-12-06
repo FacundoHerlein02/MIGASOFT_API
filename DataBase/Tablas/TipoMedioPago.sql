@@ -23,6 +23,15 @@ CREATE TABLE TipoMedioPago
 
 	CONSTRAINT PK_TipoMedioPago PRIMARY KEY (Id),
 
+	CONSTRAINT FK_TipoMedioPago_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_TipoMedioPago_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_TipoMedioPago_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT CK_TipoMedioPago_Codigo
 	CHECK (LEN(LTRIM(RTRIM(Codigo))) > 0),
 

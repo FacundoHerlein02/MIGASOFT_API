@@ -1,74 +1,52 @@
 ﻿namespace BizFacturacion.Entities;
 
+/// <summary>
+/// Comprobante de clientes: facturas, notas de crédito y débito, recibos. Extiende a Documento (mismo <see cref="Id"/>):
+/// tipo, serie, número, fecha, origen, anulación y auditoría viven en la cabecera.
+/// </summary>
 public class Comprobante
 {
-    public int Id { get; set; }
+    /// <summary>Mismo Id que su Documento.</summary>
+    public int Id { get; init; }
 
-    public int TipoComprobanteId { get; set; }
+    /// <summary>Quien compró: el titular de la cuenta o un autorizado. A su nombre sale el comprobante.</summary>
+    public int ClienteId { get; init; }
 
-    public int SecuenciaNumericaId { get; set; }
+    /// <summary>Cuenta que responde por la deuda. Null = contado o tarjeta.</summary>
+    public int? ClienteCuentaCorrienteId { get; init; }
 
-    public int SucursalId { get; set; }
+    public int MonedaId { get; init; }
 
-    public short? PuntoVenta { get; set; }
+    public decimal Cotizacion { get; init; }
 
-    public string? Prefijo { get; set; }
+    public int CondicionVentaId { get; init; }
 
-    public long Numero { get; set; }
+    public int? PlanFinanciacionId { get; init; }
 
-    public DateOnly Fecha { get; set; }
+    public short CantidadCuotas { get; init; }
 
-    public int ClienteId { get; set; }
+    public decimal SubTotal { get; init; }
 
-    public int? ClienteCuentaCorrienteId { get; set; }
+    public decimal Descuento { get; init; }
 
-    public int MonedaId { get; set; }
+    public decimal IVA { get; init; }
 
-    public decimal Cotizacion { get; set; }
+    public decimal PercepcionIIBB { get; init; }
 
-    public int CondicionVentaId { get; set; }
+    public decimal Total { get; init; }
 
-    public int? PlanFinanciacionId { get; set; }
+    /// <summary>False = el comprobante no mueve stock (p. ej. una nota de crédito por dinero).</summary>
+    public bool AfectaStock { get; init; }
 
-    public short CantidadCuotas { get; set; }
+    public string? TipoAutorizacion { get; init; }
 
-    public decimal SubTotal { get; set; }
+    public short? ReceptorDocTipo { get; init; }
 
-    public decimal Descuento { get; set; }
+    public string? ReceptorDocNro { get; init; }
 
-    public decimal IVA { get; set; }
+    public string? ReceptorNombre { get; init; }
 
-    public decimal PercepcionIIBB { get; set; }
+    public string? CAE { get; init; }
 
-    public decimal Total { get; set; }
-
-    public bool AfectaStock { get; set; }
-
-    public int? ComprobanteOrigenId { get; set; }
-
-    public string? TipoAutorizacion { get; set; }
-
-    public short? ReceptorDocTipo { get; set; }
-
-    public string? ReceptorDocNro { get; set; }
-
-    public string? ReceptorNombre { get; set; }
-
-    public string? CAE { get; set; }
-
-    public DateOnly? CAEVencimiento { get; set; }
-
-    public string? Observaciones { get; set; }
-
-    public bool Anulado { get; set; }
-
-    public string? MotivoAnulacion { get; set; }
-
-    public int? AnuladoUserId { get; set; }
-
-    public DateTime? AnuladoDateUtc { get; set; }
-
-    public int CreateUserId { get; set; }
-
-    public DateTime CreatedDateUtc { get; set; }
+    public DateOnly? CAEVencimiento { get; init; }
 }

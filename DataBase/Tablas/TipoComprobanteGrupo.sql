@@ -18,6 +18,15 @@ CREATE TABLE TipoComprobanteGrupo
 
 	CONSTRAINT PK_TipoComprobanteGrupo PRIMARY KEY (Id),
 
+	CONSTRAINT FK_TipoComprobanteGrupo_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_TipoComprobanteGrupo_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_TipoComprobanteGrupo_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT CK_TipoComprobanteGrupo_Codigo
 	CHECK (LEN(LTRIM(RTRIM(Codigo))) > 0),
 
@@ -48,5 +57,7 @@ BEGIN
 		('NOTAS_CREDITO_CLIENTES', 'Notas de Credito Clientes',  1, @AuditUserId),
 		('NOTAS_DEBITO_CLIENTES',  'Notas de Debito Clientes',   1, @AuditUserId),
 		('RECIBOS_CLIENTES',       'Recibos Clientes',           1, @AuditUserId),
-		('REMITOS_CLIENTES',       'Remitos Clientes',           1, @AuditUserId);
+		('REMITOS_CLIENTES',       'Remitos Clientes',           1, @AuditUserId),
+		('AJUSTES_STOCK',          'Ajustes de Stock',           1, @AuditUserId),
+		('TRANSFERENCIAS_STOCK',   'Transferencias de Stock',    1, @AuditUserId);
 END

@@ -27,5 +27,11 @@ public partial class MarcaTarjeta
 
     public virtual ICollection<ComprobanteMedioPago> ComprobanteMedioPago { get; set; } = new List<ComprobanteMedioPago>();
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual ICollection<PlanFinanciacion> PlanFinanciacion { get; set; } = new List<PlanFinanciacion>();
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

@@ -31,5 +31,11 @@ public partial class ListaPrecioDetalle
 
     public virtual Articulo Articulo { get; set; } = null!;
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual ListaPrecio ListaPrecio { get; set; } = null!;
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

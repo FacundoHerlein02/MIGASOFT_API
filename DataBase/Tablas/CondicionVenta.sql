@@ -20,6 +20,15 @@ CREATE TABLE CondicionVenta
 
 	CONSTRAINT PK_CondicionVenta PRIMARY KEY (Id),
 
+	CONSTRAINT FK_CondicionVenta_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_CondicionVenta_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_CondicionVenta_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT CK_CondicionVenta_Descripcion
 	CHECK (LEN(LTRIM(RTRIM(Descripcion))) > 0),
 

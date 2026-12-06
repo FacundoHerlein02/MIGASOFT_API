@@ -19,6 +19,15 @@ CREATE TABLE Provincia
 
 	CONSTRAINT PK_Provincia PRIMARY KEY (Id),
 
+	CONSTRAINT FK_Provincia_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Provincia_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Provincia_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT CK_Provincia_Codigo
 	CHECK (LEN(LTRIM(RTRIM(Codigo))) > 0),
 

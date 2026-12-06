@@ -23,6 +23,9 @@ CREATE TABLE ComprobanteMedioPago
 
 	CONSTRAINT PK_ComprobanteMedioPago PRIMARY KEY (Id),
 
+	CONSTRAINT FK_ComprobanteMedioPago_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_ComprobanteMedioPago_Comprobante
 	FOREIGN KEY (ComprobanteId) REFERENCES Comprobante(Id),
 	CONSTRAINT FK_ComprobanteMedioPago_TipoMedioPago

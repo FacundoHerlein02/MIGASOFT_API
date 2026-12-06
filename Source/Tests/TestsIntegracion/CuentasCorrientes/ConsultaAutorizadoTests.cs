@@ -58,6 +58,17 @@ public class ConsultaAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
     }
 
     [Fact]
+    public async Task Un_comprobante_anulado_no_suma_deuda_al_autorizado()
+    {
+        var autorizado = await CrearAutorizadoAsync();
+        await AgregarDeudaAsync(CuentaId, ClienteAutorizable, Catalogos.PesosId);
+        await AnularDeudaAsync(CuentaId);
+
+        (await GetAutorizadoAsync(autorizado.Id)).Debe(HttpStatusCode.OK).Data.GetProperty("deuda").GetDecimal().ShouldBe(0m);
+        (await ListarAsync()).Debe(HttpStatusCode.OK).Data[0].GetProperty("deuda").GetDecimal().ShouldBe(0m);
+    }
+
+    [Fact]
     public async Task Cuando_se_paga_la_deuda_del_autorizado_vuelve_a_cero()
     {
         var autorizado = await CrearAutorizadoAsync();

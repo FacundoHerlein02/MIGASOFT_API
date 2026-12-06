@@ -20,6 +20,15 @@ CREATE TABLE ListaPrecio
     
     CONSTRAINT PK_ListaPrecio PRIMARY KEY (Id),
 
+    CONSTRAINT FK_ListaPrecio_CreateUser
+    FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+    CONSTRAINT FK_ListaPrecio_UpdatedUser
+    FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+    CONSTRAINT FK_ListaPrecio_DeletedUser
+    FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
     CONSTRAINT FK_ListaPrecio_Moneda
         FOREIGN KEY (MonedaId) REFERENCES Moneda(Id)
 

@@ -1,14 +1,20 @@
+using ApiWeb.Contracts.Articulos;
 using ApiWeb.Contracts.Clientes;
 using ApiWeb.Contracts.CuentasCorrientes;
 using ApiWeb.Contracts.Envases;
+using ApiWeb.Contracts.Seguridad;
 using ApiWeb.Extensions;
 using ApiWeb.Middleware;
 using ApiWeb.Presenters.Envases;
 using ApiWeb.Responses;
 using ApiWeb.Time;
+using ApiWeb.Validators.Articulos;
 using ApiWeb.Validators.Clientes;
 using ApiWeb.Validators.CuentasCorrientes;
 using ApiWeb.Validators.Envases;
+using ApiWeb.Validators.Seguridad;
+using BizArticulos.Interfaces;
+using BizArticulos.UseCases;
 using BizClientes.Entities;
 using BizClientes.Interfaces;
 using BizClientes.UseCases;
@@ -16,15 +22,25 @@ using BizCore.Interfaces;
 using BizCore.Results;
 using BizCuentasCorrientes.Interfaces;
 using BizCuentasCorrientes.UseCases;
+using BizDocumentos.Interfaces;
+using BizDocumentos.UseCases;
 using BizEnvases.Entities;
 using BizEnvases.Interfaces;
 using BizEnvases.QueryResults;
 using BizEnvases.UseCases;
+using BizImpuestos.Interfaces;
+using BizImpuestos.UseCases;
+using BizSeguridad.Interfaces;
+using BizSeguridad.UseCases;
+using DCArticulos.Repository;
 using DCClientes.Repository;
 using DCCore.Persistence.Generated;
 using DCCore.Transactions;
 using DCCuentasCorrientes.Repository;
+using DCDocumentos.Repository;
 using DCEnvases.Repository;
+using DCImpuestos.Repository;
+using DCSeguridad.Repository;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Mvc;
@@ -95,6 +111,59 @@ builder.Services.AddScoped<AddAutorizadoCuentaCorrienteUseCase>();
 builder.Services.AddScoped<UpdateAutorizadoCuentaCorrienteUseCase>();
 builder.Services.AddScoped<DeleteAutorizadoCuentaCorrienteUseCase>();
 
+// Catálogos de artículos e impuestos
+builder.Services.AddScoped<ICatalogosArticuloRepository, CatalogosArticuloRepository>();
+builder.Services.AddScoped<GetTiposArticuloUseCase>();
+builder.Services.AddScoped<GetUnidadesMedidaUseCase>();
+builder.Services.AddScoped<IAlicuotaIvaRepository, AlicuotaIvaRepository>();
+builder.Services.AddScoped<GetAlicuotasIvaUseCase>();
+
+// Artículos
+builder.Services.AddScoped<IArticuloRepository, ArticuloRepository>();
+builder.Services.AddScoped<IReferenciasArticulo, ReferenciasArticuloRepository>();
+builder.Services.AddScoped<GetArticuloUseCase>();
+builder.Services.AddScoped<BrowseArticulosUseCase>();
+builder.Services.AddScoped<AddArticuloUseCase>();
+builder.Services.AddScoped<UpdateArticuloUseCase>();
+builder.Services.AddScoped<DeleteArticuloUseCase>();
+
+// Documentos: numeración automática, reutilizable por todo módulo que emite documentos
+builder.Services.AddScoped<IDocumentoRepository, DocumentoRepository>();
+builder.Services.AddScoped<EmisorDocumentos>();
+
+// Stock y kardex de artículos
+builder.Services.AddScoped<IStockRepository, StockRepository>();
+builder.Services.AddScoped<IReferenciasMovimientoStock, ReferenciasMovimientoStockRepository>();
+builder.Services.AddScoped<IMovimientoStockRepository, MovimientoStockRepository>();
+builder.Services.AddScoped<IConsultasStockRepository, ConsultasStockRepository>();
+builder.Services.AddScoped<RegistradorStock>();
+builder.Services.AddScoped<AddAjusteStockUseCase>();
+builder.Services.AddScoped<AddTransferenciaStockUseCase>();
+builder.Services.AddScoped<GetMovimientoStockUseCase>();
+builder.Services.AddScoped<GetTiposAjusteStockUseCase>();
+builder.Services.AddScoped<GetStockArticulosUseCase>();
+builder.Services.AddScoped<GetKardexArticulosUseCase>();
+// Seguridad: usuarios, grupos y permisos
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+builder.Services.AddScoped<IGrupoRepository, GrupoRepository>();
+builder.Services.AddScoped<IPermisoRepository, PermisoRepository>();
+builder.Services.AddScoped<IEventoSeguridadRepository, EventoSeguridadRepository>();
+builder.Services.AddScoped<IBloqueoSeguridad, BloqueoSeguridadSql>();
+builder.Services.AddScoped<ValidadorAccesos>();
+builder.Services.AddScoped<GuardiaAdministradores>();
+builder.Services.AddScoped<GetUsuarioUseCase>();
+builder.Services.AddScoped<BrowseUsuariosUseCase>();
+builder.Services.AddScoped<GetPermisosUsuarioUseCase>();
+builder.Services.AddScoped<AddUsuarioUseCase>();
+builder.Services.AddScoped<UpdateUsuarioUseCase>();
+builder.Services.AddScoped<DeleteUsuarioUseCase>();
+builder.Services.AddScoped<GetGrupoUseCase>();
+builder.Services.AddScoped<GetGruposUseCase>();
+builder.Services.AddScoped<AddGrupoUseCase>();
+builder.Services.AddScoped<UpdateGrupoUseCase>();
+builder.Services.AddScoped<DeleteGrupoUseCase>();
+builder.Services.AddScoped<GetPermisosUseCase>();
+
 //PRESENTERS
 builder.Services.AddScoped<IPresenter<EnvaseStockQueryResult, EnvaseStockDTO>, EnvaseStockPresenter>();
 builder.Services.AddScoped<IPresenter<EnvaseKardexMovimientosQueryResult, EnvaseKardexMovimientosDTO>, EnvaseKardexMovimientosPresenter>();
@@ -111,6 +180,14 @@ builder.Services.AddScoped<IValidator<AddCuentaCorrienteRequest>, AddCuentaCorri
 builder.Services.AddScoped<IValidator<UpdateCuentaCorrienteRequest>, UpdateCuentaCorrienteRequestValidator>();
 builder.Services.AddScoped<IValidator<AddAutorizadoRequest>, AddAutorizadoRequestValidator>();
 builder.Services.AddScoped<IValidator<UpdateAutorizadoRequest>, UpdateAutorizadoRequestValidator>();
+builder.Services.AddScoped<IValidator<AddArticuloRequest>, AddArticuloRequestValidator>();
+builder.Services.AddScoped<IValidator<UpdateArticuloRequest>, UpdateArticuloRequestValidator>();
+builder.Services.AddScoped<IValidator<AddAjusteStockRequest>, AddAjusteStockRequestValidator>();
+builder.Services.AddScoped<IValidator<AddTransferenciaStockRequest>, AddTransferenciaStockRequestValidator>();
+builder.Services.AddScoped<IValidator<AddUsuarioRequest>, AddUsuarioRequestValidator>();
+builder.Services.AddScoped<IValidator<UpdateUsuarioRequest>, UpdateUsuarioRequestValidator>();
+builder.Services.AddScoped<IValidator<AddGrupoRequest>, AddGrupoRequestValidator>();
+builder.Services.AddScoped<IValidator<UpdateGrupoRequest>, UpdateGrupoRequestValidator>();
 //-------------------------------------------------------------------------------------------
 
 //Serilog Log en txt

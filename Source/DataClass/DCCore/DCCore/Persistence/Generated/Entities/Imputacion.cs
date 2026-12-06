@@ -29,7 +29,11 @@ public partial class Imputacion
 
     public DateTime CreatedDateUtc { get; set; }
 
+    public virtual Usuario? AnuladoUser { get; set; }
+
     public virtual Comprobante ComprobanteOrigen { get; set; } = null!;
 
     public virtual ComprobanteVencimiento ComprobanteVencimiento { get; set; } = null!;
+
+    public virtual Usuario CreateUser { get; set; } = null!;
 }

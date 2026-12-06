@@ -13,6 +13,9 @@ CREATE TABLE ComprobanteVencimiento
 
 	CONSTRAINT PK_ComprobanteVencimiento PRIMARY KEY (Id),
 
+	CONSTRAINT FK_ComprobanteVencimiento_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_ComprobanteVencimiento_Comprobante
 	FOREIGN KEY (ComprobanteId) REFERENCES Comprobante(Id),
 

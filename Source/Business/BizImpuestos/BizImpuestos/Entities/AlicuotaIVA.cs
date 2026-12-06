@@ -2,21 +2,26 @@
 
 public class AlicuotaIVA
 {
-    public int Id { get; set; }
+    public int Id { get; init; }
 
-    public decimal Alicuota { get; set; }
+    /// <summary>Código de alícuota de ARCA (WSFEv1, AlicIva.Id): ARCA la identifica por código, no por porcentaje.</summary>
+    public int CodigoArca { get; init; }
 
-    public int CreateUserId { get; set; }
+    public required string Descripcion { get; init; }
 
-    public DateTime CreatedDateUtc { get; set; }
+    public decimal Alicuota { get; init; }
 
-    public int? UpdatedUserId { get; set; }
+    public int CreateUserId { get; init; }
 
-    public DateTime? UpdatedDateUtc { get; set; }
+    public DateTime CreatedDateUtc { get; init; }
 
-    public bool IsDeleted { get; set; }
+    public int? UpdatedUserId { get; init; }
 
-    public int? DeletedUserId { get; set; }
+    public DateTime? UpdatedDateUtc { get; init; }
 
-    public DateTime? DeletedDateUtc { get; set; }
+    public bool IsDeleted { get; init; }
+
+    public int? DeletedUserId { get; init; }
+
+    public DateTime? DeletedDateUtc { get; init; }
 }

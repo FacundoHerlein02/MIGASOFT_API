@@ -57,5 +57,11 @@ public partial class Cliente
 
     public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual ICollection<EnvaseKardex> EnvaseKardex { get; set; } = new List<EnvaseKardex>();
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

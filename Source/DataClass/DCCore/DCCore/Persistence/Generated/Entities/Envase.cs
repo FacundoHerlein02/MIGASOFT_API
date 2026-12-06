@@ -29,7 +29,13 @@ public partial class Envase
 
     public virtual ICollection<ClienteEnvaseSaldo> ClienteEnvaseSaldo { get; set; } = new List<ClienteEnvaseSaldo>();
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual ICollection<EnvaseKardex> EnvaseKardex { get; set; } = new List<EnvaseKardex>();
 
     public virtual ICollection<EnvaseStock> EnvaseStock { get; set; } = new List<EnvaseStock>();
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

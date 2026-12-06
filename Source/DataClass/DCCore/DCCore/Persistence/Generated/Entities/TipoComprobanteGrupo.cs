@@ -27,5 +27,11 @@ public partial class TipoComprobanteGrupo
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual ICollection<TipoComprobante> TipoComprobante { get; set; } = new List<TipoComprobante>();
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

@@ -30,4 +30,10 @@ public partial class ArticuloCodigo
     public DateTime? DeletedDateUtc { get; set; }
 
     public virtual Articulo Articulo { get; set; } = null!;
+
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

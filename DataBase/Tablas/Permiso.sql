@@ -1,0 +1,82 @@
+USE MIGASOFT;
+GO
+
+/* Lo que la API controla en cada endpoint. Solo se carga por script: un permiso nuevo siempre viene con codigo nuevo.
+   Los catalogos de solo lectura (tipos, unidades, alicuotas) no piden permiso: alcanza con estar autenticado. */
+CREATE TABLE Permiso
+(
+	Id INT IDENTITY(1,1) NOT NULL,
+	/* Clave estable que usa el codigo de la API. */
+	Codigo VARCHAR(50) NOT NULL,
+	Descripcion VARCHAR(120) NOT NULL,
+	/* Agrupa los permisos en la pantalla de administracion. */
+	Modulo VARCHAR(40) NOT NULL,
+	Activo BIT NOT NULL CONSTRAINT DF_Permiso_Activo DEFAULT 1,
+	CreateUserId INT NOT NULL,
+	CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_Permiso_CreatedDate DEFAULT SYSUTCDATETIME(),
+	UpdatedUserId INT NULL,
+	UpdatedDateUtc DATETIME2(3) NULL,
+	IsDeleted BIT NOT NULL CONSTRAINT DF_Permiso_IsDeleted DEFAULT 0,
+	DeletedUserId INT NULL,
+	DeletedDateUtc DATETIME2(3) NULL,
+
+	CONSTRAINT PK_Permiso PRIMARY KEY (Id),
+
+	CONSTRAINT FK_Permiso_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Permiso_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Permiso_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT CK_Permiso_Codigo
+	CHECK (LEN(LTRIM(RTRIM(Codigo))) > 0),
+
+	CONSTRAINT CK_Permiso_Descripcion
+	CHECK (LEN(LTRIM(RTRIM(Descripcion))) > 0),
+
+	CONSTRAINT CK_Permiso_Modulo
+	CHECK (LEN(LTRIM(RTRIM(Modulo))) > 0)
+)
+
+CREATE UNIQUE INDEX UX_Permiso_Codigo
+ON Permiso(Codigo)
+WHERE IsDeleted = 0;
+
+GO
+
+/* ----------------------------------------------------------------------------
+   SEEDS - un permiso por accion de los modulos que ya tienen API.
+   Fila por fila (por Codigo): se pueden agregar permisos y volver a correr el script.
+   Despues de agregar uno, correr la semilla de GrupoPermiso para que ADMINISTRADORES lo reciba.
+   ---------------------------------------------------------------------------- */
+DECLARE @AuditUserId INT = 1;  -- usuario de auditoria del sistema
+
+INSERT INTO Permiso (Codigo, Descripcion, Modulo, CreateUserId)
+SELECT v.Codigo, v.Descripcion, v.Modulo, @AuditUserId
+FROM (VALUES
+	('CLIENTES_VER',                'Consultar clientes',                          'Clientes'),
+	('CLIENTES_ALTA',               'Dar de alta clientes',                        'Clientes'),
+	('CLIENTES_MODIFICAR',          'Modificar clientes',                          'Clientes'),
+	('CLIENTES_BAJA',               'Dar de baja clientes',                        'Clientes'),
+	('CUENTAS_CORRIENTES_VER',      'Consultar cuentas corrientes y autorizados',  'Cuentas corrientes'),
+	('CUENTAS_CORRIENTES_ALTA',     'Abrir cuentas corrientes y sumar autorizados', 'Cuentas corrientes'),
+	('CUENTAS_CORRIENTES_MODIFICAR','Modificar cuentas corrientes y autorizados',  'Cuentas corrientes'),
+	('CUENTAS_CORRIENTES_BAJA',     'Cerrar cuentas corrientes y quitar autorizados', 'Cuentas corrientes'),
+	('ARTICULOS_VER',               'Consultar articulos',                         'Articulos'),
+	('ARTICULOS_ALTA',              'Dar de alta articulos',                       'Articulos'),
+	('ARTICULOS_MODIFICAR',         'Modificar articulos',                         'Articulos'),
+	('ARTICULOS_BAJA',              'Dar de baja articulos',                       'Articulos'),
+	('STOCK_VER',                   'Consultar stock, kardex y movimientos',       'Stock'),
+	('STOCK_AJUSTAR',               'Cargar ajustes de stock',                     'Stock'),
+	('STOCK_TRANSFERIR',            'Transferir stock entre sucursales',           'Stock'),
+	('ENVASES_VER',                 'Consultar envases, su stock y movimientos',   'Envases'),
+	('ENVASES_ALTA',                'Dar de alta envases',                         'Envases'),
+	('ENVASES_MODIFICAR',           'Modificar envases',                           'Envases'),
+	('ENVASES_BAJA',                'Dar de baja envases',                         'Envases'),
+	('ENVASES_MOVIMIENTOS',         'Cargar movimientos de envases',               'Envases'),
+	('USUARIOS_ADMINISTRAR',        'Administrar usuarios, grupos y permisos',     'Seguridad')
+) AS v (Codigo, Descripcion, Modulo)
+WHERE NOT EXISTS (SELECT 1 FROM Permiso p WHERE p.Codigo = v.Codigo AND p.IsDeleted = 0);

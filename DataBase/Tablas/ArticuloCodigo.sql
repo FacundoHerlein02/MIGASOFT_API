@@ -18,6 +18,15 @@ CREATE TABLE ArticuloCodigo
 
     CONSTRAINT PK_ArticuloCodigo PRIMARY KEY (Id),
 
+    CONSTRAINT FK_ArticuloCodigo_CreateUser
+    FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+    CONSTRAINT FK_ArticuloCodigo_UpdatedUser
+    FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+    CONSTRAINT FK_ArticuloCodigo_DeletedUser
+    FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
     CONSTRAINT FK_ArticuloCodigo_Articulo
         FOREIGN KEY (ArticuloId) REFERENCES Articulo(Id)
 )

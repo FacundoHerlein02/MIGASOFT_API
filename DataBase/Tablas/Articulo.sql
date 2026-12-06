@@ -6,8 +6,9 @@ CREATE TABLE Articulo
 	Id INT IDENTITY(1,1) NOT NULL,
     Codigo VARCHAR(10) NOT NULL,
 	Descripcion VARCHAR(120) NOT NULL,
-    ArticuloTipoId INTEGER NOT NULL,
-    ArticuloMedidaId INTEGER NOT NULL,
+    ArticuloTipoId CHAR(1) NOT NULL,
+    /* Unidad base: el stock y el kardex del articulo viven siempre en esta unidad. */
+    UnidadMedidaId INTEGER NOT NULL,
     ControlaStock BIT NOT NULL,
     AlicuotaIVAId INTEGER NOT NULL,    
     Activo BIT NOT NULL,
@@ -23,11 +24,20 @@ CREATE TABLE Articulo
     
     CONSTRAINT PK_Articulo PRIMARY KEY (Id),
 
+    CONSTRAINT FK_Articulo_CreateUser
+    FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+    CONSTRAINT FK_Articulo_UpdatedUser
+    FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+    CONSTRAINT FK_Articulo_DeletedUser
+    FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
     CONSTRAINT FK_Articulo_ArticuloTipo
         FOREIGN KEY (ArticuloTipoId) REFERENCES ArticuloTipo(Id),
 
     CONSTRAINT FK_Articulo_UnidadMedida
-        FOREIGN KEY (ArticuloMedidaId) REFERENCES UnidadMedida(Id),
+        FOREIGN KEY (UnidadMedidaId) REFERENCES UnidadMedida(Id),
 
     CONSTRAINT FK_Articulo_AlicuotaIVA
         FOREIGN KEY (AlicuotaIVAId) REFERENCES AlicuotaIVA(Id)
@@ -41,7 +51,7 @@ CREATE INDEX IX_Articulo_ArticuloTipoId
 ON Articulo(ArticuloTipoId);
 
 CREATE INDEX IX_Articulo_UnidadMedidaId
-ON Articulo(ArticuloMedidaId);
+ON Articulo(UnidadMedidaId);
 
 CREATE INDEX IX_Articulo_AlicuotaIVAId
 ON Articulo(AlicuotaIVAId);

@@ -158,4 +158,131 @@ public static class Errors
         public static readonly AppError AdeudadoPorClientes =
             new(ErrorType.Business, "ENV_ADEUDADO_POR_CLIENTES", "Hay clientes que adeudan este envase. No se puede dar de baja.");
     }
+
+    public static class Articulos
+    {
+        public static readonly AppError NoEncontrado =
+            new(ErrorType.NotFound, "ART_NO_ENCONTRADO", "Artículo no encontrado.");
+
+        public static readonly AppError CodigoDuplicado =
+            new(ErrorType.Conflict, "ART_CODIGO_DUPLICADO", "Ya existe un artículo con ese código.");
+
+        // Código de barras, QR o interno: identifica a un solo artículo, porque el lector lo busca por ese valor.
+        public static AppError CodigoBarrasDuplicado(string codigo) =>
+            new(ErrorType.Conflict, "ART_CODIGO_BARRAS_DUPLICADO", $"El código '{codigo}' ya lo usa otro artículo.");
+
+        // Mismo código que el anterior, para cuando lo frena el índice único y no se sabe cuál de los códigos chocó.
+        public static readonly AppError CodigosBarrasEnUso =
+            new(ErrorType.Conflict, "ART_CODIGO_BARRAS_DUPLICADO", "Uno de los códigos ya lo usa otro artículo.");
+
+        public static AppError CodigoBarrasRepetido(string codigo) =>
+            new(ErrorType.Validation, "ART_CODIGO_BARRAS_REPETIDO", $"El código '{codigo}' está cargado más de una vez.");
+
+        // Inexistente o dado de baja: para el usuario es lo mismo, no se puede usar.
+        public static AppError ReferenciaInexistente(string campo, string id) =>
+            new(ErrorType.Validation, "ART_REFERENCIA_INEXISTENTE", $"No existe {campo} con id {id}.");
+
+        public static AppError FilaInvalida(int id) =>
+            new(ErrorType.Validation, "ART_FILA_INVALIDA", $"El código con id {id} no pertenece al artículo o está repetido.");
+
+        public static readonly AppError ServicioControlaStock =
+            new(ErrorType.Business, "ART_SERVICIO_CONTROLA_STOCK", "Un servicio no puede controlar stock.");
+
+        // El stock y el kardex están en la unidad del artículo: cambiarla cambiaría el sentido de lo ya registrado.
+        public static readonly AppError UnidadConMovimientos =
+            new(ErrorType.Business, "ART_UNIDAD_CON_MOVIMIENTOS",
+                "El artículo tiene movimientos de stock. No se le puede cambiar la unidad de medida.");
+
+        public static readonly AppError DejarDeControlarConStock =
+            new(ErrorType.Business, "ART_CONTROL_STOCK_CON_STOCK",
+                "El artículo tiene stock en alguna sucursal. No puede dejar de controlar stock.");
+
+        public static readonly AppError ConStock =
+            new(ErrorType.Business, "ART_CON_STOCK", "El artículo tiene stock en alguna sucursal. No se puede dar de baja.");
+
+        public static AppError StockInsuficiente(string codigo, string descripcion) =>
+            new(ErrorType.Business, "ART_STOCK_INSUFICIENTE",
+                $"Stock insuficiente de {codigo} - {descripcion}. No se puede realizar la operación.");
+
+        public static readonly AppError MovimientoNoEncontrado =
+            new(ErrorType.NotFound, "ART_MOVIMIENTO_NO_ENCONTRADO", "Movimiento de stock no encontrado.");
+
+        public static readonly AppError MovimientoSinLineas =
+            new(ErrorType.Validation, "ART_MOVIMIENTO_SIN_LINEAS", "El movimiento debe tener al menos un artículo.");
+
+        // Una línea por artículo: dos líneas del mismo artículo suelen ser un error de carga.
+        public static AppError ArticuloRepetido(int articuloId) =>
+            new(ErrorType.Validation, "ART_ARTICULO_REPETIDO", $"El artículo con id {articuloId} está cargado más de una vez.");
+
+        // A mano solo se cargan ajustes: una venta o una transferencia salen de su propio documento.
+        public static AppError TipoAjusteInvalido(int tipoComprobanteId) =>
+            new(ErrorType.Validation, "ART_TIPO_AJUSTE_INVALIDO",
+                $"El tipo de comprobante {tipoComprobanteId} no es un ajuste de stock vigente.");
+
+        public static AppError ArticuloInactivo(string codigo) =>
+            new(ErrorType.Business, "ART_ARTICULO_INACTIVO", $"El artículo {codigo} está inactivo. No se puede mover su stock.");
+
+        public static AppError NoControlaStock(string codigo) =>
+            new(ErrorType.Business, "ART_NO_CONTROLA_STOCK", $"El artículo {codigo} no controla stock.");
+
+        public static readonly AppError TransferenciaMismaSucursal =
+            new(ErrorType.Validation, "ART_TRANSFERENCIA_MISMA_SUCURSAL",
+                "La sucursal de origen y la de destino tienen que ser distintas.");
+    }
+
+    public static class Documentos
+    {
+        // El contador de la serie quedó por detrás de los documentos grabados (por ejemplo, lo cambiaron a mano).
+        // No se saltea el número solo: un hueco o un salto en la numeración tiene que revisarlo una persona.
+        public static AppError NumeroEnUso(string prefijo, long numero) =>
+            new(ErrorType.Conflict, "DOC_NUMERO_EN_USO",
+                $"El número {prefijo}-{numero} ya está usado por otro documento del mismo tipo: la numeración está desincronizada. Avisá al administrador.");
+    }
+
+    public static class Seguridad
+    {
+        public static readonly AppError UsuarioNoEncontrado =
+            new(ErrorType.NotFound, "SEG_USUARIO_NO_ENCONTRADO", "Usuario no encontrado.");
+
+        // Único para siempre: el nombre de un usuario dado de baja tampoco se reutiliza.
+        public static readonly AppError NombreUsuarioEnUso =
+            new(ErrorType.Conflict, "SEG_NOMBRE_USUARIO_EN_USO",
+                "Ese nombre de usuario ya existe o lo tuvo un usuario dado de baja. Elegí otro.");
+
+        public static readonly AppError EmailEnUso =
+            new(ErrorType.Conflict, "SEG_EMAIL_EN_USO", "Ese email ya lo tiene otro usuario.");
+
+        public static readonly AppError UsuarioSistema =
+            new(ErrorType.Business, "SEG_USUARIO_SISTEMA", "El usuario del sistema no se puede modificar ni dar de baja.");
+
+        public static readonly AppError AutoBaja =
+            new(ErrorType.Business, "SEG_AUTOBAJA", "Un usuario no puede desactivarse ni darse de baja a sí mismo.");
+
+        public static readonly AppError UltimoAdministrador =
+            new(ErrorType.Business, "SEG_ULTIMO_ADMINISTRADOR",
+                "El cambio dejaría al sistema sin ningún administrador activo. Tiene que quedar al menos uno.");
+
+        public static AppError ReferenciaInexistente(string campo, int id) =>
+            new(ErrorType.Validation, "SEG_REFERENCIA_INEXISTENTE", $"No existe {campo} vigente con id {id}.");
+
+        public static AppError GrupoRepetido(int grupoId) =>
+            new(ErrorType.Validation, "SEG_GRUPO_REPETIDO", $"El grupo con id {grupoId} está cargado más de una vez.");
+
+        public static AppError PermisoRepetido(int permisoId) =>
+            new(ErrorType.Validation, "SEG_PERMISO_REPETIDO", $"El permiso con id {permisoId} está cargado más de una vez.");
+
+        public static readonly AppError GrupoNoEncontrado =
+            new(ErrorType.NotFound, "SEG_GRUPO_NO_ENCONTRADO", "Grupo no encontrado.");
+
+        public static readonly AppError GrupoCodigoEnUso =
+            new(ErrorType.Conflict, "SEG_GRUPO_CODIGO_EN_USO", "Ya existe un grupo con ese código.");
+
+        public static readonly AppError GrupoNombreEnUso =
+            new(ErrorType.Conflict, "SEG_GRUPO_NOMBRE_EN_USO", "Ya existe un grupo con ese nombre.");
+
+        // Así nadie pierde permisos sin darse cuenta: primero se saca a los usuarios del grupo.
+        public static readonly AppError GrupoConUsuarios =
+            new(ErrorType.Business, "SEG_GRUPO_CON_USUARIOS",
+                "El grupo todavía tiene usuarios. Sacalos del grupo antes de darlo de baja.");
+    }
 }

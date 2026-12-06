@@ -16,6 +16,9 @@ CREATE TABLE EnvaseKardex
 
 	CONSTRAINT PK_EnvaseKardex PRIMARY KEY (Id),
 
+	CONSTRAINT FK_EnvaseKardex_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_EnvaseKardex_Cliente
 	FOREIGN KEY (ClienteId)
 	REFERENCES Cliente(Id),

@@ -26,4 +26,10 @@ public partial class CategoriaIVA
     public DateTime? DeletedDateUtc { get; set; }
 
     public virtual ICollection<Cliente> Cliente { get; set; } = new List<Cliente>();
+
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

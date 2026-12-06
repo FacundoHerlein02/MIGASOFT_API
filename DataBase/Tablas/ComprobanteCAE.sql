@@ -26,6 +26,9 @@ CREATE TABLE ComprobanteCAE
 
 	CONSTRAINT PK_ComprobanteCAE PRIMARY KEY (Id),
 
+	CONSTRAINT FK_ComprobanteCAE_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_ComprobanteCAE_Comprobante
 	FOREIGN KEY (ComprobanteId) REFERENCES Comprobante(Id),
 

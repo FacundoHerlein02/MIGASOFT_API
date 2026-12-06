@@ -22,6 +22,15 @@ CREATE TABLE TasaMora
 
 	CONSTRAINT PK_TasaMora PRIMARY KEY (Id),
 
+	CONSTRAINT FK_TasaMora_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_TasaMora_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_TasaMora_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT CK_TasaMora_TasaMensual
 	CHECK (TasaMensual >= 0),
 

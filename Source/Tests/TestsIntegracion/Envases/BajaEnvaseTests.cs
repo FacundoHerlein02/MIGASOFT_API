@@ -95,7 +95,7 @@ public class BajaEnvaseTests(ApiFixture api) : PruebaEnvase(api)
         // Ya no existen para la API: ese stock y esa deuda no se pueden mover ni ver, así que no pueden trabar la baja.
         var clienteId = await CrearClienteAsync("C01", "2310101010");
         await Api.EjecutarSqlAsync($"""
-            INSERT Sucursal(Codigo, Descripcion, CreateUserId, IsDeleted) VALUES ('S2', 'Sucursal cerrada', {Usuario}, 1);
+            INSERT Sucursal(Codigo, Descripcion, Prefijo, CreateUserId, IsDeleted) VALUES ('S2', 'Sucursal cerrada', '0002', {Usuario}, 1);
             INSERT EnvaseStock(SucursalId, EnvaseId, Stock, CreateUserId) VALUES (SCOPE_IDENTITY(), {EnvaseId}, 5, {Usuario});
             UPDATE Cliente SET IsDeleted = 1 WHERE Id = {clienteId};
             INSERT ClienteEnvaseSaldo(ClienteId, EnvaseId, CantidadPrestada, CreateUserId) VALUES ({clienteId}, {EnvaseId}, 3, {Usuario});

@@ -24,6 +24,14 @@
     <ProjectReference Include="..\..\DataClass\DCEnvases\DCEnvases\DCEnvases.csproj" />
 	<ProjectReference Include="..\..\Business\BizCuentasCorrientes\BizCuentasCorrientes\BizCuentasCorrientes.csproj" />
 	<ProjectReference Include="..\..\DataClass\DCCuentasCorrientes\DCCuentasCorrientes\DCCuentasCorrientes.csproj" />
+	<ProjectReference Include="..\..\Business\BizArticulos\BizArticulos\BizArticulos.csproj" />
+	<ProjectReference Include="..\..\DataClass\DCArticulos\DCArticulos\DCArticulos.csproj" />
+	<ProjectReference Include="..\..\Business\BizImpuestos\BizImpuestos\BizImpuestos.csproj" />
+	<ProjectReference Include="..\..\DataClass\DCImpuestos\DCImpuestos\DCImpuestos.csproj" />
+	<ProjectReference Include="..\..\Business\BizDocumentos\BizDocumentos\BizDocumentos.csproj" />
+	<ProjectReference Include="..\..\DataClass\DCDocumentos\DCDocumentos\DCDocumentos.csproj" />
+	<ProjectReference Include="..\..\Business\BizSeguridad\BizSeguridad\BizSeguridad.csproj" />
+	<ProjectReference Include="..\..\DataClass\DCSeguridad\DCSeguridad\DCSeguridad.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+	</PropertyGroup>	
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\Business\BizCore\BizCore\BizCore.csproj" />
+		<ProjectReference Include="..\..\..\Business\BizSeguridad\BizSeguridad\BizSeguridad.csproj" />
+		<ProjectReference Include="..\..\DCCore\DCCore\DCCore.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageSourceMapping Include="https://api.nuget.org/v3/index.json">
+			<PackagePattern>*</PackagePattern>
+		</PackageSourceMapping>
+	</ItemGroup>
+
+</Project>

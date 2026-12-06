@@ -16,6 +16,15 @@ CREATE TABLE TipoDireccion
 
 	CONSTRAINT PK_TipoDireccion PRIMARY KEY (Id),
 
+	CONSTRAINT FK_TipoDireccion_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_TipoDireccion_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_TipoDireccion_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT CK_TipoDireccion_Descripcion
 	CHECK (LEN(LTRIM(RTRIM(Descripcion))) > 0)
 )

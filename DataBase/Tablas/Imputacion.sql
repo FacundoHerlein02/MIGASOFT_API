@@ -22,6 +22,12 @@ CREATE TABLE Imputacion
 
 	CONSTRAINT PK_Imputacion PRIMARY KEY (Id),
 
+	CONSTRAINT FK_Imputacion_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Imputacion_AnuladoUser
+	FOREIGN KEY (AnuladoUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_Imputacion_ComprobanteVencimiento
 	FOREIGN KEY (ComprobanteVencimientoId) REFERENCES ComprobanteVencimiento(Id),
 	CONSTRAINT FK_Imputacion_ComprobanteOrigen

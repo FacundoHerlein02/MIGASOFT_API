@@ -16,8 +16,9 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 
 - **Regla de dependencias de Clean Architecture:** las dependencias apuntan hacia adentro.
   `Business` no conoce EF Core, `DataClass`, `ApiWeb` ni ASP.NET.
-- **La API no tiene autenticación ni autorización.** No asumas usuario logueado. No inventes un login ni
-  agregues `[Authorize]` por iniciativa propia.
+- **El usuario sale del token, nunca del request.** La identidad la da un token que firma la API; todo endpoint
+  exige estar autenticado y, salvo los catálogos de solo lectura, un permiso (ver "Seguridad" en §4). Se está
+  construyendo por etapas: hasta que entre la autorización, los requests todavía traen `userId` (deuda en §9).
 - **Nunca agregues `Version=` a un `<PackageReference>`.** Hay Administración Central de Paquetes: la versión
   vive en `Source/Directory.Packages.props`. No actualices versiones por iniciativa propia.
 - **Nunca metas secretos ni valores atados a una máquina al repo:** connection strings, rutas absolutas,
@@ -135,13 +136,15 @@ Un repositorio implementa solo los puertos que necesita y se registra una vez, e
 |---|---|
 | `BizCatalogos` | Catálogos transversales: Moneda, Sucursal, Provincia, Localidad |
 | `BizClientes` | Ficha del cliente: Cliente, ClienteDireccion, ClienteContacto y sus tipos |
-| `BizArticulos` | Articulo, ArticuloCodigo, ArticuloTipo, UnidadMedida |
+| `BizDocumentos` | La identidad y la numeración de todo documento: Documento (cabecera común), TipoComprobante, TipoComprobanteGrupo, SecuenciaObjeto, SecuenciaNumerica |
+| `BizArticulos` | Articulo, ArticuloCodigo, ArticuloTipo, UnidadMedida, y el stock general: ArticuloStock, ArticuloKardex |
 | `BizImpuestos` | AlicuotaIVA, CategoriaIVA |
 | `BizListaPrecio` | ListaPrecio, ListaPrecioDetalle, ClienteListaPrecio |
 | `BizEnvases` | Envase, EnvaseStock, EnvaseKardex, ClienteEnvaseSaldo |
-| `BizFacturacion` | El documento y **cómo se cobra**: Comprobante, ComprobanteDetalle, ComprobanteCAE, ComprobanteMedioPago, TipoComprobante*, Secuencia*, TipoMedioPago, MarcaTarjeta, PlanFinanciacion, CondicionVenta |
+| `BizFacturacion` | El comprobante de clientes y **cómo se cobra**: Comprobante, ComprobanteDetalle, ComprobanteCAE, ComprobanteMedioPago, TipoMedioPago, MarcaTarjeta, PlanFinanciacion, CondicionVenta |
 | `BizCuentasCorrientes` | La deuda: ClienteCuentaCorriente, ClienteCuentaCorrienteAutorizado, ComprobanteVencimiento, Imputacion, TasaMora |
 | `BizTesoreria` | El instrumento físico y su recorrido: Banco, Cheque, ChequeKardex, ChequeKardexTipoMov |
+| `BizSeguridad` | Usuarios y accesos: Usuario, Grupo, UsuarioGrupo, Permiso, GrupoPermiso, UsuarioPermiso, Opcion, UsuarioSesion, UsuarioEventoSeguridad |
 
 **Criterio de pertenencia:** una entidad va al módulo dueño de su ciclo de vida, no al de la tabla a la que apunta.
 Prueba: un cheque existe aunque no haya comprobante (Tesorería); un `ComprobanteMedioPago` no existe sin
@@ -151,6 +154,63 @@ comprobante (Facturación).
 Hoy existe `BizClientes` → `BizCuentasCorrientes` (el alta de cliente crea su cuenta corriente). Por eso
 `BizCuentasCorrientes` **nunca** referencia `BizClientes`: conoce al cliente solo por su `ClienteId`.
 Antes de agregar una referencia nueva entre módulos, verificá que no cierre un ciclo.
+
+**Documentos (supertipo/subtipo):** `Documento` es la cabecera común de todo documento (tipo, serie, sucursal, punto
+de venta o prefijo, número, fecha, origen, anulación). Cada familia lo extiende con su tabla hija 1 a 1, que comparte el
+mismo `Id`: `Comprobante` (clientes) hoy; `MovimientoStock` y `ComprobanteProveedor` cuando tengan datos propios. Un
+documento de stock sin datos propios es un `Documento` sin hija; lo distingue el grupo de su tipo. Kardex, caja y
+asientos apuntan a `Documento` con **una sola FK**. La anulación es de la cabecera: en EF, `Comprobante.IdNavigation.Anulado`.
+`BizDocumentos` es un módulo base: Facturación, Artículos y los que vengan dependen de él, y él no referencia a
+ningún otro `Biz`. Facturación → Artículos (el detalle referencia artículos y la venta mueve stock), nunca al revés.
+
+**Numeración interna:** el prefijo es de la sucursal (`Sucursal.Prefijo`, único y sin reutilizar aunque se dé de baja),
+compartido por todos sus tipos de documento, y cada tipo tiene su propio contador. La identidad de un documento
+(tipo + punto de venta o prefijo + año + número) es única para siempre. `Documento.Anio` copia el de la serie: 0 si el
+objeto no corta por año (`MOVIMIENTO_STOCK`), y el año del documento si corta (así el contador puede volver a 1 cada año).
+Nadie crea series a mano: `EmisorDocumentos` (`BizDocumentos`) busca o crea la serie, toma el número con un `UPDATE`
+atómico y guarda el `Documento`, dentro de la transacción del caso de uso que emite (si se deshace, el número no se pierde).
+El bloqueo es de una sola fila: solo esperan dos emisiones de la misma serie, nunca dos sucursales. Si el número tomado
+ya existe (contador desincronizado), devuelve `DOC_NUMERO_EN_USO` (409) y el que emite deshace todo: el número nunca se
+saltea solo.
+
+**Stock general:** todo lo que mueve mercadería pasa por `RegistradorStock` (`BizArticulos`), dentro de la transacción
+de quien lo llama: escribe el kardex y actualiza `ArticuloStock` (crea la fila si suma y no existe; si resta, solo con
+stock suficiente → `ART_STOCK_INSUFICIENTE`). Las reglas de cada origen (qué artículos se pueden mover) las valida el
+caso de uso que lo llama. A mano solo se cargan los tipos del grupo `AJUSTES_STOCK`.
+
+**Transferencias** (`AddTransferenciaStockUseCase`, `POST MIGASOFT/transferencias-stock`): en una transacción emite el
+`TRS` en el origen y el `TRE` en el destino (cada uno con la serie y el prefijo de su sucursal, y el `TRE` con
+`DocumentoOrigenId` = el `TRS`), y después mueve el stock. Son inmediatas: no hay mercadería en tránsito. Regla de
+bloqueo: **toda operación que mueve stock de varias sucursales lo hace en orden de `SucursalId`** (y dentro de cada una,
+en orden de `ArticuloId`), nunca de origen a destino. Si no, una 1→2 y una 2→1 simultáneas se esperan una a la otra y
+SQL Server mata una (deadlock, error 1205 → 500). Lo prueban los tests de `ConcurrenciaStockTests`.
+
+**Seguridad** (`BizSeguridad`, en construcción por etapas):
+- **Usuario**: el `Id` 1 es `SISTEMA`, autor de las semillas de los scripts; nunca tiene clave ni inicia sesión.
+  `NombreUsuario` es único entre todas las filas: el de un usuario dado de baja no se reutiliza. Un administrador puede
+  renombrarlo (queda en la bitácora y el nombre viejo queda libre). De la clave solo se guarda el hash.
+  `SecurityStamp` cambia con todo evento de seguridad (clave, baja, cierre de sesiones) e invalida los tokens ya emitidos.
+- **Auditoría**: `CreateUserId`, `UpdatedUserId`, `DeletedUserId` y `AnuladoUserId` tienen FK a `Usuario` en todas las
+  tablas. Una tabla nueva con columnas de auditoría lleva las mismas FK.
+- **Permisos**: `Permiso` es lo que controla la API. Permiso efectivo = los de sus grupos activos + los que se le
+  permiten a él − los que se le deniegan a él (el denegar individual gana). La única definición es
+  `ReglasPermisos.EsEfectivo`: no la repitas en SQL. El grupo `ADMINISTRADORES` recibe todo permiso nuevo en la semilla
+  de `GrupoPermiso`.
+- **Último administrador** (`GuardiaAdministradores`): un cambio no puede dejar sin usuarios activos con
+  `USUARIOS_ADMINISTRAR` a un sistema que tenía alguno. **Toda escritura de seguridad toma el bloqueo
+  `IBloqueoSeguridad` (sp_getapplock) dentro de su transacción, antes de leer**, y la guardia mira antes y después de
+  escribir. Sin el bloqueo, dos administradores que se desactivan a la vez dejan el sistema sin ninguno (lo prueba
+  `ConcurrenciaSeguridadTests`).
+- **ABM**: nadie se desactiva ni se da de baja a sí mismo (`SEG_AUTOBAJA`); `SISTEMA` no se modifica
+  (`SEG_USUARIO_SISTEMA`); un grupo con usuarios no se da de baja (`SEG_GRUPO_CON_USUARIOS`); el código de
+  grupo no cambia después del alta. Desactivar o dar de baja a un usuario regenera su `SecurityStamp` y revoca sus
+  sesiones.
+- **Menú**: `Opcion` es el árbol del menú. Ocultar una opción es UX, no seguridad: la opción pide un permiso para
+  mostrarse y la API controla ese mismo permiso. `Codigo` es la clave que la UI traduce a una pantalla registrada en
+  código: nunca un path de DLL ni un nombre de clase. `Permiso` y `Opcion` solo se cargan por script.
+- **Sesiones**: el refresh token se guarda como hash SHA-256 (`UsuarioSesion`), rota en cada renovación, y si se reusa uno
+  ya rotado se revoca toda su familia. Los eventos de seguridad van a `UsuarioEventoSeguridad` (insert-only); un login
+  fallido con un nombre inexistente no guarda el nombre tipeado (suele ser una clave escrita en el campo equivocado).
 
 ## 5. Convenciones
 
@@ -231,7 +291,7 @@ Es la fuente de verdad. **Nunca** armes un `AppError` suelto en un caso de uso, 
 | `Type` | Define el status HTTP (tabla de abajo) |
 | `Message` | En español, para mostrar al usuario. Puede cambiar sin romper a nadie |
 
-**Prefijos por área**: `GEN_` (generales), `CLI_` (Clientes), `CCT_` (Cuentas corrientes), `ENV_` (Envases). Un área nueva agrega su clase anidada en
+**Prefijos por área**: `GEN_` (generales), `CLI_` (Clientes), `CCT_` (Cuentas corrientes), `ENV_` (Envases), `ART_` (Artículos), `DOC_` (Documentos y numeración), `SEG_` (Seguridad). Un área nueva agrega su clase anidada en
 `Errors` con su prefijo (p. ej. `Errors.Facturacion` → `FAC_`).
 
 **`ErrorType` → HTTP** (lo traduce `ApiWeb/Extensions/ResultExtensions.ToActionResult`):
@@ -345,6 +405,13 @@ métodos públicos no obvios llevan un `/// <summary>`. Esto incluye el `.editor
 - `Serilog.Sinks.File` no aparece en ningún `.cs`, pero lo usa `appsettings.json`: no lo saques.
 - Warnings preexistentes que **no** tenés que "arreglar" de paso: NU1903/NU1902 (`System.Security.Cryptography.Pkcs` 9.0.4
   trae vulnerabilidades transitivas) y NU1507 (doble origen de paquetes).
+- Cuando dos pedidos crean a la vez la misma serie de numeración (o la misma fila de stock), el repositorio atrapa el
+  choque del índice único y reintenta bien, pero EF igual deja el error en el log. Ese error no es una falla.
+- Las columnas de auditoría tienen FK a `Usuario`: un `userId` que no existe hoy termina en 500 (`DbUpdateException`),
+  hasta que el usuario salga del token. Los tests de integración usan los usuarios 1 (`SISTEMA`, de la semilla), 2 y 3
+  (los crea `ApiFixture`). `Usuario`, `Grupo`, `Permiso`, `GrupoPermiso` y `Opcion` tienen semilla: Respawn no los vacía,
+  así que los tests de `Seguridad` heredan de `PruebaSeguridad`, que borra los usuarios después del 3 y los grupos que
+  no son `ADMINISTRADORES`. Ningún test modifica `ADMINISTRADORES` ni los usuarios 1 a 3.
 
 ### Deuda — NO imites estos patrones
 
@@ -353,6 +420,7 @@ métodos públicos no obvios llevan un `/// <summary>`. Esto incluye el `.editor
 | Consultas sin tope (el tracking ya está resuelto: proyectan con `Select`) | `EnvaseRepository.GetAllAsync`, `EnvaseKardexRepository.GetAllMovimientosKardexAsync` | Paginar. Los `Include` de `GetAllMovimientosKardexAsync` sobran: con `Select` EF los ignora |
 | Errores `NotFound` de listas, definidos y sin uso (se conservan para uso futuro) | `Errors.Envases.EnvasesNoEncontrados`, `TiposMovimientoNoEncontrados`, `MovimientosClienteNoEncontrados` | No los uses para responder 404 a una búsqueda vacía: eso es lista vacía. Solo si una regla exige que haya resultados |
 | Entidades Biz mutables (`set` + `= null!`) | `Biz*/Entities` | Al escribir su lógica, pasar a `required`/`init` |
+| `userId` en requests y en query (`?userId=`): el cliente dice quién es | Requests de `ApiWeb/Contracts` y acciones DELETE (también los de `Seguridad`) | Se elimina de todos los contratos juntos cuando entre la autorización |
 
 **Regla de convivencia**: no copies ninguno de estos patrones en código nuevo. Si tocás un archivo de la lista, migralo hacia la regla correspondiente.
 

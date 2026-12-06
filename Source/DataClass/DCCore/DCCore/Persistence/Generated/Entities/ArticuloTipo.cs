@@ -5,7 +5,7 @@ namespace DCCore.Persistence.Generated.Entities;
 
 public partial class ArticuloTipo
 {
-    public int Id { get; set; }
+    public string Id { get; set; } = null!;
 
     public string Descripcion { get; set; } = null!;
 
@@ -26,4 +26,10 @@ public partial class ArticuloTipo
     public DateTime? DeletedDateUtc { get; set; }
 
     public virtual ICollection<Articulo> Articulo { get; set; } = new List<Articulo>();
+
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

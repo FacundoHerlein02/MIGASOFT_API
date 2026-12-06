@@ -18,6 +18,15 @@ CREATE TABLE Envase
 
 	CONSTRAINT PK_Envase PRIMARY KEY (Id),
 
+	CONSTRAINT FK_Envase_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Envase_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_Envase_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT CK_Envase_Codigo CHECK (LEN(TRIM(Codigo)) > 0)
 )
 

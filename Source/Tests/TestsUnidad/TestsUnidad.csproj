@@ -6,10 +6,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\Business\BizArticulos\BizArticulos\BizArticulos.csproj" />
 		<ProjectReference Include="..\..\Business\BizClientes\BizClientes\BizClientes.csproj" />
 		<ProjectReference Include="..\..\Business\BizCore\BizCore\BizCore.csproj" />
 		<ProjectReference Include="..\..\Business\BizCuentasCorrientes\BizCuentasCorrientes\BizCuentasCorrientes.csproj" />
+		<ProjectReference Include="..\..\Business\BizDocumentos\BizDocumentos\BizDocumentos.csproj" />
 		<ProjectReference Include="..\..\Business\BizEnvases\BizEnvases\BizEnvases.csproj" />
+		<ProjectReference Include="..\..\Business\BizSeguridad\BizSeguridad\BizSeguridad.csproj" />
 	</ItemGroup>
 
 </Project>

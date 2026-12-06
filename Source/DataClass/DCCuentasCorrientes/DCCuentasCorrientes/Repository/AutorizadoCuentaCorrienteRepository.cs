@@ -19,6 +19,7 @@ public class AutorizadoCuentaCorrienteRepository(AppDbContext dbContext, TimePro
 
     // Proyección compartida por el detalle y la lista. La deuda es la del autorizado en esta cuenta: comprobantes
     // no anulados a su nombre, sumando de cada cuota lo que falta imputar (sin contar imputaciones anuladas).
+    // La anulación es de la cabecera: Comprobante.IdNavigation es su Documento (mismo Id).
     // Sum sobre un conjunto vacío: EF lo traduce con COALESCE(..., 0).
     private static readonly Expression<Func<Models.ClienteCuentaCorrienteAutorizado, AutorizadoDetalle>> ProyeccionDetalle =
         a => new AutorizadoDetalle(
@@ -31,7 +32,7 @@ public class AutorizadoCuentaCorrienteRepository(AppDbContext dbContext, TimePro
             a.Observaciones,
             a.Activo,
             a.ClienteCuentaCorriente.Comprobante
-                .Where(c => c.ClienteId == a.ClienteId && !c.Anulado)
+                .Where(c => c.ClienteId == a.ClienteId && !c.IdNavigation.Anulado)
                 .SelectMany(c => c.ComprobanteVencimiento)
                 .Select(v => v.Importe - v.Imputacion.Where(i => !i.Anulado).Sum(i => i.Importe))
                 .Where(saldo => saldo > 0)

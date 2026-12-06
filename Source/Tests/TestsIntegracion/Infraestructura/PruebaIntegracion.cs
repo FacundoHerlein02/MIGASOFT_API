@@ -27,6 +27,24 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+    /// <summary>
+    /// Para tablas sembradas, que Respawn no limpia: lo que el test agrega se borra antes (por si una corrida
+    /// anterior se cortó) y después, aunque la prueba falle.
+    /// </summary>
+    protected async Task ConFilasTemporalesAsync(string insertar, string borrar, Func<Task> prueba)
+    {
+        await Api.EjecutarSqlAsync(borrar, Ct);
+        await Api.EjecutarSqlAsync(insertar, Ct);
+        try
+        {
+            await prueba();
+        }
+        finally
+        {
+            await Api.EjecutarSqlAsync(borrar, CancellationToken.None);
+        }
+    }
+
     /// <summary>Alta de un cliente por la API, con una dirección fiscal principal. Devuelve su Id.</summary>
     protected async Task<int> CrearClienteAsync(string codigo, string cuitBase)
     {
@@ -63,25 +81,41 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
 
     /// <summary>
     /// Deja la cuenta corriente con deuda: un comprobante vigente con una cuota sin imputar. Arma con datos reales toda la
-    /// cadena que exigen las FK (serie, tipo de comprobante); la sucursal es la de los catálogos.
+    /// cadena que exigen las FK (serie, tipo, documento); la sucursal es la de los catálogos.
+    /// SecuenciaObjeto y TipoComprobante tienen semillas, así que la limpieza no las vacía: sus filas de prueba se
+    /// insertan solo si todavía no existen.
     /// </summary>
     protected async Task AgregarDeudaAsync(int cuentaId, int clienteId, int monedaId) =>
         await Api.EjecutarSqlAsync($"""
-            DECLARE @objeto smallint, @tipo int, @serie int;
-            INSERT SecuenciaObjeto(Codigo, Descripcion, CreateUserId) VALUES ('COMPROBANTE', 'Comprobantes', {Usuario});
-            SET @objeto = SCOPE_IDENTITY();
-            INSERT TipoComprobante(TipoComprobanteGrupoId, Codigo, Descripcion, CreateUserId)
-            VALUES ((SELECT TOP 1 Id FROM TipoComprobanteGrupo ORDER BY Id), 'FCPRB', 'Factura de prueba', {Usuario});
-            SET @tipo = SCOPE_IDENTITY();
+            DECLARE @objeto smallint, @tipo int, @serie int, @documento int;
+            IF NOT EXISTS (SELECT 1 FROM SecuenciaObjeto WHERE Codigo = 'COMPROBANTE')
+                INSERT SecuenciaObjeto(Codigo, Descripcion, CreateUserId) VALUES ('COMPROBANTE', 'Comprobantes', {Usuario});
+            SELECT @objeto = Id FROM SecuenciaObjeto WHERE Codigo = 'COMPROBANTE';
+            IF NOT EXISTS (SELECT 1 FROM TipoComprobante WHERE Codigo = 'FCPRB')
+                INSERT TipoComprobante(TipoComprobanteGrupoId, Codigo, Descripcion, CreateUserId)
+                VALUES ((SELECT TOP 1 Id FROM TipoComprobanteGrupo ORDER BY Id), 'FCPRB', 'Factura de prueba', {Usuario});
+            SELECT @tipo = Id FROM TipoComprobante WHERE Codigo = 'FCPRB';
             INSERT SecuenciaNumerica(ObjetoId, TipoComprobanteId, SucursalId, Prefijo, CreateUserId)
             VALUES (@objeto, @tipo, {Catalogos.SucursalId}, 'PRB', {Usuario});
             SET @serie = SCOPE_IDENTITY();
-            INSERT Comprobante(TipoComprobanteId, SecuenciaNumericaId, SucursalId, Prefijo, Numero, Fecha, ClienteId,
-                               ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, Total, CreateUserId)
-            VALUES (@tipo, @serie, {Catalogos.SucursalId}, 'PRB', 1, '2026-11-01', {clienteId}, {cuentaId}, {monedaId},
-                    (SELECT TOP 1 Id FROM CondicionVenta ORDER BY Id), 100, {Usuario});
+            INSERT Documento(TipoComprobanteId, SecuenciaNumericaId, SucursalId, Prefijo, Numero, Fecha, CreateUserId)
+            VALUES (@tipo, @serie, {Catalogos.SucursalId}, 'PRB', 1, '2026-11-01', {Usuario});
+            SET @documento = SCOPE_IDENTITY();
+            INSERT Comprobante(Id, ClienteId, ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, Total)
+            VALUES (@documento, {clienteId}, {cuentaId}, {monedaId}, (SELECT TOP 1 Id FROM CondicionVenta ORDER BY Id), 100);
             INSERT ComprobanteVencimiento(ComprobanteId, NumeroCuota, FechaVencimiento, Importe, CreateUserId)
-            VALUES (SCOPE_IDENTITY(), 1, '2026-12-01', 100, {Usuario});
+            VALUES (@documento, 1, '2026-12-01', 100, {Usuario});
+            """, Ct);
+
+    /// <summary>
+    /// Anula los comprobantes de la cuenta. La anulación es de la cabecera (Documento), no del Comprobante:
+    /// un comprobante anulado no cuenta como deuda aunque sus cuotas sigan sin imputar.
+    /// </summary>
+    protected async Task AnularDeudaAsync(int cuentaId) =>
+        await Api.EjecutarSqlAsync($"""
+            UPDATE Documento
+            SET Anulado = 1, MotivoAnulacion = 'Prueba', AnuladoUserId = {Usuario}, AnuladoDateUtc = SYSUTCDATETIME()
+            WHERE Id IN (SELECT Id FROM Comprobante WHERE ClienteCuentaCorrienteId = {cuentaId});
             """, Ct);
 
     /// <summary>
@@ -91,12 +125,15 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
     protected async Task PagarDeudaAsync(int cuentaId, int clienteQuePagaId) =>
         await Api.EjecutarSqlAsync($"""
             DECLARE @recibo int;
-            INSERT Comprobante(TipoComprobanteId, SecuenciaNumericaId, SucursalId, Prefijo, Numero, Fecha, ClienteId,
-                               ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, Total, CreateUserId)
-            SELECT TOP 1 TipoComprobanteId, SecuenciaNumericaId, SucursalId, Prefijo, (SELECT MAX(Numero) + 1 FROM Comprobante),
-                   '2026-11-15', {clienteQuePagaId}, ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, 100, {Usuario}
-            FROM Comprobante WHERE ClienteCuentaCorrienteId = {cuentaId};
+            INSERT Documento(TipoComprobanteId, SecuenciaNumericaId, SucursalId, Prefijo, Numero, Fecha, CreateUserId)
+            SELECT TOP 1 d.TipoComprobanteId, d.SecuenciaNumericaId, d.SucursalId, d.Prefijo,
+                   (SELECT MAX(Numero) + 1 FROM Documento), '2026-11-15', {Usuario}
+            FROM Documento d JOIN Comprobante c ON c.Id = d.Id
+            WHERE c.ClienteCuentaCorrienteId = {cuentaId};
             SET @recibo = SCOPE_IDENTITY();
+            INSERT Comprobante(Id, ClienteId, ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, Total)
+            SELECT TOP 1 @recibo, {clienteQuePagaId}, ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, 100
+            FROM Comprobante WHERE ClienteCuentaCorrienteId = {cuentaId};
             INSERT Imputacion(ComprobanteVencimientoId, ComprobanteOrigenId, FechaImputacion, Importe, CreateUserId)
             SELECT v.Id, @recibo, '2026-11-15', v.Importe, {Usuario}
             FROM ComprobanteVencimiento v JOIN Comprobante c ON c.Id = v.ComprobanteId

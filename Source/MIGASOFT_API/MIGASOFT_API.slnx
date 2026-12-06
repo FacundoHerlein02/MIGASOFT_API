@@ -8,10 +8,12 @@
     <Project Path="../Business/BizClientes/BizClientes/BizClientes.csproj" />
     <Project Path="../Business/BizCore/BizCore/BizCore.csproj" />
     <Project Path="../Business/BizCuentasCorrientes/BizCuentasCorrientes/BizCuentasCorrientes.csproj" />
+    <Project Path="../Business/BizDocumentos/BizDocumentos/BizDocumentos.csproj" />
     <Project Path="../Business/BizEnvases/BizEnvases/BizEnvases.csproj" />
     <Project Path="../Business/BizFacturacion/BizFacturacion/BizFacturacion.csproj" />
     <Project Path="../Business/BizImpuestos/BizImpuestos/BizImpuestos.csproj" />
     <Project Path="../Business/BizListaPrecio/BizListaPrecio/BizListaPrecio.csproj" />
+    <Project Path="../Business/BizSeguridad/BizSeguridad/BizSeguridad.csproj" />
     <Project Path="../Business/BizTesoreria/BizTesoreria/BizTesoreria.csproj" />
   </Folder>
   <Folder Name="/DataClass/">
@@ -19,7 +21,10 @@
     <Project Path="../DataClass/DCClientes/DCClientes/DCClientes.csproj" />
     <Project Path="../DataClass/DCCore/DCCore/DCCore.csproj" />
     <Project Path="../DataClass/DCCuentasCorrientes/DCCuentasCorrientes/DCCuentasCorrientes.csproj" />
+    <Project Path="../DataClass/DCDocumentos/DCDocumentos/DCDocumentos.csproj" />
     <Project Path="../DataClass/DCEnvases/DCEnvases/DCEnvases.csproj" />
+    <Project Path="../DataClass/DCImpuestos/DCImpuestos/DCImpuestos.csproj" />
+    <Project Path="../DataClass/DCSeguridad/DCSeguridad/DCSeguridad.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="../Tests/TestsArquitectura/TestsArquitectura.csproj" />

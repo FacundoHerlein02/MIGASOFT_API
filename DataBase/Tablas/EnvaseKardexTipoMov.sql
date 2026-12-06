@@ -16,6 +16,15 @@ CREATE TABLE EnvaseKardexTipoMov
 
 	CONSTRAINT PK_EnvaseKardexTipoMov PRIMARY KEY (Id),
 
+	CONSTRAINT FK_EnvaseKardexTipoMov_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_EnvaseKardexTipoMov_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_EnvaseKardexTipoMov_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT CK_EnvaseKardexTipoMov_Impacto
     CHECK (Impacto IN ('S', 'R')) --SUMA RESTA
 )

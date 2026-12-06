@@ -49,7 +49,13 @@ public partial class ClienteDireccion
 
     public virtual Cliente Cliente { get; set; } = null!;
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual Localidad Localidad { get; set; } = null!;
 
     public virtual TipoDireccion TipoDireccion { get; set; } = null!;
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

@@ -14,6 +14,12 @@ CREATE TABLE ClienteEnvaseSaldo
 
     CONSTRAINT PK_ClienteEnvaseSaldo PRIMARY KEY (Id),
 
+    CONSTRAINT FK_ClienteEnvaseSaldo_CreateUser
+    FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+    CONSTRAINT FK_ClienteEnvaseSaldo_UpdatedUser
+    FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
     CONSTRAINT FK_ClienteEnvaseSaldo_Cliente FOREIGN KEY (ClienteId) REFERENCES Cliente(Id),
     CONSTRAINT FK_ClienteEnvaseSaldo_Envase FOREIGN KEY (EnvaseId) REFERENCES Envase(Id),
     CONSTRAINT UQ_ClienteEnvaseSaldo_Cliente_Envase UNIQUE (ClienteId, EnvaseId), -- Un solo registro por cliente/envase

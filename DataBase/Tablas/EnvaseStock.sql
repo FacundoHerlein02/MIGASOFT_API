@@ -14,6 +14,12 @@ CREATE TABLE EnvaseStock
 
     CONSTRAINT PK_EnvaseStock PRIMARY KEY (Id),
 
+    CONSTRAINT FK_EnvaseStock_CreateUser
+    FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+    CONSTRAINT FK_EnvaseStock_UpdatedUser
+    FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_EnvaseStock_Sucursal
     FOREIGN KEY (SucursalId)
     REFERENCES Sucursal(Id),

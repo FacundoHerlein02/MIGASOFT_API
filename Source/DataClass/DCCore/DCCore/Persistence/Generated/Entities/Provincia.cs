@@ -27,5 +27,11 @@ public partial class Provincia
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual ICollection<Localidad> Localidad { get; set; } = new List<Localidad>();
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

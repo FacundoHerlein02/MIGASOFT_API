@@ -31,5 +31,11 @@ public partial class SecuenciaObjeto
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual ICollection<SecuenciaNumerica> SecuenciaNumerica { get; set; } = new List<SecuenciaNumerica>();
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

@@ -11,9 +11,9 @@ public partial class Articulo
 
     public string Descripcion { get; set; } = null!;
 
-    public int ArticuloTipoId { get; set; }
+    public string ArticuloTipoId { get; set; } = null!;
 
-    public int ArticuloMedidaId { get; set; }
+    public int UnidadMedidaId { get; set; }
 
     public bool ControlaStock { get; set; }
 
@@ -41,11 +41,21 @@ public partial class Articulo
 
     public virtual ICollection<ArticuloCodigo> ArticuloCodigo { get; set; } = new List<ArticuloCodigo>();
 
-    public virtual UnidadMedida ArticuloMedida { get; set; } = null!;
+    public virtual ICollection<ArticuloKardex> ArticuloKardex { get; set; } = new List<ArticuloKardex>();
+
+    public virtual ICollection<ArticuloStock> ArticuloStock { get; set; } = new List<ArticuloStock>();
 
     public virtual ArticuloTipo ArticuloTipo { get; set; } = null!;
 
     public virtual ICollection<ComprobanteDetalle> ComprobanteDetalle { get; set; } = new List<ComprobanteDetalle>();
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual ICollection<ListaPrecioDetalle> ListaPrecioDetalle { get; set; } = new List<ListaPrecioDetalle>();
+
+    public virtual UnidadMedida UnidadMedida { get; set; } = null!;
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

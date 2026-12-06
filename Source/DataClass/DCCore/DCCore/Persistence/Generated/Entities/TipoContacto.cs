@@ -28,4 +28,10 @@ public partial class TipoContacto
     public string Formato { get; set; } = null!;
 
     public virtual ICollection<ClienteContacto> ClienteContacto { get; set; } = new List<ClienteContacto>();
+
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

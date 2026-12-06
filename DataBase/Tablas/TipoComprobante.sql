@@ -31,6 +31,15 @@ CREATE TABLE TipoComprobante
 
 	CONSTRAINT PK_TipoComprobante PRIMARY KEY (Id),
 
+	CONSTRAINT FK_TipoComprobante_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_TipoComprobante_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_TipoComprobante_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_TipoComprobante_Grupo
 	FOREIGN KEY (TipoComprobanteGrupoId) REFERENCES TipoComprobanteGrupo(Id),
 
@@ -97,3 +106,26 @@ GO
 --	) AS v (Codigo, Descripcion, Abreviatura, CodigoARCA, Letra, Signo, ImpactoStock, Grupo)
 --	JOIN TipoComprobanteGrupo g ON g.Codigo = v.Grupo;
 --END
+
+GO
+
+/* ----------------------------------------------------------------------------
+   SEEDS - documentos internos de stock. No se declaran a ARCA ni afectan saldos.
+   Se insertan fila por fila (por Codigo) y no con "si la tabla esta vacia": asi el
+   bloque de facturas de arriba se puede activar despues sin chocar con estas filas
+   (al activarlo, cambiar su guarda por la misma condicion por Codigo).
+   ---------------------------------------------------------------------------- */
+DECLARE @AuditUserId INT = 1;  -- usuario de auditoria del sistema
+
+INSERT INTO TipoComprobante
+	(TipoComprobanteGrupoId, Codigo, Descripcion, Abreviatura, CodigoARCA, Letra, Signo, ImpactoStock, Activo, CreateUserId)
+SELECT g.Id, v.Codigo, v.Descripcion, v.Abreviatura, NULL, NULL, NULL, v.ImpactoStock, 1, @AuditUserId
+FROM (VALUES
+	('AJI', 'Ajuste de ingreso',     'AJI', 'S', 'AJUSTES_STOCK'),
+	('AJE', 'Ajuste de egreso',      'AJE', 'R', 'AJUSTES_STOCK'),
+	('MER', 'Merma',                 'MER', 'R', 'AJUSTES_STOCK'),
+	('TRS', 'Transferencia salida',  'TRS', 'R', 'TRANSFERENCIAS_STOCK'),
+	('TRE', 'Transferencia entrada', 'TRE', 'S', 'TRANSFERENCIAS_STOCK')
+) AS v (Codigo, Descripcion, Abreviatura, ImpactoStock, Grupo)
+JOIN TipoComprobanteGrupo g ON g.Codigo = v.Grupo
+WHERE NOT EXISTS (SELECT 1 FROM TipoComprobante t WHERE t.Codigo = v.Codigo AND t.IsDeleted = 0);

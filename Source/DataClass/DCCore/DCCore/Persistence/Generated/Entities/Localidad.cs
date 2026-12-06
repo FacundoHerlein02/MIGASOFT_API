@@ -29,5 +29,11 @@ public partial class Localidad
 
     public virtual ICollection<ClienteDireccion> ClienteDireccion { get; set; } = new List<ClienteDireccion>();
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual Usuario? DeletedUser { get; set; }
+
     public virtual Provincia Provincia { get; set; } = null!;
+
+    public virtual Usuario? UpdatedUser { get; set; }
 }

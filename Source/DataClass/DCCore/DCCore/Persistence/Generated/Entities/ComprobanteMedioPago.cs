@@ -33,6 +33,8 @@ public partial class ComprobanteMedioPago
 
     public virtual Comprobante Comprobante { get; set; } = null!;
 
+    public virtual Usuario CreateUser { get; set; } = null!;
+
     public virtual MarcaTarjeta? MarcaTarjeta { get; set; }
 
     public virtual PlanFinanciacion? PlanFinanciacion { get; set; }

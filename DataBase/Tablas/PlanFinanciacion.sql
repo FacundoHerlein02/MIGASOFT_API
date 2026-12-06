@@ -25,6 +25,15 @@ CREATE TABLE PlanFinanciacion
 
 	CONSTRAINT PK_PlanFinanciacion PRIMARY KEY (Id),
 
+	CONSTRAINT FK_PlanFinanciacion_CreateUser
+	FOREIGN KEY (CreateUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_PlanFinanciacion_UpdatedUser
+	FOREIGN KEY (UpdatedUserId) REFERENCES Usuario(Id),
+
+	CONSTRAINT FK_PlanFinanciacion_DeletedUser
+	FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
 	CONSTRAINT FK_PlanFinanciacion_MarcaTarjeta
 	FOREIGN KEY (MarcaTarjetaId) REFERENCES MarcaTarjeta(Id),
 
