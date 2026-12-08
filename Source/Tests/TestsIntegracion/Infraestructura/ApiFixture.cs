@@ -1,7 +1,10 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using BizSeguridad.Interfaces;
+using BizSeguridad.QueryResults;
 using DCCore.Persistence.Generated;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +25,12 @@ public sealed class ApiFixture : IAsyncLifetime
     private Respawner _limpiador = null!;
 
     public string Cadena { get; } = ConexionTests.Resolver();
+
+    /// <summary>Los servicios de la API en memoria: para correr los comandos de consola contra la base de tests.</summary>
+    public IServiceProvider Servicios => _factory.Services;
+
+    /// <summary>El hasher de la API: un test lo usa para detener un request en la verificación de la clave.</summary>
+    internal HasherConPausa Hasher => (HasherConPausa)_factory.Services.GetRequiredService<IHasherClaves>();
 
     public async ValueTask InitializeAsync()
     {
@@ -48,7 +57,7 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 
     // La auditoría tiene FK a Usuario: los tests usan el 1 (SISTEMA, de la semilla) y además el 2 y el 3 para los
-    // casos con otro usuario. Usuario tiene semilla, así que la limpieza no los borra y alcanza con crearlos una vez.
+    // casos con otro usuario. El 2 es además el operador con token (ver PruebaIntegracion.Operador). Usuario tiene semilla, así que la limpieza no los borra y alcanza con crearlos una vez.
     private Task CrearUsuariosDePruebaAsync(CancellationToken ct) => EjecutarSqlAsync("""
         SET IDENTITY_INSERT Usuario ON;
         INSERT INTO Usuario (Id, NombreUsuario, Nombre, Apellido, CreateUserId)
@@ -56,6 +65,8 @@ public sealed class ApiFixture : IAsyncLifetime
         FROM (VALUES (2, 'PRUEBA2', 'de prueba 2'), (3, 'PRUEBA3', 'de prueba 3')) AS v (Id, NombreUsuario, Apellido)
         WHERE NOT EXISTS (SELECT 1 FROM Usuario u WHERE u.Id = v.Id);
         SET IDENTITY_INSERT Usuario OFF;
+        -- El 2 opera en los tests con un token emitido a mano: con la clave temporal pendiente la API lo frenaría.
+        UPDATE Usuario SET DebeCambiarClave = 0 WHERE Id = 2 AND DebeCambiarClave = 1;
         """, ct);
 
     /// <summary>Borra los datos de todas las tablas, menos los catálogos que cargan los scripts.</summary>
@@ -65,13 +76,50 @@ public sealed class ApiFixture : IAsyncLifetime
         await _limpiador.ResetAsync(conexion);
     }
 
-    public Task<RespuestaApi> GetAsync(string url, CancellationToken ct) => EnviarAsync(HttpMethod.Get, url, null, ct);
+    /// <summary>Se pasa como token para mandar un pedido sin "Authorization" (anónimo).</summary>
+    public const string SinToken = "";
 
-    public Task<RespuestaApi> PostAsync(string url, object cuerpo, CancellationToken ct) => EnviarAsync(HttpMethod.Post, url, cuerpo, ct);
+    /// <summary>
+    /// El token que llevan los pedidos que no pasan uno. Lo define la base de cada test antes de empezar
+    /// (ver PruebaIntegracion y PruebaSeguridad); se pide recién en el primer pedido que lo necesita.
+    /// </summary>
+    public Func<Task<string>>? TokenPorDefecto { get; set; }
 
-    public Task<RespuestaApi> PutAsync(string url, object cuerpo, CancellationToken ct) => EnviarAsync(HttpMethod.Put, url, cuerpo, ct);
+    /// <summary>
+    /// Abre una sesión para el usuario y firma su token de acceso con la clave de la API, sin pasar por el login
+    /// (que hashea la clave a propósito lento). La sesión vale lo mismo que una del login: la API la valida contra la base.
+    /// </summary>
+    public async Task<string> EmitirTokenAsync(int usuarioId, CancellationToken ct)
+    {
+        var sesionId = Guid.NewGuid();
+        await EjecutarSqlAsync($"""
+            INSERT UsuarioSesion(UsuarioId, RefreshTokenHash, FamiliaId, ExpiraDateUtc)
+            VALUES ({usuarioId}, CRYPT_GEN_RANDOM(32), '{sesionId}', DATEADD(HOUR, 12, SYSUTCDATETIME()));
+            """, ct);
+        var stamp = await EscalarAsync<Guid>($"SELECT SecurityStamp FROM Usuario WHERE Id = {usuarioId}", ct);
 
-    public Task<RespuestaApi> DeleteAsync(string url, CancellationToken ct) => EnviarAsync(HttpMethod.Delete, url, null, ct);
+        var emisor = _factory.Services.GetRequiredService<IEmisorTokens>();
+        // Del token solo importan usuario, sesión y stamp: lo demás lo vuelve a leer la API en cada pedido.
+        var sesion = new SesionVigente(sesionId, usuarioId, string.Empty, string.Empty, string.Empty, stamp,
+            DebeCambiarClave: false, ExpiraUtc: DateTime.UtcNow.AddHours(12), Permisos: []);
+        return emisor.Emitir(sesion).Token;
+    }
+
+    /// <summary>
+    /// Sin <paramref name="token"/>, el pedido lleva el de <see cref="TokenPorDefecto"/>; con
+    /// <see cref="SinToken"/>, ninguno; con otro, "Authorization: Bearer token".
+    /// </summary>
+    public Task<RespuestaApi> GetAsync(string url, CancellationToken ct, string? token = null) =>
+        EnviarAsync(HttpMethod.Get, url, null, ct, token);
+
+    public Task<RespuestaApi> PostAsync(string url, object? cuerpo, CancellationToken ct, string? token = null) =>
+        EnviarAsync(HttpMethod.Post, url, cuerpo, ct, token);
+
+    public Task<RespuestaApi> PutAsync(string url, object cuerpo, CancellationToken ct, string? token = null) =>
+        EnviarAsync(HttpMethod.Put, url, cuerpo, ct, token);
+
+    public Task<RespuestaApi> DeleteAsync(string url, CancellationToken ct, string? token = null) =>
+        EnviarAsync(HttpMethod.Delete, url, null, ct, token);
 
     /// <summary>GET de algo que no es un ApiResponse (p. ej. el swagger.json): devuelve el texto tal cual.</summary>
     public async Task<(HttpStatusCode Status, string Texto)> GetTextoAsync(string url, CancellationToken ct)
@@ -98,11 +146,15 @@ public sealed class ApiFixture : IAsyncLifetime
             : (T)valor;
     }
 
-    private async Task<RespuestaApi> EnviarAsync(HttpMethod metodo, string url, object? cuerpo, CancellationToken ct)
+    private async Task<RespuestaApi> EnviarAsync(HttpMethod metodo, string url, object? cuerpo, CancellationToken ct, string? token = null)
     {
         using var pedido = new HttpRequestMessage(metodo, url);
         if (cuerpo is not null)
             pedido.Content = JsonContent.Create(cuerpo);
+        if (token is null && TokenPorDefecto is not null)
+            token = await TokenPorDefecto();
+        if (!string.IsNullOrEmpty(token))
+            pedido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var respuesta = await _cliente.SendAsync(pedido, ct);
         var texto = await respuesta.Content.ReadAsStringAsync(ct);

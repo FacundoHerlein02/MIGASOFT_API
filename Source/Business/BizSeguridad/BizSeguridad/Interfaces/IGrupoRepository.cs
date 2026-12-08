@@ -25,6 +25,9 @@ public interface IGrupoRepository
     /// <summary>Grupos vigentes (activos e inactivos), ordenados por nombre.</summary>
     Task<IReadOnlyList<GrupoResumen>> GetAllAsync(CancellationToken ct);
 
+    /// <summary>El Id del grupo vigente (no dado de baja) con ese código; null si no existe.</summary>
+    Task<int?> GetIdPorCodigoAsync(string codigo, CancellationToken ct);
+
     /// <summary>De los ids pedidos, los que no son un grupo vigente y activo.</summary>
     Task<IReadOnlyList<int>> BuscarInexistentesAsync(IReadOnlyList<int> ids, CancellationToken ct);
 }

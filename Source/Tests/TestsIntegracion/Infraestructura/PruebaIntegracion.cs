@@ -18,11 +18,36 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
 
     protected Catalogos Catalogos { get; private set; } = null!;
 
+    /// <summary>
+    /// Quien opera en los tests: el usuario 2, con todos los permisos salvo USUARIOS_ADMINISTRAR, así no cuenta como
+    /// administrador (la guardia del último administrador ve el sistema como lo dejó cada test).
+    /// </summary>
+    protected const int Operador = 2;
+
+    private string? _tokenOperador;
+
     /// <summary>Una clase de tests que necesita más datos de partida la extiende, llamando primero a base.InitializeAsync().</summary>
     public virtual async ValueTask InitializeAsync()
     {
         await Api.LimpiarAsync(Ct);
         Catalogos = await Catalogos.SembrarAsync(Api, Ct);
+        Api.TokenPorDefecto = TokenOperadorAsync;
+    }
+
+    /// <summary>
+    /// El token del operador. La limpieza borra sus permisos individuales y sus sesiones, así que se le dan otra vez en
+    /// el primer pedido de cada test (no antes: un test que no usa la API no los ve).
+    /// </summary>
+    protected async Task<string> TokenOperadorAsync()
+    {
+        if (_tokenOperador is not null)
+            return _tokenOperador;
+
+        await Api.EjecutarSqlAsync($"""
+            INSERT UsuarioPermiso(UsuarioId, PermisoId, Permitido, CreateUserId)
+            SELECT {Operador}, Id, 1, {Usuario} FROM Permiso WHERE IsDeleted = 0 AND Codigo <> 'USUARIOS_ADMINISTRAR';
+            """, Ct);
+        return _tokenOperador = await Api.EmitirTokenAsync(Operador, Ct);
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -50,7 +75,6 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
     {
         var respuesta = await Api.PostAsync("MIGASOFT/clientes", new
         {
-            userId = Usuario,
             codigo,
             cuit = Cuit.Valido(cuitBase),
             razonSocial = RazonSocial(codigo),

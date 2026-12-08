@@ -105,15 +105,6 @@
             }
           },
           {
-            "name": "userId",
-            "in": "query",
-            "description": "Usuario que da de baja.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
             "name": "rowVersion",
             "in": "query",
             "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
@@ -381,15 +372,6 @@
             }
           },
           {
-            "name": "userId",
-            "in": "query",
-            "description": "Usuario que lo desvincula.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
             "name": "rowVersion",
             "in": "query",
             "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
@@ -486,15 +468,6 @@
             "in": "path",
             "description": "Id del cliente.",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "userId",
-            "in": "query",
-            "description": "Usuario que da de baja.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -663,15 +636,6 @@
             "in": "path",
             "description": "Id de la cuenta corriente.",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "userId",
-            "in": "query",
-            "description": "Usuario que da de baja.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -1070,15 +1034,6 @@
             }
           },
           {
-            "name": "userId",
-            "in": "query",
-            "description": "Usuario que da de baja.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
             "name": "rowVersion",
             "in": "query",
             "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
@@ -1282,15 +1237,6 @@
             }
           },
           {
-            "name": "userId",
-            "in": "query",
-            "description": "Usuario que da la baja.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
             "name": "rowVersion",
             "in": "query",
             "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
@@ -1432,6 +1378,100 @@
         ],
         "summary": "Devuelve los permisos vigentes, ordenados por m\u00F3dulo y c\u00F3digo.",
         "operationId": "ListPermisos",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/sesiones": {
+      "post": {
+        "tags": [
+          "Sesiones"
+        ],
+        "summary": "Inicia sesi\u00F3n. Devuelve el token de acceso, el refresh token y el usuario con sus permisos.\r\nUsuario o clave incorrectos \u2192 401 SEG_CREDENCIALES_INVALIDAS; bloqueado \u2192 401 SEG_USUARIO_BLOQUEADO;\r\ndemasiados intentos desde la misma IP \u2192 429.",
+        "operationId": "AddSesion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSesionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSesionRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSesionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": []
+      }
+    },
+    "/MIGASOFT/sesiones/renovaciones": {
+      "post": {
+        "tags": [
+          "Sesiones"
+        ],
+        "summary": "Renueva el token de acceso con el refresh token. Devuelve un token de acceso y un refresh token nuevos: el que\r\nlleg\u00F3 deja de servir, y la sesi\u00F3n vence a la misma hora que antes. Reusar un refresh token ya usado cierra la\r\nsesi\u00F3n. Token inv\u00E1lido, usado, vencido o de una sesi\u00F3n cerrada \u2192 401 SEG_SESION_INVALIDA.",
+        "operationId": "AddRenovacionSesion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRenovacionSesionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRenovacionSesionRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRenovacionSesionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": []
+      }
+    },
+    "/MIGASOFT/sesiones/actual": {
+      "get": {
+        "tags": [
+          "Sesiones"
+        ],
+        "summary": "El usuario de la sesi\u00F3n del token, con sus permisos. Sin token v\u00E1lido \u2192 401 SEG_SESION_INVALIDA.",
+        "operationId": "GetSesionActual",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sesiones"
+        ],
+        "summary": "Cierra la sesi\u00F3n del token (logout): el token de acceso y el refresh token dejan de servir al instante.\r\nLas otras sesiones del usuario siguen abiertas.",
+        "operationId": "DeleteSesionActual",
         "responses": {
           "200": {
             "description": "OK"
@@ -1719,15 +1759,6 @@
             }
           },
           {
-            "name": "userId",
-            "in": "query",
-            "description": "Usuario que da la baja.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
             "name": "rowVersion",
             "in": "query",
             "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
@@ -1834,6 +1865,105 @@
           }
         }
       }
+    },
+    "/MIGASOFT/usuarios/actual/menu": {
+      "get": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "El men\u00FA del usuario de la sesi\u00F3n: las opciones que permiten sus permisos efectivos, en \u00E1rbol y ordenadas. Una\r\ncarpeta sin nada visible adentro no viene. Ocultar una opci\u00F3n es UX: la API controla el permiso en cada acci\u00F3n.",
+        "operationId": "GetMenuUsuarioActual",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/usuarios/actual/clave": {
+      "put": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Cambia la clave del usuario de la sesi\u00F3n (tambi\u00E9n la temporal de un reseteo). Pide la actual. Cierra las otras\r\nsesiones del usuario y devuelve un token de acceso nuevo para esta: el anterior deja de servir.\r\nActual incorrecta \u2192 422 SEG_CLAVE_ACTUAL_INCORRECTA (cuenta como intento fallido y puede bloquear);\r\nla nueva tiene que cumplir la pol\u00EDtica y ser distinta de la actual \u2192 400.",
+        "operationId": "UpdateClaveUsuarioActual",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClaveRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClaveRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/usuarios/{id}/reseteos-clave": {
+      "post": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Resetea la clave de un usuario: genera una temporal y la devuelve una sola vez. El usuario la tiene que cambiar al\r\nentrar; adem\u00E1s queda desbloqueado y se le cierran todas las sesiones. Exige USUARIOS_ADMINISTRAR.",
+        "operationId": "AddReseteoClave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del usuario.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/usuarios/{id}/sesiones": {
+      "delete": {
+        "tags": [
+          "Usuarios"
+        ],
+        "summary": "Cierra todas las sesiones de un usuario (p. ej. le robaron la notebook): sus tokens dejan de servir al instante.\r\nLa clave no cambia. Exige USUARIOS_ADMINISTRAR.",
+        "operationId": "DeleteSesionesUsuario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del usuario.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1841,11 +1971,6 @@
       "AddAjusteStockRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que carga el ajuste. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "tipoComprobanteId": {
             "type": "integer",
             "description": "Un tipo de GET MIGASOFT/movimientos-stock/tipos-ajuste.",
@@ -1874,11 +1999,6 @@
       "AddArticuloRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que da de alta. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "codigo": {
             "type": "string",
             "nullable": true
@@ -1922,11 +2042,6 @@
       "AddAutorizadoRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que da de alta. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "clienteId": {
             "type": "integer",
             "description": "El cliente que pasa a estar autorizado. No puede ser el titular de la cuenta.",
@@ -1943,11 +2058,6 @@
       "AddClienteRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que realiza el alta. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "codigo": {
             "type": "string",
             "nullable": true
@@ -2003,11 +2113,6 @@
       "AddCuentaCorrienteRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que da de alta. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "clienteId": {
             "type": "integer",
             "description": "El titular de la cuenta.",
@@ -2034,11 +2139,6 @@
       "AddEnvaseRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que realiza el alta. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "codigo": {
             "type": "string",
             "nullable": true
@@ -2054,11 +2154,6 @@
       "AddGrupoRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que da el alta. Hasta que entre el login lo informa la UI.",
-            "format": "int32"
-          },
           "codigo": {
             "type": "string",
             "description": "Clave estable en may\u00FAsculas (p. ej. CAJEROS). No cambia despu\u00E9s del alta.",
@@ -2087,11 +2182,6 @@
       "AddMovimientosKardexRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que registra el lote. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "movimientos": {
             "type": "array",
             "items": {
@@ -2103,14 +2193,40 @@
         "additionalProperties": false,
         "description": "Lote de movimientos de envases. Se registra entero o no se registra nada."
       },
+      "AddRenovacionSesionRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Renovaci\u00F3n del token de acceso: lleva el refresh token del login o de la renovaci\u00F3n anterior."
+      },
+      "AddSesionRequest": {
+        "type": "object",
+        "properties": {
+          "nombreUsuario": {
+            "type": "string",
+            "nullable": true
+          },
+          "clave": {
+            "type": "string",
+            "nullable": true
+          },
+          "cliente": {
+            "type": "string",
+            "description": "Aplicaci\u00F3n y versi\u00F3n que abre la sesi\u00F3n (p. ej. \u0022MIGASOFT.App 1.4.0\u0022). Queda en la sesi\u00F3n.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Login con usuario y clave."
+      },
       "AddTransferenciaStockRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que carga la transferencia. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "sucursalOrigenId": {
             "type": "integer",
             "description": "Sucursal de la que sale la mercader\u00EDa: tiene que tener stock suficiente.",
@@ -2140,11 +2256,6 @@
       "AddUsuarioRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que da el alta. Hasta que entre el login lo informa la UI.",
-            "format": "int32"
-          },
           "nombreUsuario": {
             "type": "string",
             "description": "Login: de 3 a 30 letras, n\u00FAmeros, punto, guion o guion bajo. El de un usuario dado de baja no se reutiliza.",
@@ -2415,11 +2526,6 @@
       "UpdateArticuloRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que modifica. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "rowVersion": {
             "type": "string",
             "description": "El rowVersion que vino en el GET, sin tocar.",
@@ -2467,11 +2573,6 @@
       "UpdateAutorizadoRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que modifica. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "rowVersion": {
             "type": "string",
             "description": "El rowVersion que vino en el GET, sin tocar.",
@@ -2490,14 +2591,24 @@
         "additionalProperties": false,
         "description": "Modificaci\u00F3n de un autorizado. No tiene ClienteId: para cambiar de cliente se desvincula y se autoriza otro."
       },
+      "UpdateClaveRequest": {
+        "type": "object",
+        "properties": {
+          "claveActual": {
+            "type": "string",
+            "nullable": true
+          },
+          "claveNueva": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cambio de la propia clave: la actual (o la temporal del reseteo) y la nueva."
+      },
       "UpdateClienteRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que modifica. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "rowVersion": {
             "type": "string",
             "description": "El rowVersion que vino en el GET, sin tocar.",
@@ -2565,11 +2676,6 @@
       "UpdateCuentaCorrienteRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que modifica. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "rowVersion": {
             "type": "string",
             "description": "El rowVersion que vino en el GET, sin tocar.",
@@ -2597,11 +2703,6 @@
       "UpdateEnvaseRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que modifica. La API no tiene autenticaci\u00F3n: lo informa la UI.",
-            "format": "int32"
-          },
           "rowVersion": {
             "type": "string",
             "description": "El rowVersion que vino en el GET, sin tocar.",
@@ -2623,11 +2724,6 @@
       "UpdateGrupoRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que modifica. Hasta que entre el login lo informa la UI.",
-            "format": "int32"
-          },
           "rowVersion": {
             "type": "string",
             "description": "El rowVersion que vino en el GET, sin tocar.",
@@ -2661,11 +2757,6 @@
       "UpdateUsuarioRequest": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "integer",
-            "description": "Usuario que modifica. Hasta que entre el login lo informa la UI.",
-            "format": "int32"
-          },
           "rowVersion": {
             "type": "string",
             "description": "El rowVersion que vino en el GET, sin tocar.",
@@ -2712,8 +2803,21 @@
         "additionalProperties": false,
         "description": "Estado final de un usuario: lo que no viene en grupoIds o en excepciones se le quita."
       }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "El accessToken que devuelve POST MIGASOFT/sesiones, sin la palabra Bearer.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
     }
   },
+  "security": [
+    {
+      "Bearer": []
+    }
+  ],
   "tags": [
     {
       "name": "AlicuotasIva",
@@ -2760,6 +2864,10 @@
       "description": "Cat\u00E1logo de permisos. Solo lectura: los permisos se cargan por script porque cada uno viene con c\u00F3digo."
     },
     {
+      "name": "Sesiones",
+      "description": "Inicio de sesi\u00F3n, renovaci\u00F3n del token, sesi\u00F3n actual y logout. Solo orquesta: las reglas est\u00E1n en los casos de uso."
+    },
+    {
       "name": "StockArticulos",
       "description": "Consultas del stock y del kardex general de art\u00EDculos, paginadas."
     },
@@ -2777,7 +2885,7 @@
     },
     {
       "name": "Usuarios",
-      "description": "ABM de los usuarios del sistema con sus grupos y sus excepciones de permisos. Solo orquesta: las reglas\r\n(SISTEMA, autobaja, \u00FAltimo administrador) est\u00E1n en los casos de uso."
+      "description": "ABM de los usuarios del sistema con sus grupos y sus excepciones de permisos. Solo orquesta: las reglas\r\n(SISTEMA, autobaja, \u00FAltimo administrador) est\u00E1n en los casos de uso. Tambi\u00E9n el cambio de la propia clave, el\r\nreseteo de clave y el cierre de sesiones de un usuario (estos dos exigen USUARIOS_ADMINISTRAR)."
     }
   ]
 }

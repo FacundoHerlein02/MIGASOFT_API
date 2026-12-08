@@ -8,8 +8,6 @@ public class DatosUsuarioRequestValidator : AbstractValidator<IDatosUsuarioReque
 {
     public DatosUsuarioRequestValidator()
     {
-        RuleFor(r => r.UserId).GreaterThan(0).WithMessage("El usuario es obligatorio.");
-
         // El login: sin espacios ni caracteres que confundan al tipearlo.
         RuleFor(r => r.NombreUsuario)
             .NotEmpty().WithMessage("El nombre de usuario es obligatorio.")

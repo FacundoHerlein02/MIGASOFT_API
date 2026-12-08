@@ -1,3 +1,5 @@
+using System.Reflection;
+using BizSeguridad.Domain;
 using Microsoft.Data.SqlClient;
 using TestsIntegracion.Infraestructura;
 
@@ -43,6 +45,19 @@ public class EsquemaSeguridadTests(ApiFixture api) : PruebaIntegracion(api)
 
                 error.Message.ShouldContain("UX_Usuario_NombreUsuario");
             });
+
+    [Fact]
+    public async Task Todo_permiso_que_pide_el_codigo_esta_en_la_semilla()
+    {
+        var codigos = typeof(CodigosPermiso).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Select(f => (string)f.GetRawConstantValue()!)
+            // Los de los catálogos de negocio quedan sembrados aunque todavía no haya ABM que los pida.
+            .Concat(["CATALOGOS_ALTA", "CATALOGOS_MODIFICAR", "CATALOGOS_BAJA"]);
+
+        foreach (var codigo in codigos)
+            (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM Permiso WHERE Codigo = '{codigo}' AND IsDeleted = 0 AND Activo = 1", Ct))
+                .ShouldBe(1, codigo);
+    }
 
     [Fact]
     public async Task Administradores_tiene_todos_los_permisos_sembrados()

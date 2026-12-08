@@ -40,6 +40,11 @@ public static class ResultExtensions
             ErrorType.Validation => StatusCodes.Status400BadRequest,
             ErrorType.NotFound => StatusCodes.Status404NotFound,
             ErrorType.Conflict => StatusCodes.Status409Conflict,
+            ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
+            ErrorType.TooManyRequests => StatusCodes.Status429TooManyRequests,
+            ErrorType.Forbidden => StatusCodes.Status403Forbidden,
+            ErrorType.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,
+            ErrorType.Timeout => StatusCodes.Status504GatewayTimeout,
             ErrorType.Unexpected => StatusCodes.Status500InternalServerError,
             _ => StatusCodes.Status422UnprocessableEntity
         };

@@ -9,7 +9,7 @@ public class AltaAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
     [Fact]
     public async Task Alta_valida_devuelve_201_con_la_URL_del_autorizado_activo_y_sin_deuda()
     {
-        var alta = (await AutorizarAsync(CuentaId, new { userId = Usuario, clienteId = ClienteAutorizable, observaciones = "Hijo" }))
+        var alta = (await AutorizarAsync(CuentaId, new { clienteId = ClienteAutorizable, observaciones = "Hijo" }))
             .Debe(HttpStatusCode.Created);
 
         alta.RutaCreada.ShouldBe($"{RutaAutorizados(CuentaId)}/{alta.Id}");
@@ -22,13 +22,13 @@ public class AltaAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
         guardado.GetProperty("deuda").GetDecimal().ShouldBe(0m);
         guardado.GetProperty("rowVersion").GetString().ShouldNotBeNullOrEmpty();
         (await Api.EscalarAsync<int>($"SELECT CreateUserId FROM ClienteCuentaCorrienteAutorizado WHERE Id = {alta.Id}", Ct))
-            .ShouldBe(Usuario);
+            .ShouldBe(Operador);
     }
 
     [Fact]
     public async Task En_una_cuenta_inexistente_devuelve_404()
     {
-        (await AutorizarAsync(Inexistente, new { userId = Usuario, clienteId = ClienteAutorizable }))
+        (await AutorizarAsync(Inexistente, new { clienteId = ClienteAutorizable }))
             .Debe(HttpStatusCode.NotFound, "CCT_NO_ENCONTRADA");
     }
 
@@ -37,9 +37,9 @@ public class AltaAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
     {
         await BorrarClienteEnLaBaseAsync(ClienteAutorizable);
 
-        (await AutorizarAsync(CuentaId, new { userId = Usuario, clienteId = Inexistente }))
+        (await AutorizarAsync(CuentaId, new { clienteId = Inexistente }))
             .Debe(HttpStatusCode.BadRequest, "CCT_REFERENCIA_INEXISTENTE");
-        (await AutorizarAsync(CuentaId, new { userId = Usuario, clienteId = ClienteAutorizable }))
+        (await AutorizarAsync(CuentaId, new { clienteId = ClienteAutorizable }))
             .Debe(HttpStatusCode.BadRequest, "CCT_REFERENCIA_INEXISTENTE");
 
         (await AutorizadosVivosAsync()).ShouldBe(0);
@@ -48,7 +48,7 @@ public class AltaAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
     [Fact]
     public async Task El_titular_no_puede_ser_autorizado_de_su_propia_cuenta()
     {
-        (await AutorizarAsync(CuentaId, new { userId = Usuario, clienteId = Titular }))
+        (await AutorizarAsync(CuentaId, new { clienteId = Titular }))
             .Debe(HttpStatusCode.UnprocessableEntity, "CCT_AUTORIZADO_ES_TITULAR");
 
         (await AutorizadosVivosAsync()).ShouldBe(0);
@@ -59,7 +59,7 @@ public class AltaAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
     {
         await CrearAutorizadoAsync();
 
-        (await AutorizarAsync(CuentaId, new { userId = Usuario, clienteId = ClienteAutorizable }))
+        (await AutorizarAsync(CuentaId, new { clienteId = ClienteAutorizable }))
             .Debe(HttpStatusCode.Conflict, "CCT_AUTORIZADO_DUPLICADO");
 
         (await AutorizadosVivosAsync()).ShouldBe(1);
@@ -88,13 +88,11 @@ public class AltaAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
     }
 
     [Fact]
-    public async Task Sin_usuario_sin_cliente_u_observaciones_largas_devuelve_400()
+    public async Task Sin_cliente_u_observaciones_largas_devuelve_400()
     {
-        (await AutorizarAsync(CuentaId, new { userId = 0, clienteId = ClienteAutorizable }))
+        (await AutorizarAsync(CuentaId, new { clienteId = 0 }))
             .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
-        (await AutorizarAsync(CuentaId, new { userId = Usuario, clienteId = 0 }))
-            .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
-        (await AutorizarAsync(CuentaId, new { userId = Usuario, clienteId = ClienteAutorizable, observaciones = new string('x', 201) }))
+        (await AutorizarAsync(CuentaId, new { clienteId = ClienteAutorizable, observaciones = new string('x', 201) }))
             .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
 
         (await AutorizadosVivosAsync()).ShouldBe(0);

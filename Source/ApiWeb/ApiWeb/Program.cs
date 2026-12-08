@@ -1,3 +1,5 @@
+using ApiWeb.Autenticacion;
+using ApiWeb.Consola;
 using ApiWeb.Contracts.Articulos;
 using ApiWeb.Contracts.Clientes;
 using ApiWeb.Contracts.CuentasCorrientes;
@@ -48,6 +50,8 @@ using Microsoft.EntityFrameworkCore;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+// Las respuestas no dicen qué servidor las da (el header Server: Kestrel solo le sirve a un atacante).
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
 
 // Registro de servicios en el contenedor de DI.
 
@@ -149,6 +153,8 @@ builder.Services.AddScoped<IGrupoRepository, GrupoRepository>();
 builder.Services.AddScoped<IPermisoRepository, PermisoRepository>();
 builder.Services.AddScoped<IEventoSeguridadRepository, EventoSeguridadRepository>();
 builder.Services.AddScoped<IBloqueoSeguridad, BloqueoSeguridadSql>();
+// Sin estado: una sola instancia para toda la API.
+builder.Services.AddSingleton<IHasherClaves, HasherClaves>();
 builder.Services.AddScoped<ValidadorAccesos>();
 builder.Services.AddScoped<GuardiaAdministradores>();
 builder.Services.AddScoped<GetUsuarioUseCase>();
@@ -163,6 +169,28 @@ builder.Services.AddScoped<AddGrupoUseCase>();
 builder.Services.AddScoped<UpdateGrupoUseCase>();
 builder.Services.AddScoped<DeleteGrupoUseCase>();
 builder.Services.AddScoped<GetPermisosUseCase>();
+// Menú (Opcion): el árbol que ve cada usuario según sus permisos.
+builder.Services.AddScoped<IOpcionRepository, OpcionRepository>();
+builder.Services.AddScoped<GetMenuUseCase>();
+// Sesiones: login, renovación, logout y validación del token en cada request (opciones, JWT y rate limiting en AddAutenticacionMigasoft).
+builder.Services.AddAutenticacionMigasoft(builder.Configuration);
+// La IP real del cliente detrás de un proxy inverso (ver ProxiesExtensions): la usan el límite de logins y la bitácora.
+builder.Services.AddProxiesConfiables(builder.Configuration);
+// Topes de cada request: tamaño del body y tiempo máximo (ver LimitesExtensions).
+builder.Services.AddLimites(builder.Configuration);
+// GET /health para el monitoreo (ver SaludExtensions).
+builder.Services.AddSalud();
+builder.Services.AddScoped<ISesionRepository, SesionRepository>();
+builder.Services.AddScoped<AddSesionUseCase>();
+builder.Services.AddScoped<ValidarSesionUseCase>();
+builder.Services.AddScoped<AddRenovacionSesionUseCase>();
+builder.Services.AddScoped<DeleteSesionUseCase>();
+builder.Services.AddScoped<UpdateClaveUseCase>();
+builder.Services.AddScoped<AddReseteoClaveUseCase>();
+builder.Services.AddScoped<DeleteSesionesUsuarioUseCase>();
+// Comandos de consola del servidor (ver ComandosConsola).
+builder.Services.AddScoped<AddAdministradorInicialUseCase>();
+builder.Services.AddScoped<AddReseteoClaveConsolaUseCase>();
 
 //PRESENTERS
 builder.Services.AddScoped<IPresenter<EnvaseStockQueryResult, EnvaseStockDTO>, EnvaseStockPresenter>();
@@ -188,16 +216,22 @@ builder.Services.AddScoped<IValidator<AddUsuarioRequest>, AddUsuarioRequestValid
 builder.Services.AddScoped<IValidator<UpdateUsuarioRequest>, UpdateUsuarioRequestValidator>();
 builder.Services.AddScoped<IValidator<AddGrupoRequest>, AddGrupoRequestValidator>();
 builder.Services.AddScoped<IValidator<UpdateGrupoRequest>, UpdateGrupoRequestValidator>();
+builder.Services.AddScoped<IValidator<AddSesionRequest>, AddSesionRequestValidator>();
+builder.Services.AddScoped<IValidator<AddRenovacionSesionRequest>, AddRenovacionSesionRequestValidator>();
+builder.Services.AddScoped<IValidator<UpdateClaveRequest>, UpdateClaveRequestValidator>();
 //-------------------------------------------------------------------------------------------
 
 //Serilog Log en txt
+// Cada host con su logger, sin tocar el Log.Logger estático (nadie lo usa): si no, al cerrarse un host se cierra el
+// logger de todos (pasa en los tests, que levantan varias instancias de la API en el mismo proceso).
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Configuration(context.Configuration)
     .ReadFrom.Services(services)
-    .Enrich.FromLogContext());
+    .Enrich.FromLogContext(), preserveStaticLogger: true);
 
 
-builder.Services.AddControllers()
+// Con una clave temporal (DebeCambiarClave), el token solo sirve para cambiarla: ver RestriccionClaveTemporalFilter.
+builder.Services.AddControllers(options => options.Filters.Add<RestriccionClaveTemporalFilter>())
     .ConfigureApiBehaviorOptions(options =>
     {        
         options.InvalidModelStateResponseFactory = context =>
@@ -221,10 +255,22 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 // Muestra en Swagger los /// <summary> de controllers y acciones (el XML lo genera Directory.Build.props).
 builder.Services.AddSwaggerGen(options =>
-    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "ApiWeb.xml"), includeControllerXmlComments: true));
+{
+    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "ApiWeb.xml"), includeControllerXmlComments: true);
+    options.AddTokenBearer();
+});
 
 var app = builder.Build();
+
+// Comandos de consola (crear-admin, resetear-clave): corren y salen sin levantar el servidor web.
+if (ComandosConsola.EsComando(args))
+    return await ComandosConsola.EjecutarAsync(args, app.Services, Console.Out, Console.Error, CancellationToken.None);
+
+// Primero: todo lo que sigue (log de errores, redirección a HTTPS, límite de logins) ve la IP y el esquema del cliente.
+app.UseForwardedHeaders();
+app.UseEncabezadosSeguridad(app.Environment);
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseLimites();
 
 // Configuración del pipeline HTTP.
 if (app.Environment.IsDevelopment())
@@ -234,7 +280,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapSalud();
 
 app.Run();
+return ComandosConsola.Ok;

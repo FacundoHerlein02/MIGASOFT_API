@@ -6,12 +6,12 @@ namespace ApiWeb.Contracts.Articulos;
 public static class ArticuloRequestExtensions
 {
     // En el alta todo código es nuevo: el Id que mande la UI se ignora.
-    public static AltaArticuloCommand ToCommand(this AddArticuloRequest request) =>
-        new(request.UserId, request.ToDatos(conIds: false));
+    public static AltaArticuloCommand ToCommand(this AddArticuloRequest request, int usuarioId) =>
+        new(usuarioId, request.ToDatos(conIds: false));
 
     /// <summary>El Id del artículo viene de la ruta, no del body.</summary>
-    public static ModificacionArticuloCommand ToCommand(this UpdateArticuloRequest request, int articuloId) =>
-        new(request.UserId, articuloId, request.RowVersion, request.ToDatos(conIds: true));
+    public static ModificacionArticuloCommand ToCommand(this UpdateArticuloRequest request, int usuarioId, int articuloId) =>
+        new(usuarioId, articuloId, request.RowVersion, request.ToDatos(conIds: true));
 
     private static DatosArticulo ToDatos(this IDatosArticuloRequest request, bool conIds) => new(
         request.Codigo,

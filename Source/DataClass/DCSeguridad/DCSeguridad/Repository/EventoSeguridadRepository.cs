@@ -15,6 +15,7 @@ public class EventoSeguridadRepository(AppDbContext dbContext, TimeProvider time
             Tipo = evento.Tipo,
             ActorUserId = evento.ActorUserId,
             Detalle = evento.Detalle,
+            Ip = evento.Ip,
             EventoDateUtc = timeProvider.GetUtcNow().UtcDateTime
         });
         await dbContext.SaveChangesAsync(ct);

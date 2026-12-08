@@ -123,6 +123,12 @@ public class GrupoRepository(AppDbContext dbContext, TimeProvider timeProvider) 
                 g.UsuarioGrupo.Count(ug => !ug.IsDeleted && !ug.Usuario.IsDeleted)))
             .ToListAsync(ct);
 
+    public async Task<int?> GetIdPorCodigoAsync(string codigo, CancellationToken ct) =>
+        await dbContext.Grupo
+            .Where(g => g.Codigo == codigo && !g.IsDeleted)
+            .Select(g => (int?)g.Id)
+            .FirstOrDefaultAsync(ct);
+
     public async Task<IReadOnlyList<int>> BuscarInexistentesAsync(IReadOnlyList<int> ids, CancellationToken ct)
     {
         if (ids.Count == 0)

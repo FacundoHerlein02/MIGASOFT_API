@@ -66,7 +66,8 @@ public class BajaClienteTests(ApiFixture api) : PruebaCliente(api)
 
 | Herramienta | Para qué |
 |---|---|
-| `Api.GetAsync / PostAsync / PutAsync / DeleteAsync` | Pedidos a la API. Devuelven `RespuestaApi` |
+| `Api.GetAsync / PostAsync / PutAsync / DeleteAsync` | Pedidos a la API. Devuelven `RespuestaApi`. Sin `token`, van con el token por defecto (ver abajo); con `ApiFixture.SinToken`, anónimos |
+| `Api.EmitirTokenAsync(usuarioId, Ct)` | Abre una sesión y firma un token para ese usuario sin pasar por el login (lento a propósito) |
 | `respuesta.Debe(status, códigos…)` | Exige status y códigos; si falla, muestra el cuerpo de la respuesta |
 | `respuesta.Data`, `.Id`, `.RowVersion`, `.Codigos` | Lectura rápida del `ApiResponse` |
 | `Api.EjecutarSqlAsync` / `Api.EscalarAsync<T>` | Preparar datos y verificar lo guardado |
@@ -74,6 +75,10 @@ public class BajaClienteTests(ApiFixture api) : PruebaCliente(api)
 
 Reglas:
 
+- Todo endpoint exige token. En los tests opera el **usuario 2** (`PruebaIntegracion.Operador`), con todos los
+  permisos menos `USUARIOS_ADMINISTRAR`: así no cuenta como administrador. Los tests de `Seguridad` (`PruebaSeguridad`)
+  operan como `ADMIN.TESTS`, un administrador que se crea en el primer pedido que lo necesita. Para probar con otro
+  usuario, pasá su token (`TokenDeAsync(id)` en `PruebaSeguridad`); para un pedido anónimo, `ApiFixture.SinToken`.
 - Cada test arranca con la base vacía: **no dependas de otro test**.
 - Las tablas con semilla (`TipoDireccion`, `TipoContacto`, `Provincia`…) **no** se limpian entre tests. Si un test
   modifica una, la restaura en un `finally` (ver `DatosBorradosClienteTests`): si no, rompe a todos los que vienen después.

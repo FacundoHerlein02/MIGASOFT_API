@@ -4,6 +4,7 @@ using ApiWeb.Presenters.Envases;
 using ApiWeb.Responses;
 using BizCore.Interfaces;
 using BizEnvases.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ApiWeb.Controllers.Envases;
@@ -11,6 +12,7 @@ namespace ApiWeb.Controllers.Envases;
 /// <summary>Tipos de movimiento de kardex y si suman o restan stock.</summary>
 [Route("MIGASOFT/envases/tipos-movimiento")]
 [ApiController]
+[Authorize]
 public class EnvaseKardexTipoMovController : ControllerBase
 {
     private readonly IReadOnlyRepository<EnvaseKardexTipoMov, string> _readOnlyRepository;

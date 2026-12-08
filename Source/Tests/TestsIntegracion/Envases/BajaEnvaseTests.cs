@@ -8,20 +8,23 @@ public class BajaEnvaseTests(ApiFixture api) : PruebaEnvase(api)
 {
     private const string Ruta = "MIGASOFT/envases";
 
+    // Un usuario existente distinto del operador: la URL lo informa como autor y la API lo tiene que ignorar.
+    private const int OtroUsuario = 3;
+
     private async Task<string> VersionAsync(int id) =>
         (await Api.GetAsync($"{Ruta}/{id}", Ct)).Debe(HttpStatusCode.OK).RowVersion;
 
-    private Task<RespuestaApi> BorrarAsync(int id, string? rowVersion, int userId = Usuario) =>
+    private Task<RespuestaApi> BorrarAsync(int id, string? rowVersion) =>
         Api.DeleteAsync(rowVersion is null
-            ? $"{Ruta}/{id}?userId={userId}"
-            : $"{Ruta}/{id}?userId={userId}&rowVersion={Uri.EscapeDataString(rowVersion)}", Ct);
+            ? $"{Ruta}/{id}"
+            : $"{Ruta}/{id}?rowVersion={Uri.EscapeDataString(rowVersion)}", Ct);
 
     [Fact]
     public async Task Baja_valida_borra_logicamente_con_el_usuario_y_el_envase_deja_de_existir()
     {
         (await BorrarAsync(EnvaseId, await VersionAsync(EnvaseId))).Debe(HttpStatusCode.OK);
 
-        (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM Envase WHERE Id = {EnvaseId} AND IsDeleted = 1 AND DeletedUserId = {Usuario} AND DeletedDateUtc IS NOT NULL", Ct))
+        (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM Envase WHERE Id = {EnvaseId} AND IsDeleted = 1 AND DeletedUserId = {Operador} AND DeletedDateUtc IS NOT NULL", Ct))
             .ShouldBe(1, "es baja lógica: la fila queda marcada con quién y cuándo");
         (await Api.GetAsync($"{Ruta}/{EnvaseId}", Ct)).Debe(HttpStatusCode.NotFound, "ENV_NO_ENCONTRADO");
         (await Api.GetAsync(Ruta, Ct)).Debe(HttpStatusCode.OK).Data.GetArrayLength().ShouldBe(0);
@@ -42,7 +45,7 @@ public class BajaEnvaseTests(ApiFixture api) : PruebaEnvase(api)
     public async Task Con_la_version_vieja_devuelve_409_y_no_borra()
     {
         var vieja = await VersionAsync(EnvaseId);
-        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { userId = Usuario, codigo = "B20", descripcion = "Cambio", rowVersion = vieja }, Ct))
+        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { codigo = "B20", descripcion = "Cambio", rowVersion = vieja }, Ct))
             .Debe(HttpStatusCode.OK);
 
         (await BorrarAsync(EnvaseId, vieja)).Debe(HttpStatusCode.Conflict, "GEN_REGISTRO_MODIFICADO");
@@ -50,12 +53,22 @@ public class BajaEnvaseTests(ApiFixture api) : PruebaEnvase(api)
     }
 
     [Fact]
-    public async Task Sin_version_o_sin_usuario_devuelve_400_y_no_borra()
+    public async Task Sin_version_devuelve_400_y_no_borra()
     {
         (await BorrarAsync(EnvaseId, rowVersion: null)).Debe(HttpStatusCode.BadRequest, "GEN_VERSION_REQUERIDA");
-        (await BorrarAsync(EnvaseId, await VersionAsync(EnvaseId), userId: 0)).Debe(HttpStatusCode.BadRequest, "GEN_USUARIO_REQUERIDO");
 
         (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM Envase WHERE Id = {EnvaseId} AND IsDeleted = 0", Ct)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task La_baja_guarda_el_usuario_del_token_aunque_la_URL_informe_otro()
+    {
+        var version = Uri.EscapeDataString(await VersionAsync(EnvaseId));
+
+        (await Api.DeleteAsync($"{Ruta}/{EnvaseId}?userId={OtroUsuario}&rowVersion={version}", Ct)).Debe(HttpStatusCode.OK);
+
+        (await Api.EscalarAsync<int>($"SELECT DeletedUserId FROM Envase WHERE Id = {EnvaseId} AND IsDeleted = 1", Ct))
+            .ShouldBe(Operador);
     }
 
     [Fact]

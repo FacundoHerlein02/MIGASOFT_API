@@ -1,0 +1,152 @@
+# 6. Códigos de error
+
+Todo error que devuelve la API sale de **un único catálogo**:
+`Source/Business/BizCore/BizCore/Results/Errors.cs`. Esta tabla lo resume para quien consume la API.
+
+## Cómo leer un error
+
+- **`code`** es estable: la UI decide por él. Nunca se renombra.
+- **`type`** define el status HTTP (ver [Convenciones](03_Convenciones.md#status-http)).
+- **`message`** está en español para mostrar al usuario. Puede cambiar sin aviso, y algunos llevan datos (un id, un
+  código de artículo, los minutos de bloqueo).
+
+| Prefijo | Área |
+|---|---|
+| `GEN_` | Generales: validación, concurrencia, límites |
+| `SEG_` | Seguridad |
+| `CLI_` | Clientes |
+| `CCT_` | Cuentas corrientes |
+| `ART_` | Artículos y stock |
+| `DOC_` | Documentos y numeración |
+| `ENV_` | Envases |
+
+## Generales (`GEN_`)
+
+| Código | Status | Significa |
+|---|---|---|
+| `GEN_SOLICITUD_INVALIDA` | 400 | Un campo del body no pasa la validación. Uno por campo, con `field` |
+| `GEN_PARAMETROS_INVALIDOS` | 400 | Parámetros de query fuera de rango (búsqueda, paginación, fechas) |
+| `GEN_ARGUMENTO_INVALIDO` | 400 | Un argumento inválido; el mensaje dice cuál |
+| `GEN_USUARIO_REQUERIDO` | 400 | Falta el usuario que opera |
+| `GEN_VERSION_REQUERIDA` | 400 | Falta la `rowVersion` en un PUT o DELETE |
+| `GEN_NO_ENCONTRADO` | 404 | No existe la entidad pedida por id |
+| `GEN_REGISTRO_MODIFICADO` | 409 | Otro usuario modificó el registro: recargar y reintentar |
+| `GEN_SOLICITUD_DEMASIADO_GRANDE` | 413 | El body supera 1 MB |
+| `GEN_INESPERADO` | 500 | Error no manejado (también si la base no responde al validar el token) |
+| `GEN_TIEMPO_AGOTADO` | 504 | El request superó 30 segundos y se canceló |
+
+## Seguridad (`SEG_`)
+
+| Código | Status | Significa |
+|---|---|---|
+| `SEG_CLAVE_LONGITUD` | 400 | La clave no tiene entre 10 y 128 caracteres |
+| `SEG_CLAVE_CONTIENE_USUARIO` | 400 | La clave contiene el nombre de usuario |
+| `SEG_CLAVE_IGUAL_ACTUAL` | 400 | La clave nueva es igual a la actual |
+| `SEG_REFERENCIA_INEXISTENTE` | 400 | Un grupo o permiso indicado no existe o no está vigente |
+| `SEG_GRUPO_REPETIDO` | 400 | El mismo grupo cargado dos veces |
+| `SEG_PERMISO_REPETIDO` | 400 | El mismo permiso cargado dos veces |
+| `SEG_CREDENCIALES_INVALIDAS` | 401 | Usuario inexistente, clave incorrecta, sin clave o inactivo (no se distingue a propósito) |
+| `SEG_USUARIO_BLOQUEADO` | 401 | Bloqueado por intentos fallidos; el mensaje dice cuántos minutos faltan |
+| `SEG_SESION_INVALIDA` | 401 | Token vencido o sesión cerrada/revocada: renovar o volver a iniciar sesión |
+| `SEG_SIN_PERMISO` | 403 | Falta el permiso de la acción |
+| `SEG_DEBE_CAMBIAR_CLAVE` | 403 | Clave temporal: cambiarla antes de seguir |
+| `SEG_USUARIO_NO_ENCONTRADO` | 404 | Usuario inexistente |
+| `SEG_GRUPO_NO_ENCONTRADO` | 404 | Grupo inexistente |
+| `SEG_NOMBRE_USUARIO_EN_USO` | 409 | El nombre de usuario existe o lo tuvo un usuario dado de baja (nunca se reutiliza) |
+| `SEG_EMAIL_EN_USO` | 409 | El email lo tiene otro usuario |
+| `SEG_GRUPO_CODIGO_EN_USO` | 409 | Ya existe un grupo con ese código |
+| `SEG_GRUPO_NOMBRE_EN_USO` | 409 | Ya existe un grupo con ese nombre |
+| `SEG_ADMINISTRADOR_EXISTENTE` | 409 | `crear-admin` con un administrador activo: usá `resetear-clave` |
+| `SEG_USUARIO_SISTEMA` | 422 | El usuario `SISTEMA` no se modifica ni se da de baja |
+| `SEG_AUTOBAJA` | 422 | Nadie se desactiva ni se da de baja a sí mismo |
+| `SEG_CLAVE_ACTUAL_INCORRECTA` | 422 | La clave actual no coincide (cuenta como intento fallido) |
+| `SEG_ULTIMO_ADMINISTRADOR` | 422 | El cambio dejaría al sistema sin administradores activos |
+| `SEG_GRUPO_CON_USUARIOS` | 422 | El grupo tiene usuarios: sacalos antes de darlo de baja |
+| `SEG_GRUPO_ADMINISTRADORES_NO_DISPONIBLE` | 422 | El grupo `ADMINISTRADORES` no existe, está inactivo o no tiene `USUARIOS_ADMINISTRAR` |
+| `SEG_DEMASIADOS_INTENTOS` | 429 | Más ingresos por minuto que los permitidos desde esa IP |
+
+## Clientes (`CLI_`)
+
+| Código | Status | Significa |
+|---|---|---|
+| `CLI_DIRECCION_REQUERIDA` | 400 | El cliente tiene que tener al menos una dirección |
+| `CLI_DIRECCION_PRINCIPAL_DUPLICADA` | 400 | Más de una dirección principal |
+| `CLI_CONTACTO_PRINCIPAL_DUPLICADO` | 400 | Más de un contacto principal del mismo tipo |
+| `CLI_CONTACTO_INVALIDO` | 400 | El valor no cumple el formato del tipo de contacto (email, teléfono…) |
+| `CLI_REFERENCIA_INEXISTENTE` | 400 | Un id referenciado (categoría IVA, localidad, tipo…) no existe |
+| `CLI_FILA_INVALIDA` | 400 | En el PUT, una dirección o contacto con id que no es del cliente, o repetido |
+| `CLI_USUARIO_REQUERIDO` | 400 | Falta el usuario que opera |
+| `CLI_NO_CREADO` / `CLI_NO_ACTUALIZADO` | 400 | No se pudo grabar el cliente |
+| `CLI_NO_ENCONTRADO` | 404 | Cliente inexistente |
+| `CLI_CUIT_DUPLICADO` | 409 | Ya existe un cliente con ese CUIT |
+| `CLI_CODIGO_DUPLICADO` | 409 | Ya existe un cliente con ese código |
+| `CLI_ADEUDA_ENVASES` | 422 | No se da de baja: adeuda envases |
+| `CLI_DEUDA_CUENTA_CORRIENTE` | 422 | No se da de baja: tiene deuda propia o de sus autorizados |
+
+## Cuentas corrientes (`CCT_`)
+
+| Código | Status | Significa |
+|---|---|---|
+| `CCT_REFERENCIA_INEXISTENTE` | 400 | Un id referenciado (cliente, moneda) no existe |
+| `CCT_NO_ENCONTRADA` | 404 | Cuenta corriente inexistente |
+| `CCT_AUTORIZADO_NO_ENCONTRADO` | 404 | El autorizado no es de esa cuenta |
+| `CCT_CUENTA_DUPLICADA` | 409 | El cliente ya tiene una cuenta en esa moneda |
+| `CCT_AUTORIZADO_DUPLICADO` | 409 | El cliente ya está autorizado en la cuenta |
+| `CCT_TIENE_DEUDA` | 422 | No se da de baja: la cuenta tiene deuda pendiente |
+| `CCT_AUTORIZADO_ES_TITULAR` | 422 | El titular no puede ser autorizado de su propia cuenta |
+| `CCT_AUTORIZADO_CON_DEUDA` | 422 | No se desvincula: el autorizado tiene deuda propia (sí se lo puede suspender) |
+
+## Artículos y stock (`ART_`)
+
+| Código | Status | Significa |
+|---|---|---|
+| `ART_REFERENCIA_INEXISTENTE` | 400 | Un id referenciado (tipo, unidad, alícuota, sucursal, artículo) no existe o está dado de baja |
+| `ART_FILA_INVALIDA` | 400 | En el PUT, un código con id que no es del artículo, o repetido |
+| `ART_CODIGO_BARRAS_REPETIDO` | 400 | El mismo código de barras cargado dos veces en el request |
+| `ART_MOVIMIENTO_SIN_LINEAS` | 400 | Un ajuste o transferencia sin artículos |
+| `ART_ARTICULO_REPETIDO` | 400 | El mismo artículo en dos líneas |
+| `ART_TIPO_AJUSTE_INVALIDO` | 400 | El tipo de comprobante no es un ajuste de stock vigente |
+| `ART_TRANSFERENCIA_MISMA_SUCURSAL` | 400 | Origen y destino son la misma sucursal |
+| `ART_NO_ENCONTRADO` | 404 | Artículo inexistente |
+| `ART_MOVIMIENTO_NO_ENCONTRADO` | 404 | Movimiento de stock inexistente |
+| `ART_CODIGO_DUPLICADO` | 409 | Ya existe un artículo con ese código |
+| `ART_CODIGO_BARRAS_DUPLICADO` | 409 | El código de barras lo usa otro artículo |
+| `ART_SERVICIO_CONTROLA_STOCK` | 422 | Un servicio no puede controlar stock |
+| `ART_UNIDAD_CON_MOVIMIENTOS` | 422 | No se cambia la unidad de un artículo con movimientos |
+| `ART_CONTROL_STOCK_CON_STOCK` | 422 | No deja de controlar stock mientras tenga stock |
+| `ART_CON_STOCK` | 422 | No se da de baja: tiene stock en alguna sucursal |
+| `ART_STOCK_INSUFICIENTE` | 422 | No alcanza el stock; el mensaje dice qué artículo |
+| `ART_ARTICULO_INACTIVO` | 422 | No se mueve stock de un artículo inactivo |
+| `ART_NO_CONTROLA_STOCK` | 422 | El artículo no controla stock |
+
+## Documentos (`DOC_`)
+
+| Código | Status | Significa |
+|---|---|---|
+| `DOC_NUMERO_EN_USO` | 409 | El número tomado ya existe: la numeración está desincronizada. No se reintenta solo; avisar al administrador |
+
+## Envases (`ENV_`)
+
+| Código | Status | Significa |
+|---|---|---|
+| `ENV_REFERENCIA_INEXISTENTE` | 400 | Un id referenciado (envase, sucursal, cliente) no existe o está dado de baja |
+| `ENV_NO_ENCONTRADO` | 404 | Envase inexistente |
+| `ENV_MOVIMIENTO_NO_ENCONTRADO` | 404 | Movimiento de kardex inexistente |
+| `ENV_TIPO_MOV_NO_ENCONTRADO` | 404 | Tipo de movimiento inexistente |
+| `ENV_CODIGO_DUPLICADO` | 409 | Ya existe un envase vigente con ese código |
+| `ENV_STOCK_NEGATIVO` | 422 | El movimiento dejaría stock negativo |
+| `ENV_STOCK_INSUFICIENTE` | 422 | No alcanza el stock de la sucursal |
+| `ENV_SALDO_A_FAVOR` | 422 | El cliente quedaría con envases a favor |
+| `ENV_CLIENTE_NO_ADEUDA` | 422 | Devolución de un cliente que no adeuda ese envase |
+| `ENV_TIPO_MOV_IMPACTO_INVALIDO` | 422 | El tipo de movimiento tiene un impacto que no es `S` ni `R` |
+| `ENV_CON_STOCK` | 422 | No se da de baja: tiene stock en alguna sucursal |
+| `ENV_ADEUDADO_POR_CLIENTES` | 422 | No se da de baja: algún cliente lo adeuda |
+
+Definidos y sin uso (reservados): `ENV_ENVASES_NO_ENCONTRADOS`, `ENV_TIPOS_MOV_NO_ENCONTRADOS`,
+`ENV_CLIENTE_SIN_MOVIMIENTOS`. Una búsqueda vacía nunca los devuelve: devuelve una lista vacía.
+
+## Agregar un código
+
+1. Agregalo en la clase de su área en `Errors.cs` (`static readonly` si el mensaje es fijo; método si lleva datos).
+2. Elegí el `ErrorType` con la tabla de status.
+3. Sumalo a esta tabla y al [Changelog](07_Changelog.md).

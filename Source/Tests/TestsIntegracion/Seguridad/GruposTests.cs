@@ -11,7 +11,6 @@ public class GruposTests(ApiFixture api) : PruebaSeguridad(api)
     {
         var respuesta = (await Api.PostAsync(RutaGrupos, new
         {
-            userId = Usuario,
             codigo = "CAJEROS",
             nombre = "Cajeros",
             descripcion = "Atención en caja",
@@ -30,9 +29,9 @@ public class GruposTests(ApiFixture api) : PruebaSeguridad(api)
     {
         await CrearGrupoAsync("CAJEROS");
 
-        (await Api.PostAsync(RutaGrupos, new { userId = Usuario, codigo = "CAJEROS", nombre = "Otro", permisoIds = Array.Empty<int>() }, Ct))
+        (await Api.PostAsync(RutaGrupos, new { codigo = "CAJEROS", nombre = "Otro", permisoIds = Array.Empty<int>() }, Ct))
             .Debe(HttpStatusCode.Conflict, "SEG_GRUPO_CODIGO_EN_USO");
-        (await Api.PostAsync(RutaGrupos, new { userId = Usuario, codigo = "cajeros", nombre = "Otro", permisoIds = Array.Empty<int>() }, Ct))
+        (await Api.PostAsync(RutaGrupos, new { codigo = "cajeros", nombre = "Otro", permisoIds = Array.Empty<int>() }, Ct))
             .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
     }
 
@@ -44,7 +43,6 @@ public class GruposTests(ApiFixture api) : PruebaSeguridad(api)
 
         var modificado = (await Api.PutAsync($"{RutaGrupos}/{id}", new
         {
-            userId = Usuario,
             rowVersion = grupo.GetProperty("rowVersion").GetString(),
             nombre = "Caja",
             permisoIds = new[] { await PermisoIdAsync("STOCK_VER") }
@@ -84,19 +82,20 @@ public class GruposTests(ApiFixture api) : PruebaSeguridad(api)
     [Fact]
     public async Task Desactivar_o_quitarle_el_permiso_al_grupo_del_unico_administrador_devuelve_422()
     {
+        // El administrador que opera pasa a serlo solo por JEFES: es el único, y lo es por ese grupo.
         var id = await CrearGrupoAsync("JEFES", UsuariosAdministrar);
-        await CrearUsuarioAsync("jefe", [id]);
+        (await ModificarUsuarioAsync(await UsuarioAsync(await AdministradorTestsIdAsync()), grupoIds: [id])).Debe(HttpStatusCode.OK);
         var grupo = await GrupoAsync(id);
         var permiso = await PermisoIdAsync(UsuariosAdministrar);
 
         (await Api.PutAsync($"{RutaGrupos}/{id}", new
         {
-            userId = Usuario, rowVersion = grupo.GetProperty("rowVersion").GetString(), nombre = "Jefes", activo = false,
+            rowVersion = grupo.GetProperty("rowVersion").GetString(), nombre = "Jefes", activo = false,
             permisoIds = new[] { permiso }
         }, Ct)).Debe((HttpStatusCode)422, "SEG_ULTIMO_ADMINISTRADOR");
         (await Api.PutAsync($"{RutaGrupos}/{id}", new
         {
-            userId = Usuario, rowVersion = grupo.GetProperty("rowVersion").GetString(), nombre = "Jefes",
+            rowVersion = grupo.GetProperty("rowVersion").GetString(), nombre = "Jefes",
             permisoIds = Array.Empty<int>()
         }, Ct)).Debe((HttpStatusCode)422, "SEG_ULTIMO_ADMINISTRADOR");
 
@@ -116,5 +115,5 @@ public class GruposTests(ApiFixture api) : PruebaSeguridad(api)
     }
 
     private Task<RespuestaApi> BajaAsync(int id, string rowVersion) =>
-        Api.DeleteAsync($"{RutaGrupos}/{id}?userId={Usuario}&rowVersion={Uri.EscapeDataString(rowVersion)}", Ct);
+        Api.DeleteAsync($"{RutaGrupos}/{id}?rowVersion={Uri.EscapeDataString(rowVersion)}", Ct);
 }

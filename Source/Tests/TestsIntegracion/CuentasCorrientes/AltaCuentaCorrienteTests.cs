@@ -13,7 +13,7 @@ public class AltaCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorriente(ap
 
         var respuesta = (await AltaAsync(new
         {
-            userId = Usuario, clienteId, monedaId = Catalogos.PesosId, limiteCredito = 1000m, observaciones = "alta ABM"
+            clienteId, monedaId = Catalogos.PesosId, limiteCredito = 1000m, observaciones = "alta ABM"
         })).Debe(HttpStatusCode.Created);
 
         respuesta.Data.GetProperty("clienteId").GetInt32().ShouldBe(clienteId);
@@ -27,7 +27,7 @@ public class AltaCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorriente(ap
             SELECT CONCAT(ClienteId, '/', MonedaId, '/', LimiteCredito, '/', Observaciones, '/', CAST(Activo AS int), '/', CreateUserId)
             FROM ClienteCuentaCorriente WHERE Id = {respuesta.Id}
             """, Ct);
-        guardada.ShouldBe($"{clienteId}/{Catalogos.PesosId}/1000.00/alta ABM/1/{Usuario}");
+        guardada.ShouldBe($"{clienteId}/{Catalogos.PesosId}/1000.00/alta ABM/1/{Operador}");
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class AltaCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorriente(ap
         var clienteId = await CrearClienteAsync("A01", "2310101010");
         await CrearCuentaAsync(clienteId, Catalogos.PesosId);
 
-        (await AltaAsync(new { userId = Usuario, clienteId, monedaId = Catalogos.PesosId }))
+        (await AltaAsync(new { clienteId, monedaId = Catalogos.PesosId }))
             .Debe(HttpStatusCode.Conflict, "CCT_CUENTA_DUPLICADA");
 
         (await CuentasVivasAsync(clienteId)).ShouldBe(1);
@@ -56,7 +56,7 @@ public class AltaCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorriente(ap
     [Fact]
     public async Task Cliente_y_moneda_inexistentes_devuelven_los_dos_errores_juntos()
     {
-        (await AltaAsync(new { userId = Usuario, clienteId = Inexistente, monedaId = Inexistente }))
+        (await AltaAsync(new { clienteId = Inexistente, monedaId = Inexistente }))
             .Debe(HttpStatusCode.BadRequest, "CCT_REFERENCIA_INEXISTENTE", "CCT_REFERENCIA_INEXISTENTE");
 
         (await Api.EscalarAsync<int>("SELECT COUNT(*) FROM ClienteCuentaCorriente", Ct)).ShouldBe(0);
@@ -68,18 +68,18 @@ public class AltaCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorriente(ap
         var clienteId = await CrearClienteAsync("A01", "2310101010");
         await BorrarClienteEnLaBaseAsync(clienteId);
 
-        (await AltaAsync(new { userId = Usuario, clienteId, monedaId = Catalogos.PesosId }))
+        (await AltaAsync(new { clienteId, monedaId = Catalogos.PesosId }))
             .Debe(HttpStatusCode.BadRequest, "CCT_REFERENCIA_INEXISTENTE");
 
         (await CuentasVivasAsync(clienteId)).ShouldBe(0);
     }
 
     [Fact]
-    public async Task Sin_usuario_y_con_limite_negativo_lo_rechaza_FluentValidation_con_un_error_por_campo()
+    public async Task Sin_moneda_y_con_limite_negativo_lo_rechaza_FluentValidation_con_un_error_por_campo()
     {
         var clienteId = await CrearClienteAsync("A01", "2310101010");
 
-        (await AltaAsync(new { userId = 0, clienteId, monedaId = Catalogos.PesosId, limiteCredito = -5m }))
+        (await AltaAsync(new { clienteId, monedaId = 0, limiteCredito = -5m }))
             .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA", "GEN_SOLICITUD_INVALIDA");
 
         (await CuentasVivasAsync(clienteId)).ShouldBe(0);
@@ -107,7 +107,7 @@ public class AltaCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorriente(ap
             VALUES ({clienteId}, {Catalogos.PesosId}, 1, {Usuario})
             """, Ct);
 
-        (await AltaAsync(new { userId = Usuario, clienteId, monedaId = Catalogos.PesosId }))
+        (await AltaAsync(new { clienteId, monedaId = Catalogos.PesosId }))
             .Debe(HttpStatusCode.Conflict, "CCT_CUENTA_DUPLICADA");
     }
 }

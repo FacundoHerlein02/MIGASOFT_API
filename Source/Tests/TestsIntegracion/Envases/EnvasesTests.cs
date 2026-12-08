@@ -11,7 +11,7 @@ public class EnvasesTests(ApiFixture api) : PruebaEnvase(api)
     [Fact]
     public async Task Alta_devuelve_201_con_id_y_version_y_se_puede_leer()
     {
-        var alta = (await Api.PostAsync(Ruta, new { userId = Usuario, codigo = "C12", descripcion = "Cajón 12" }, Ct))
+        var alta = (await Api.PostAsync(Ruta, new { codigo = "C12", descripcion = "Cajón 12" }, Ct))
             .Debe(HttpStatusCode.Created);
 
         alta.RowVersion.ShouldNotBeNullOrEmpty();
@@ -25,7 +25,7 @@ public class EnvasesTests(ApiFixture api) : PruebaEnvase(api)
     [InlineData("CODIGOLARGO", "Código de más de 5")]
     [InlineData("C1", "")]
     public async Task Alta_con_codigo_o_descripcion_invalidos_la_rechaza_FluentValidation(string codigo, string descripcion) =>
-        (await Api.PostAsync(Ruta, new { userId = Usuario, codigo, descripcion }, Ct)).Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
+        (await Api.PostAsync(Ruta, new { codigo, descripcion }, Ct)).Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
 
     [Fact]
     public async Task Get_de_un_envase_inexistente_devuelve_404() =>
@@ -37,7 +37,7 @@ public class EnvasesTests(ApiFixture api) : PruebaEnvase(api)
         var actual = (await Api.GetAsync($"{Ruta}/{EnvaseId}", Ct)).Debe(HttpStatusCode.OK);
 
         var modificado = (await Api.PutAsync($"{Ruta}/{EnvaseId}",
-            new { userId = Usuario, codigo = "B20", descripcion = "Bidón 20 litros", rowVersion = actual.RowVersion }, Ct)).Debe(HttpStatusCode.OK);
+            new { codigo = "B20", descripcion = "Bidón 20 litros", rowVersion = actual.RowVersion }, Ct)).Debe(HttpStatusCode.OK);
 
         modificado.Data.GetProperty("descripcion").GetString().ShouldBe("Bidón 20 litros");
         modificado.RowVersion.ShouldNotBe(actual.RowVersion);
@@ -47,16 +47,16 @@ public class EnvasesTests(ApiFixture api) : PruebaEnvase(api)
     public async Task Modificacion_con_la_version_vieja_devuelve_409()
     {
         var vieja = (await Api.GetAsync($"{Ruta}/{EnvaseId}", Ct)).Debe(HttpStatusCode.OK).RowVersion;
-        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { userId = Usuario, codigo = "B20", descripcion = "Primer cambio", rowVersion = vieja }, Ct))
+        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { codigo = "B20", descripcion = "Primer cambio", rowVersion = vieja }, Ct))
             .Debe(HttpStatusCode.OK);
 
-        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { userId = Usuario, codigo = "B20", descripcion = "No debe quedar", rowVersion = vieja }, Ct))
+        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { codigo = "B20", descripcion = "No debe quedar", rowVersion = vieja }, Ct))
             .Debe(HttpStatusCode.Conflict, "GEN_REGISTRO_MODIFICADO");
     }
 
     [Fact]
     public async Task Modificacion_sin_version_devuelve_400() =>
-        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { userId = Usuario, codigo = "B20", descripcion = "Sin versión" }, Ct))
+        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { codigo = "B20", descripcion = "Sin versión" }, Ct))
             .Debe(HttpStatusCode.BadRequest, "GEN_VERSION_REQUERIDA");
 
     [Fact]

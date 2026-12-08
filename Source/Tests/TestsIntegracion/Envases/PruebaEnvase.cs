@@ -28,7 +28,7 @@ public abstract class PruebaEnvase(ApiFixture api) : PruebaIntegracion(api)
     }
 
     protected async Task<int> CrearEnvaseAsync(string codigo, string descripcion) =>
-        (await Api.PostAsync("MIGASOFT/envases", new { userId = Usuario, codigo, descripcion }, Ct)).Debe(HttpStatusCode.Created).Id;
+        (await Api.PostAsync("MIGASOFT/envases", new { codigo, descripcion }, Ct)).Debe(HttpStatusCode.Created).Id;
 
     /// <summary>Un movimiento del lote. Sin cliente es un ajuste: no toca saldos de clientes.</summary>
     protected object Movimiento(string tipo, int cantidad, int? clienteId = null, int? envaseId = null, DateTime? fecha = null) => new
@@ -43,7 +43,7 @@ public abstract class PruebaEnvase(ApiFixture api) : PruebaIntegracion(api)
     };
 
     protected Task<RespuestaApi> RegistrarAsync(params object[] movimientos) =>
-        Api.PostAsync("MIGASOFT/envases/movimientos", new { userId = Usuario, movimientos }, Ct);
+        Api.PostAsync("MIGASOFT/envases/movimientos", new { movimientos }, Ct);
 
     /// <summary>Stock del envase en la sucursal de prueba; -1 si todavía no hay fila de stock.</summary>
     protected Task<int> StockAsync() => Api.EscalarAsync<int>(

@@ -3,9 +3,6 @@ namespace ApiWeb.Contracts.Articulos;
 /// <summary>Transferencia de mercadería entre sucursales. Los números de los dos documentos y la fecha (hoy) los pone la API.</summary>
 public sealed record AddTransferenciaStockRequest
 {
-    /// <summary>Usuario que carga la transferencia. La API no tiene autenticación: lo informa la UI.</summary>
-    public int UserId { get; init; }
-
     /// <summary>Sucursal de la que sale la mercadería: tiene que tener stock suficiente.</summary>
     public int SucursalOrigenId { get; init; }
 

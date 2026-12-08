@@ -84,7 +84,10 @@ public partial class EstandarEndpointsTests
             .Select(m => m.Attribute("name")!.Value)
             .ToList();
 
-        Endpoints.Where(e => !documentadas.Any(d => d.StartsWith($"M:{e.Accion.DeclaringType!.FullName}.{e.Accion.Name}(", StringComparison.Ordinal)))
+        // Un método sin parámetros figura en el XML sin paréntesis (M:Tipo.Metodo); con parámetros, M:Tipo.Metodo(...).
+        Endpoints.Where(e => !documentadas.Any(d =>
+                d == $"M:{e.Accion.DeclaringType!.FullName}.{e.Accion.Name}"
+                || d.StartsWith($"M:{e.Accion.DeclaringType!.FullName}.{e.Accion.Name}(", StringComparison.Ordinal)))
             .ShouldBeEmpty("cada endpoint lleva un /// <summary> en español: es lo que muestra Swagger");
     }
 

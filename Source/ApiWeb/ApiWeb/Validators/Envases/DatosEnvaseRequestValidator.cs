@@ -11,8 +11,6 @@ public class DatosEnvaseRequestValidator : AbstractValidator<IDatosEnvaseRequest
 
     public DatosEnvaseRequestValidator()
     {
-        RuleFor(r => r.UserId).GreaterThan(0).WithMessage("El usuario es obligatorio.");
-
         RuleFor(r => r.Codigo)
             .NotEmpty().WithMessage("El envase debe tener un código.")
             .MaximumLength(LargoCodigo).WithMessage($"El código no puede superar los {LargoCodigo} caracteres.");

@@ -130,9 +130,9 @@ public class BajaClienteTests(ApiFixture api) : PruebaCliente(api)
         var titular = await CrearClienteAsync("T01", "2310101010");
         var autorizado = await CrearClienteAsync("A01", "2311111111");
         var cuentaId = (await Api.PostAsync("MIGASOFT/cuentas-corrientes",
-            new { userId = Usuario, clienteId = titular, monedaId = Catalogos.PesosId }, Ct)).Debe(HttpStatusCode.Created).Id;
+            new { clienteId = titular, monedaId = Catalogos.PesosId }, Ct)).Debe(HttpStatusCode.Created).Id;
         (await Api.PostAsync($"MIGASOFT/cuentas-corrientes/{cuentaId}/autorizados",
-            new { userId = Usuario, clienteId = autorizado }, Ct)).Debe(HttpStatusCode.Created);
+            new { clienteId = autorizado }, Ct)).Debe(HttpStatusCode.Created);
         return (titular, cuentaId, autorizado);
     }
 }

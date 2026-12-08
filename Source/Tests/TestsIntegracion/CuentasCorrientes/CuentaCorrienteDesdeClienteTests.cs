@@ -22,7 +22,6 @@ public class CuentaCorrienteDesdeClienteTests(ApiFixture api) : PruebaCuentaCorr
 
         return Api.PutAsync($"MIGASOFT/clientes/{detalle.GetProperty("id").GetInt32()}", new
         {
-            userId = 2,
             rowVersion = detalle.GetProperty("rowVersion").GetString(),
             codigo = detalle.GetProperty("codigo").GetString(),
             cuit = detalle.GetProperty("cuit").GetString(),
@@ -52,7 +51,7 @@ public class CuentaCorrienteDesdeClienteTests(ApiFixture api) : PruebaCuentaCorr
     {
         var clienteId = await CrearClienteAsync("A01", "2310101010");
         var cuenta = await CrearCuentaAsync(clienteId, Catalogos.PesosId);
-        (await ModificarAsync(cuenta.Id, new { userId = 2, rowVersion = cuenta.RowVersion, limiteCredito = 5000m, activo = true }))
+        (await ModificarAsync(cuenta.Id, new { rowVersion = cuenta.RowVersion, limiteCredito = 5000m, activo = true }))
             .Debe(HttpStatusCode.OK);
         var antes = await DetalleClienteAsync(clienteId);
 
@@ -89,7 +88,7 @@ public class CuentaCorrienteDesdeClienteTests(ApiFixture api) : PruebaCuentaCorr
         modificada.GetProperty("rowVersion").GetString().ShouldNotBe(cuenta.RowVersion);
 
         // El ABM todavía tiene la versión de antes del PUT del cliente: tiene que chocar.
-        (await ModificarAsync(cuenta.Id, new { userId = 2, rowVersion = cuenta.RowVersion, limiteCredito = 1m, activo = true }))
+        (await ModificarAsync(cuenta.Id, new { rowVersion = cuenta.RowVersion, limiteCredito = 1m, activo = true }))
             .Debe(HttpStatusCode.Conflict, "GEN_REGISTRO_MODIFICADO");
     }
 }

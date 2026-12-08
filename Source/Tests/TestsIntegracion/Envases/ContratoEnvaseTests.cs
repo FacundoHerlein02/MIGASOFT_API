@@ -4,41 +4,30 @@ using TestsIntegracion.Infraestructura;
 namespace TestsIntegracion.Envases;
 
 /// <summary>
-/// Lo que la UI manda y recibe en envases: el usuario es obligatorio y queda en la auditoría,
+/// Lo que la UI manda y recibe en envases: el autor sale del token (nunca del body) y queda en la auditoría,
 /// las respuestas no exponen auditoría, y un movimiento sin cliente (null o 0) es un ajuste.
 /// </summary>
 public class ContratoEnvaseTests(ApiFixture api) : PruebaEnvase(api)
 {
     private const string Ruta = "MIGASOFT/envases";
-    private const int OtroUsuario = 2;
+
+    // Un usuario existente distinto del operador: el body lo informa como autor y la API lo tiene que ignorar.
+    private const int OtroUsuario = 3;
 
     private static readonly string[] CamposDeAuditoria =
         ["createUserId", "createdDateUtc", "updatedUserId", "updatedDateUtc", "isDeleted", "deletedUserId", "deletedDateUtc"];
 
     [Fact]
-    public async Task Alta_y_modificacion_sin_usuario_devuelven_400()
+    public async Task Alta_y_modificacion_guardan_el_usuario_del_token_aunque_el_body_informe_otro()
     {
-        (await Api.PostAsync(Ruta, new { codigo = "C12", descripcion = "Cajón" }, Ct))
-            .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
-
-        var version = (await Api.GetAsync($"{Ruta}/{EnvaseId}", Ct)).Debe(HttpStatusCode.OK).RowVersion;
-        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { codigo = "B20", descripcion = "X", rowVersion = version }, Ct))
-            .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
-
-        (await Api.EscalarAsync<int>("SELECT COUNT(*) FROM Envase", Ct)).ShouldBe(1);
-    }
-
-    [Fact]
-    public async Task Alta_y_modificacion_guardan_el_usuario_que_informa_la_UI()
-    {
-        var id = (await Api.PostAsync(Ruta, new { userId = Usuario, codigo = "C12", descripcion = "Cajón" }, Ct))
+        var id = (await Api.PostAsync(Ruta, new { userId = OtroUsuario, codigo = "C12", descripcion = "Cajón" }, Ct))
             .Debe(HttpStatusCode.Created).Id;
-        (await Api.EscalarAsync<int>($"SELECT CreateUserId FROM Envase WHERE Id = {id}", Ct)).ShouldBe(Usuario);
+        (await Api.EscalarAsync<int>($"SELECT CreateUserId FROM Envase WHERE Id = {id}", Ct)).ShouldBe(Operador);
 
         var version = (await Api.GetAsync($"{Ruta}/{id}", Ct)).Debe(HttpStatusCode.OK).RowVersion;
         (await Api.PutAsync($"{Ruta}/{id}", new { userId = OtroUsuario, codigo = "C12", descripcion = "Cajón 12", rowVersion = version }, Ct))
             .Debe(HttpStatusCode.OK);
-        (await Api.EscalarAsync<int>($"SELECT UpdatedUserId FROM Envase WHERE Id = {id}", Ct)).ShouldBe(OtroUsuario);
+        (await Api.EscalarAsync<int>($"SELECT UpdatedUserId FROM Envase WHERE Id = {id}", Ct)).ShouldBe(Operador);
     }
 
     [Fact]

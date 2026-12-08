@@ -7,8 +7,6 @@ public class UpdateClienteRequestValidator : AbstractValidator<UpdateClienteRequ
 {
     public UpdateClienteRequestValidator(TimeProvider timeProvider)
     {
-        RuleFor(r => r.UserId).GreaterThan(0).WithMessage("El usuario es obligatorio.");
-
         RuleFor(r => r.RowVersion)
             .NotEmpty().WithMessage("Falta la versión del cliente. Recargá los datos e intentá de nuevo.");
 

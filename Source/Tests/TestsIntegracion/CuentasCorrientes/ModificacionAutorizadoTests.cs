@@ -13,7 +13,7 @@ public class ModificacionAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
         await AgregarDeudaAsync(CuentaId, ClienteAutorizable, Catalogos.PesosId);
 
         var modificado = (await ModificarAutorizadoAsync(autorizado.Id,
-            new { userId = 2, rowVersion = autorizado.RowVersion, observaciones = "No paga", activo = false }))
+            new { rowVersion = autorizado.RowVersion, observaciones = "No paga", activo = false }))
             .Debe(HttpStatusCode.OK);
 
         modificado.Data.GetProperty("activo").GetBoolean().ShouldBeFalse();
@@ -23,17 +23,17 @@ public class ModificacionAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
             SELECT CONCAT(CAST(Activo AS int), '/', UpdatedUserId, '/', IIF(UpdatedDateUtc IS NULL, 'sin fecha', 'con fecha'))
             FROM ClienteCuentaCorrienteAutorizado WHERE Id = {autorizado.Id}
             """, Ct);
-        auditoria.ShouldBe("0/2/con fecha");
+        auditoria.ShouldBe($"0/{Operador}/con fecha");
     }
 
     [Fact]
     public async Task Con_la_version_vieja_devuelve_409_y_no_cambia_nada()
     {
         var autorizado = await CrearAutorizadoAsync();
-        (await ModificarAutorizadoAsync(autorizado.Id, new { userId = 2, rowVersion = autorizado.RowVersion, observaciones = "Primero" }))
+        (await ModificarAutorizadoAsync(autorizado.Id, new { rowVersion = autorizado.RowVersion, observaciones = "Primero" }))
             .Debe(HttpStatusCode.OK);
 
-        (await ModificarAutorizadoAsync(autorizado.Id, new { userId = 2, rowVersion = autorizado.RowVersion, observaciones = "Segundo" }))
+        (await ModificarAutorizadoAsync(autorizado.Id, new { rowVersion = autorizado.RowVersion, observaciones = "Segundo" }))
             .Debe(HttpStatusCode.Conflict, "GEN_REGISTRO_MODIFICADO");
 
         (await GetAutorizadoAsync(autorizado.Id)).Debe(HttpStatusCode.OK).Data.GetProperty("observaciones").GetString().ShouldBe("Primero");
@@ -44,9 +44,9 @@ public class ModificacionAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
     {
         var autorizado = await CrearAutorizadoAsync();
 
-        (await ModificarAutorizadoAsync(autorizado.Id, new { userId = 2, activo = false }))
+        (await ModificarAutorizadoAsync(autorizado.Id, new { activo = false }))
             .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
-        (await ModificarAutorizadoAsync(Inexistente, new { userId = 2, rowVersion = autorizado.RowVersion }))
+        (await ModificarAutorizadoAsync(Inexistente, new { rowVersion = autorizado.RowVersion }))
             .Debe(HttpStatusCode.NotFound, "CCT_AUTORIZADO_NO_ENCONTRADO");
 
         (await GetAutorizadoAsync(autorizado.Id)).Debe(HttpStatusCode.OK).Data.GetProperty("activo").GetBoolean().ShouldBeTrue();

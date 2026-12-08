@@ -17,7 +17,7 @@ public class BajaArticuloTests(ApiFixture api) : PruebaArticulo(api)
         (await Api.GetAsync($"{Ruta}/{id}", Ct)).Debe(HttpStatusCode.NotFound, "ART_NO_ENCONTRADO");
         (await Api.EscalarAsync<string>(
             $"SELECT CONCAT(CAST(a.IsDeleted AS int), ':', a.DeletedUserId, ':', CAST(c.IsDeleted AS int), ':', c.DeletedUserId) FROM Articulo a JOIN ArticuloCodigo c ON c.ArticuloId = a.Id WHERE a.Id = {id}",
-            Ct)).ShouldBe("1:3:1:3");
+            Ct)).ShouldBe($"1:{Operador}:1:{Operador}");
         (await AltaAsync(Alta("PAN01", [CodigoBarras("7790001")]))).Debe(HttpStatusCode.Created);
     }
 

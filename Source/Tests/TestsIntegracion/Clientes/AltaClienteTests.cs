@@ -81,12 +81,4 @@ public class AltaClienteTests(ApiFixture api) : PruebaCliente(api)
     public async Task Mail_con_formato_invalido_devuelve_400() =>
         (await AltaAsync(Alta("C01", "2310101010", [Direccion(null, "A")], [Mail("no-es-un-mail")])))
             .Debe(HttpStatusCode.BadRequest, "CLI_CONTACTO_INVALIDO");
-
-    [Fact]
-    public async Task Sin_usuario_devuelve_400_y_no_guarda_nada()
-    {
-        (await AltaAsync(Alta("C01", "2310101010", [Direccion(null, "A")], [], userId: 0))).Status.ShouldBe(HttpStatusCode.BadRequest);
-
-        (await ClientesGuardadosAsync()).ShouldBe(0);
-    }
 }

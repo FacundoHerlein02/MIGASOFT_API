@@ -20,7 +20,7 @@ public class AltaArticuloTests(ApiFixture api) : PruebaArticulo(api)
         guardado.GetProperty("codigos").EnumerateArray()
             .Select(c => $"{c.GetProperty("codigo").GetString()}:{c.GetProperty("esInterno").GetBoolean()}")
             .ShouldBe(["7790001:False", "INT-1:True"]);
-        (await Api.EscalarAsync<int>($"SELECT CreateUserId FROM Articulo WHERE Id = {respuesta.Id}", Ct)).ShouldBe(Usuario);
+        (await Api.EscalarAsync<int>($"SELECT CreateUserId FROM Articulo WHERE Id = {respuesta.Id}", Ct)).ShouldBe(Operador);
     }
 
     [Fact]
@@ -77,6 +77,6 @@ public class AltaArticuloTests(ApiFixture api) : PruebaArticulo(api)
 
     [Fact]
     public async Task Un_body_incompleto_devuelve_400_por_campo() =>
-        (await AltaAsync(Alta("PAN01", descripcion: "", userId: 0)))
+        (await AltaAsync(Alta("", descripcion: "")))
             .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA", "GEN_SOLICITUD_INVALIDA");
 }

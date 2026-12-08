@@ -1,7 +1,9 @@
+using ApiWeb.Autenticacion;
 using ApiWeb.Extensions;
 using ApiWeb.Presenters.Articulos;
 using BizArticulos.Commands;
 using BizArticulos.UseCases;
+using BizSeguridad.Domain;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ApiWeb.Controllers.Articulos;
@@ -19,6 +21,7 @@ public class StockArticulosController(
     /// <param name="pagina">Número de página, desde 1.</param>
     /// <param name="tamanio">Filas por página (1 a 200).</param>
     [HttpGet("stock", Name = "ListStockArticulos")]
+    [RequierePermiso(CodigosPermiso.StockVer)]
     public async Task<ActionResult> ListStock(
         [FromQuery] int? sucursalId, [FromQuery] int? articuloId, CancellationToken ct,
         [FromQuery] int pagina = 1, [FromQuery] int tamanio = 50)
@@ -36,6 +39,7 @@ public class StockArticulosController(
     /// <param name="pagina">Número de página, desde 1.</param>
     /// <param name="tamanio">Filas por página (1 a 200).</param>
     [HttpGet("kardex", Name = "ListKardexArticulos")]
+    [RequierePermiso(CodigosPermiso.StockVer)]
     public async Task<ActionResult> ListKardex(
         [FromQuery] int? articuloId, [FromQuery] int? sucursalId, [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta,
         [FromQuery] int? tipoComprobanteId, CancellationToken ct, [FromQuery] int pagina = 1, [FromQuery] int tamanio = 50)

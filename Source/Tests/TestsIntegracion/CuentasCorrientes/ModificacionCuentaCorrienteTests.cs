@@ -14,14 +14,14 @@ public class ModificacionCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorr
 
         var respuesta = (await ModificarAsync(cuenta.Id, new
         {
-            userId = 2, rowVersion = cuenta.RowVersion, limiteCredito = 5000m, observaciones = "editada", activo = false
+            rowVersion = cuenta.RowVersion, limiteCredito = 5000m, observaciones = "editada", activo = false
         })).Debe(HttpStatusCode.OK);
 
         respuesta.Data.GetProperty("limiteCredito").GetDecimal().ShouldBe(5000m);
         respuesta.Data.GetProperty("observaciones").GetString().ShouldBe("editada");
         respuesta.Data.GetProperty("activo").GetBoolean().ShouldBeFalse();
         respuesta.RowVersion.ShouldNotBe(cuenta.RowVersion);
-        (await Api.EscalarAsync<int>($"SELECT UpdatedUserId FROM ClienteCuentaCorriente WHERE Id = {cuenta.Id}", Ct)).ShouldBe(2);
+        (await Api.EscalarAsync<int>($"SELECT UpdatedUserId FROM ClienteCuentaCorriente WHERE Id = {cuenta.Id}", Ct)).ShouldBe(Operador);
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public class ModificacionCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorr
 
         (await ModificarAsync(cuenta.Id, new
         {
-            userId = 2, rowVersion = cuenta.RowVersion, limiteCredito = 1m, clienteId = otroCliente, monedaId = Catalogos.DolaresId
+            rowVersion = cuenta.RowVersion, limiteCredito = 1m, clienteId = otroCliente, monedaId = Catalogos.DolaresId
         })).Debe(HttpStatusCode.OK);
 
         var titular = await Api.EscalarAsync<string>(
@@ -46,7 +46,7 @@ public class ModificacionCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorr
     {
         var clienteId = await CrearClienteAsync("A01", "2310101010");
         var cuenta = await CrearCuentaAsync(clienteId, Catalogos.PesosId);
-        var cambio = new { userId = 2, rowVersion = cuenta.RowVersion, limiteCredito = 5000m, activo = true };
+        var cambio = new { rowVersion = cuenta.RowVersion, limiteCredito = 5000m, activo = true };
         (await ModificarAsync(cuenta.Id, cambio)).Debe(HttpStatusCode.OK);
 
         (await ModificarAsync(cuenta.Id, cambio)).Debe(HttpStatusCode.Conflict, "GEN_REGISTRO_MODIFICADO");
@@ -58,7 +58,7 @@ public class ModificacionCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorr
         var clienteId = await CrearClienteAsync("A01", "2310101010");
         var cuenta = await CrearCuentaAsync(clienteId, Catalogos.PesosId);
 
-        (await ModificarAsync(cuenta.Id, new { userId = 2, limiteCredito = 1m })).Status.ShouldBe(HttpStatusCode.BadRequest);
+        (await ModificarAsync(cuenta.Id, new { limiteCredito = 1m })).Status.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class ModificacionCuentaCorrienteTests(ApiFixture api) : PruebaCuentaCorr
         var clienteId = await CrearClienteAsync("A01", "2310101010");
         var cuenta = await CrearCuentaAsync(clienteId, Catalogos.PesosId);
 
-        (await ModificarAsync(Inexistente, new { userId = 2, rowVersion = cuenta.RowVersion }))
+        (await ModificarAsync(Inexistente, new { rowVersion = cuenta.RowVersion }))
             .Debe(HttpStatusCode.NotFound, "CCT_NO_ENCONTRADA");
     }
 }

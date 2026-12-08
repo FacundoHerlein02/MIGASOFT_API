@@ -8,9 +8,6 @@ namespace ApiWeb.Contracts.Clientes;
 /// </summary>
 public sealed record AddClienteRequest : IDatosClienteRequest
 {
-    /// <summary>Usuario que realiza el alta. La API no tiene autenticación: lo informa la UI.</summary>
-    public int UserId { get; init; }
-
     public string Codigo { get; init; } = string.Empty;
 
     public string CUIT { get; init; } = string.Empty;

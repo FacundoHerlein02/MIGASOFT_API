@@ -23,6 +23,13 @@ public static class Errors
         public static readonly AppError RegistroModificado =
             new(ErrorType.Conflict, "GEN_REGISTRO_MODIFICADO", "Otro usuario modificó el registro. Recargá los datos e intentá de nuevo.");
 
+        // Los dos los responde el pipeline (LimitesExtensions), antes de llegar a un controller.
+        public static readonly AppError SolicitudDemasiadoGrande =
+            new(ErrorType.PayloadTooLarge, "GEN_SOLICITUD_DEMASIADO_GRANDE", "La solicitud supera el tamaño permitido.");
+
+        public static readonly AppError TiempoAgotado =
+            new(ErrorType.Timeout, "GEN_TIEMPO_AGOTADO", "La operación tardó demasiado y se canceló. Intentá de nuevo.");
+
         public static AppError ArgumentoInvalido(string detalle) =>
             new(ErrorType.Validation, "GEN_ARGUMENTO_INVALIDO", detalle);
 
@@ -258,9 +265,51 @@ public static class Errors
         public static readonly AppError AutoBaja =
             new(ErrorType.Business, "SEG_AUTOBAJA", "Un usuario no puede desactivarse ni darse de baja a sí mismo.");
 
+        public static AppError ClaveLongitud(int minima, int maxima) =>
+            new(ErrorType.Validation, "SEG_CLAVE_LONGITUD", $"La clave tiene que tener entre {minima} y {maxima} caracteres.");
+
+        public static readonly AppError ClaveContieneUsuario =
+            new(ErrorType.Validation, "SEG_CLAVE_CONTIENE_USUARIO", "La clave no puede contener el nombre de usuario.");
+
+        public static readonly AppError ClaveIgualActual =
+            new(ErrorType.Validation, "SEG_CLAVE_IGUAL_ACTUAL", "La clave nueva tiene que ser distinta de la actual.");
+
+        // 422 y no 401: el token sigue valiendo, lo que está mal es el dato que se tipeó.
+        public static readonly AppError ClaveActualIncorrecta =
+            new(ErrorType.Business, "SEG_CLAVE_ACTUAL_INCORRECTA", "La clave actual es incorrecta.");
+
+        public static readonly AppError DebeCambiarClave =
+            new(ErrorType.Forbidden, "SEG_DEBE_CAMBIAR_CLAVE", "Tenés que cambiar la clave temporal antes de seguir.");
+
+        public static readonly AppError SinPermiso =
+            new(ErrorType.Forbidden, "SEG_SIN_PERMISO", "No tenés permiso para esta operación.");
+
+        // El mismo para usuario inexistente, clave incorrecta e inactivo: no revela qué usuarios existen.
+        public static readonly AppError CredencialesInvalidas =
+            new(ErrorType.Unauthorized, "SEG_CREDENCIALES_INVALIDAS", "Usuario o clave incorrectos.");
+
+        public static AppError UsuarioBloqueado(int minutos) =>
+            new(ErrorType.Unauthorized, "SEG_USUARIO_BLOQUEADO",
+                $"Usuario bloqueado por intentos fallidos. Probá de nuevo en {minutos} {(minutos == 1 ? "minuto" : "minutos")}.");
+
+        public static readonly AppError SesionInvalida =
+            new(ErrorType.Unauthorized, "SEG_SESION_INVALIDA", "La sesión venció o se cerró. Iniciá sesión de nuevo.");
+
+        public static readonly AppError DemasiadosIntentos =
+            new(ErrorType.TooManyRequests, "SEG_DEMASIADOS_INTENTOS", "Demasiados intentos de ingreso. Esperá un minuto y probá de nuevo.");
+
         public static readonly AppError UltimoAdministrador =
             new(ErrorType.Business, "SEG_ULTIMO_ADMINISTRADOR",
                 "El cambio dejaría al sistema sin ningún administrador activo. Tiene que quedar al menos uno.");
+
+        // crear-admin es solo para el primero: los demás se crean desde el sistema con ese administrador.
+        public static readonly AppError AdministradorExistente =
+            new(ErrorType.Conflict, "SEG_ADMINISTRADOR_EXISTENTE",
+                "Ya hay un administrador activo. Creá los usuarios desde el sistema; si nadie puede ingresar, usá resetear-clave.");
+
+        public static readonly AppError GrupoAdministradoresNoDisponible =
+            new(ErrorType.Business, "SEG_GRUPO_ADMINISTRADORES_NO_DISPONIBLE",
+                "El grupo ADMINISTRADORES no existe, está inactivo o no tiene el permiso USUARIOS_ADMINISTRAR.");
 
         public static AppError ReferenciaInexistente(string campo, int id) =>
             new(ErrorType.Validation, "SEG_REFERENCIA_INEXISTENTE", $"No existe {campo} vigente con id {id}.");

@@ -12,9 +12,8 @@ public abstract class PruebaCliente(ApiFixture api) : PruebaIntegracion(api)
     protected Task<RespuestaApi> AltaAsync(object cuerpo) => Api.PostAsync(Ruta, cuerpo, Ct);
 
     protected object Alta(string codigo, string cuitBase, object[] direcciones, object[] contactos,
-        object? cuentaCorriente = null, int userId = Usuario, int? categoriaIvaId = null, string? cuit = null) => new
+        object? cuentaCorriente = null, int? categoriaIvaId = null, string? cuit = null) => new
     {
-        userId,
         codigo,
         cuit = cuit ?? Cuit.Valido(cuitBase),
         razonSocial = RazonSocial(codigo),
@@ -39,7 +38,6 @@ public abstract class PruebaCliente(ApiFixture api) : PruebaIntegracion(api)
         string? rowVersion = null, bool sinVersion = false, string? razonSocial = null, string? cuit = null) =>
         Api.PutAsync($"{Ruta}/{detalle.GetProperty("id").GetInt32()}", new
         {
-            userId = 2,
             rowVersion = sinVersion ? null : rowVersion ?? detalle.GetProperty("rowVersion").GetString(),
             codigo = detalle.GetProperty("codigo").GetString(),
             cuit = cuit ?? detalle.GetProperty("cuit").GetString(),
@@ -58,10 +56,10 @@ public abstract class PruebaCliente(ApiFixture api) : PruebaIntegracion(api)
             d.GetProperty("id").GetInt32(), d.GetProperty("calle").GetString()!,
             d.GetProperty("esPrincipal").GetBoolean(), d.GetProperty("tipoDireccionId").GetInt32()))];
 
-    protected Task<RespuestaApi> BorrarAsync(int clienteId, string? rowVersion, int userId = 3) =>
+    protected Task<RespuestaApi> BorrarAsync(int clienteId, string? rowVersion) =>
         Api.DeleteAsync(rowVersion is null
-            ? $"{Ruta}/{clienteId}?userId={userId}"
-            : $"{Ruta}/{clienteId}?userId={userId}&rowVersion={Uri.EscapeDataString(rowVersion)}", Ct);
+            ? $"{Ruta}/{clienteId}"
+            : $"{Ruta}/{clienteId}?rowVersion={Uri.EscapeDataString(rowVersion)}", Ct);
 
     protected Task<int> ClientesGuardadosAsync() => Api.EscalarAsync<int>("SELECT COUNT(*) FROM Cliente", Ct);
 

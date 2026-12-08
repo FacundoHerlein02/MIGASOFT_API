@@ -11,8 +11,6 @@ public class AddTransferenciaStockRequestValidator : AbstractValidator<AddTransf
 {
     public AddTransferenciaStockRequestValidator()
     {
-        RuleFor(r => r.UserId).GreaterThan(0).WithMessage("El usuario es obligatorio.");
-
         RuleFor(r => r.SucursalOrigenId).GreaterThan(0).WithMessage("La sucursal de origen es obligatoria.");
 
         RuleFor(r => r.SucursalDestinoId).GreaterThan(0).WithMessage("La sucursal de destino es obligatoria.");

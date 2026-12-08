@@ -3,6 +3,34 @@ namespace BizSeguridad.Domain;
 /// <summary>Códigos de los permisos que usa el código. Deben existir en la semilla de DataBase/Tablas/Permiso.sql.</summary>
 public static class CodigosPermiso
 {
+    public const string ClientesVer = "CLIENTES_VER";
+    public const string ClientesAlta = "CLIENTES_ALTA";
+    public const string ClientesModificar = "CLIENTES_MODIFICAR";
+    public const string ClientesBaja = "CLIENTES_BAJA";
+
+    /// <summary>Los de cuentas corrientes cubren también a sus autorizados.</summary>
+    public const string CuentasCorrientesVer = "CUENTAS_CORRIENTES_VER";
+    public const string CuentasCorrientesAlta = "CUENTAS_CORRIENTES_ALTA";
+    public const string CuentasCorrientesModificar = "CUENTAS_CORRIENTES_MODIFICAR";
+    public const string CuentasCorrientesBaja = "CUENTAS_CORRIENTES_BAJA";
+
+    public const string ArticulosVer = "ARTICULOS_VER";
+    public const string ArticulosAlta = "ARTICULOS_ALTA";
+    public const string ArticulosModificar = "ARTICULOS_MODIFICAR";
+    public const string ArticulosBaja = "ARTICULOS_BAJA";
+
+    /// <summary>Stock general, kardex de artículos y movimientos de stock.</summary>
+    public const string StockVer = "STOCK_VER";
+    public const string StockAjustar = "STOCK_AJUSTAR";
+    public const string StockTransferir = "STOCK_TRANSFERIR";
+
+    /// <summary>Envases, su stock y su kardex.</summary>
+    public const string EnvasesVer = "ENVASES_VER";
+    public const string EnvasesAlta = "ENVASES_ALTA";
+    public const string EnvasesModificar = "ENVASES_MODIFICAR";
+    public const string EnvasesBaja = "ENVASES_BAJA";
+    public const string EnvasesMovimientos = "ENVASES_MOVIMIENTOS";
+
     /// <summary>Administrar usuarios, grupos y permisos. Quien lo tiene efectivo es administrador.</summary>
     public const string UsuariosAdministrar = "USUARIOS_ADMINISTRAR";
 }

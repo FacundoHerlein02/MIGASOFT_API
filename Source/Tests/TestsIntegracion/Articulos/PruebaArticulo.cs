@@ -48,7 +48,6 @@ public abstract class PruebaArticulo(ApiFixture api) : PruebaIntegracion(api)
     protected Task<RespuestaApi> AjusteAsync(int tipoComprobanteId, object[] lineas, int? sucursalId = null, string? observaciones = null) =>
         Api.PostAsync("MIGASOFT/movimientos-stock", new
         {
-            userId = Usuario,
             tipoComprobanteId,
             sucursalId = sucursalId ?? Catalogos.SucursalId,
             observaciones,
@@ -60,7 +59,6 @@ public abstract class PruebaArticulo(ApiFixture api) : PruebaIntegracion(api)
         string? observaciones = null) =>
         Api.PostAsync("MIGASOFT/transferencias-stock", new
         {
-            userId = Usuario,
             sucursalOrigenId = sucursalOrigenId ?? Catalogos.SucursalId,
             sucursalDestinoId,
             observaciones,
@@ -84,9 +82,8 @@ public abstract class PruebaArticulo(ApiFixture api) : PruebaIntegracion(api)
             $"SELECT Stock FROM ArticuloStock WHERE ArticuloId = {articuloId} AND SucursalId = {sucursalId ?? Catalogos.SucursalId}", Ct);
 
     protected object Alta(string codigo, object[]? codigos = null, string tipo = "P", int? unidadMedidaId = null,
-        bool controlaStock = true, int? alicuotaIvaId = null, string descripcion = "Pan francés", int userId = Usuario) => new
+        bool controlaStock = true, int? alicuotaIvaId = null, string descripcion = "Pan francés") => new
     {
-        userId,
         codigo,
         descripcion,
         articuloTipoId = tipo,
@@ -113,7 +110,6 @@ public abstract class PruebaArticulo(ApiFixture api) : PruebaIntegracion(api)
         int? unidadMedidaId = null, bool? controlaStock = null, string? rowVersion = null) =>
         Api.PutAsync($"{Ruta}/{detalle.GetProperty("id").GetInt32()}", new
         {
-            userId = 2,
             rowVersion = rowVersion ?? detalle.GetProperty("rowVersion").GetString(),
             codigo = detalle.GetProperty("codigo").GetString(),
             descripcion = descripcion ?? detalle.GetProperty("descripcion").GetString(),
@@ -134,10 +130,10 @@ public abstract class PruebaArticulo(ApiFixture api) : PruebaIntegracion(api)
         detalle.GetProperty("codigos").EnumerateArray()
             .Single(c => c.GetProperty("codigo").GetString() == codigo).GetProperty("id").GetInt32();
 
-    protected Task<RespuestaApi> BorrarAsync(int articuloId, string? rowVersion, int userId = 3) =>
+    protected Task<RespuestaApi> BorrarAsync(int articuloId, string? rowVersion) =>
         Api.DeleteAsync(rowVersion is null
-            ? $"{Ruta}/{articuloId}?userId={userId}"
-            : $"{Ruta}/{articuloId}?userId={userId}&rowVersion={Uri.EscapeDataString(rowVersion)}", Ct);
+            ? $"{Ruta}/{articuloId}"
+            : $"{Ruta}/{articuloId}?rowVersion={Uri.EscapeDataString(rowVersion)}", Ct);
 
     // Todavía no hay registro de movimientos (Fase 3): el stock y el kardex se cargan por SQL.
     protected Task CargarStockAsync(int articuloId, decimal stock, int? sucursalId = null) =>

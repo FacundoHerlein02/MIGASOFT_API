@@ -11,9 +11,6 @@ namespace DCSeguridad.Repository;
 
 public class UsuarioRepository(AppDbContext dbContext, TimeProvider timeProvider) : IUsuarioRepository
 {
-    // Motivo de UsuarioSesion.MotivoRevocacion cuando la revoca un evento de seguridad (baja, desactivación).
-    private const string MotivoRevocacionSeguridad = "SEGURIDAD";
-
     private static readonly Dictionary<string, AppError> ErroresPorIndice = new()
     {
         ["UX_Usuario_NombreUsuario"] = Errors.Seguridad.NombreUsuarioEnUso,
@@ -123,7 +120,7 @@ public class UsuarioRepository(AppDbContext dbContext, TimeProvider timeProvider
         return filas == 0 ? Result.Failure(Errors.Generales.RegistroModificado) : Result.Success();
     }
 
-    public async Task InvalidarSesionesAsync(int usuarioId, CancellationToken ct)
+    public async Task InvalidarSesionesAsync(int usuarioId, Guid? salvoSesionId, CancellationToken ct)
     {
         var ahoraUtc = AhoraUtc;
         var stampNuevo = Guid.NewGuid();
@@ -133,10 +130,27 @@ public class UsuarioRepository(AppDbContext dbContext, TimeProvider timeProvider
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.SecurityStamp, stampNuevo), ct);
 
         await dbContext.UsuarioSesion
-            .Where(s => s.UsuarioId == usuarioId && s.UsadoDateUtc == null && s.RevocadoDateUtc == null)
+            .Where(s => s.UsuarioId == usuarioId && s.UsadoDateUtc == null && s.RevocadoDateUtc == null
+                && (salvoSesionId == null || s.FamiliaId != salvoSesionId.Value))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.RevocadoDateUtc, ahoraUtc)
-                .SetProperty(x => x.MotivoRevocacion, MotivoRevocacionSeguridad), ct);
+                .SetProperty(x => x.MotivoRevocacion, MotivosRevocacion.Seguridad), ct);
+    }
+
+    public async Task<bool> GuardarClaveAsync(GuardadoClaveCommand guardado, CancellationToken ct)
+    {
+        var ahoraUtc = AhoraUtc;
+        var stampLeido = guardado.SecurityStampLeido;
+        var filas = await dbContext.Usuario
+            .Where(u => u.Id == guardado.UsuarioId && !u.IsDeleted && (stampLeido == null || u.SecurityStamp == stampLeido))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.ClaveHash, guardado.ClaveHash)
+                .SetProperty(u => u.DebeCambiarClave, guardado.DebeCambiarClave)
+                .SetProperty(u => u.IntentosFallidos, 0)
+                .SetProperty(u => u.BloqueadoHastaDateUtc, (DateTime?)null)
+                .SetProperty(u => u.UpdatedUserId, (int?)guardado.ActorUserId)
+                .SetProperty(u => u.UpdatedDateUtc, (DateTime?)ahoraUtc), ct);
+        return filas > 0;
     }
 
     public async Task<Result<UsuarioDetalle>> GetDetalleAsync(int id, CancellationToken ct)

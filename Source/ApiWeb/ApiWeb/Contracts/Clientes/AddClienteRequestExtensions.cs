@@ -5,8 +5,8 @@ namespace ApiWeb.Contracts.Clientes;
 
 public static class AddClienteRequestExtensions
 {
-    public static AltaClienteCommand ToCommand(this AddClienteRequest request) => new(
-        request.UserId,
+    public static AltaClienteCommand ToCommand(this AddClienteRequest request, int usuarioId) => new(
+        usuarioId,
         new Cliente
         {
             Codigo = request.Codigo,

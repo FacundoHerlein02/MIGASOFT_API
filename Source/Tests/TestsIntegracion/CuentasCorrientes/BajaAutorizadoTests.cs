@@ -56,13 +56,13 @@ public class BajaAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
     {
         var autorizado = await CrearAutorizadoAsync();
 
-        (await DesvincularAsync(autorizado.Id, autorizado.RowVersion, userId: 3)).Debe(HttpStatusCode.OK);
+        (await DesvincularAsync(autorizado.Id, autorizado.RowVersion)).Debe(HttpStatusCode.OK);
 
         var estado = await Api.EscalarAsync<string>($"""
             SELECT CONCAT(CAST(IsDeleted AS int), '/', DeletedUserId, '/', IIF(DeletedDateUtc IS NULL, 'sin fecha', 'con fecha'))
             FROM ClienteCuentaCorrienteAutorizado WHERE Id = {autorizado.Id}
             """, Ct);
-        estado.ShouldBe("1/3/con fecha");
+        estado.ShouldBe($"1/{Operador}/con fecha");
         (await GetAutorizadoAsync(autorizado.Id)).Debe(HttpStatusCode.NotFound, "CCT_AUTORIZADO_NO_ENCONTRADO");
         (await DesvincularAsync(autorizado.Id, autorizado.RowVersion)).Debe(HttpStatusCode.NotFound, "CCT_AUTORIZADO_NO_ENCONTRADO");
     }
@@ -71,7 +71,7 @@ public class BajaAutorizadoTests(ApiFixture api) : PruebaAutorizado(api)
     public async Task Con_la_version_vieja_devuelve_409_y_sin_version_400()
     {
         var autorizado = await CrearAutorizadoAsync();
-        (await ModificarAutorizadoAsync(autorizado.Id, new { userId = 2, rowVersion = autorizado.RowVersion, observaciones = "Cambio" }))
+        (await ModificarAutorizadoAsync(autorizado.Id, new { rowVersion = autorizado.RowVersion, observaciones = "Cambio" }))
             .Debe(HttpStatusCode.OK);
 
         (await DesvincularAsync(autorizado.Id, autorizado.RowVersion)).Debe(HttpStatusCode.Conflict, "GEN_REGISTRO_MODIFICADO");

@@ -3,9 +3,6 @@ namespace ApiWeb.Contracts.Seguridad;
 /// <summary>Estado final de un grupo: los permisos que no vienen se le quitan. El código no cambia.</summary>
 public sealed record UpdateGrupoRequest : IDatosGrupoRequest
 {
-    /// <summary>Usuario que modifica. Hasta que entre el login lo informa la UI.</summary>
-    public int UserId { get; init; }
-
     /// <summary>El rowVersion que vino en el GET, sin tocar.</summary>
     public byte[] RowVersion { get; init; } = [];
 

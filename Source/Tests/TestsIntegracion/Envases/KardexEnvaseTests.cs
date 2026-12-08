@@ -31,7 +31,7 @@ public class KardexEnvaseTests(ApiFixture api) : PruebaEnvase(api)
         (await SaldoAsync(clienteId)).ShouldBe(4);
         // La fila de saldo nueva lleva su autor: antes quedaba en 0, un usuario que no existe.
         (await Api.EscalarAsync<int>($"SELECT CreateUserId FROM ClienteEnvaseSaldo WHERE ClienteId = {clienteId}", Ct))
-            .ShouldBe(Usuario);
+            .ShouldBe(Operador);
     }
 
     [Fact]

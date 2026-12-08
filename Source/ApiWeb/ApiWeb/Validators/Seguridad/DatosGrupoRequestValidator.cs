@@ -8,8 +8,6 @@ public class DatosGrupoRequestValidator : AbstractValidator<IDatosGrupoRequest>
 {
     public DatosGrupoRequestValidator()
     {
-        RuleFor(r => r.UserId).GreaterThan(0).WithMessage("El usuario es obligatorio.");
-
         RuleFor(r => r.Nombre)
             .NotEmpty().WithMessage("El nombre del grupo es obligatorio.")
             .MaximumLength(60).WithMessage("El nombre del grupo no debe superar los 60 caracteres.");

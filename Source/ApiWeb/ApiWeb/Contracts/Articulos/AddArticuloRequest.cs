@@ -3,9 +3,6 @@ namespace ApiWeb.Contracts.Articulos;
 /// <summary>Alta de un artículo con sus códigos.</summary>
 public sealed record AddArticuloRequest : IDatosArticuloRequest
 {
-    /// <summary>Usuario que da de alta. La API no tiene autenticación: lo informa la UI.</summary>
-    public int UserId { get; init; }
-
     public string Codigo { get; init; } = string.Empty;
 
     public string Descripcion { get; init; } = string.Empty;

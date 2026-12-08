@@ -28,7 +28,7 @@ CREATE TABLE UsuarioEventoSeguridad
 	CHECK (Tipo IN (
 		'LOGIN_OK',             -- ingreso correcto
 		'LOGIN_FALLIDO',        -- usuario o clave incorrectos
-		'LOGIN_RECHAZADO',      -- clave correcta, pero el usuario esta bloqueado o inactivo
+		'LOGIN_RECHAZADO',      -- usuario bloqueado (no se verifica la clave), o inactivo con la clave correcta
 		'BLOQUEO',              -- se bloqueo por intentos fallidos
 		'LOGOUT',
 		'REUSO_TOKEN',          -- llego un refresh token ya usado: se revoco la familia

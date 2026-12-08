@@ -30,7 +30,7 @@ public abstract class PruebaAutorizado(ApiFixture api) : PruebaCuentaCorriente(a
 
     /// <summary>Alta válida por la API. Devuelve la respuesta, con el Id y el RowVersion del autorizado.</summary>
     protected async Task<RespuestaApi> CrearAutorizadoAsync(int? clienteId = null, int? cuentaId = null) =>
-        (await AutorizarAsync(cuentaId ?? CuentaId, new { userId = Usuario, clienteId = clienteId ?? ClienteAutorizable }))
+        (await AutorizarAsync(cuentaId ?? CuentaId, new { clienteId = clienteId ?? ClienteAutorizable }))
             .Debe(HttpStatusCode.Created);
 
     protected Task<RespuestaApi> GetAutorizadoAsync(int id, int? cuentaId = null) =>
@@ -41,11 +41,10 @@ public abstract class PruebaAutorizado(ApiFixture api) : PruebaCuentaCorriente(a
     protected Task<RespuestaApi> ModificarAutorizadoAsync(int id, object cuerpo) =>
         Api.PutAsync($"{RutaAutorizados(CuentaId)}/{id}", cuerpo, Ct);
 
-    protected Task<RespuestaApi> DesvincularAsync(int id, string? rowVersion, int userId = 3)
-    {
-        var version = rowVersion is null ? string.Empty : $"&rowVersion={Uri.EscapeDataString(rowVersion)}";
-        return Api.DeleteAsync($"{RutaAutorizados(CuentaId)}/{id}?userId={userId}{version}", Ct);
-    }
+    protected Task<RespuestaApi> DesvincularAsync(int id, string? rowVersion) =>
+        Api.DeleteAsync(rowVersion is null
+            ? $"{RutaAutorizados(CuentaId)}/{id}"
+            : $"{RutaAutorizados(CuentaId)}/{id}?rowVersion={Uri.EscapeDataString(rowVersion)}", Ct);
 
     protected Task<int> AutorizadosVivosAsync() => Api.EscalarAsync<int>(
         $"SELECT COUNT(*) FROM ClienteCuentaCorrienteAutorizado WHERE ClienteCuentaCorrienteId = {CuentaId} AND IsDeleted = 0", Ct);

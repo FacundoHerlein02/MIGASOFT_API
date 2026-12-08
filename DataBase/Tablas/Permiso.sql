@@ -77,6 +77,11 @@ FROM (VALUES
 	('ENVASES_MODIFICAR',           'Modificar envases',                           'Envases'),
 	('ENVASES_BAJA',                'Dar de baja envases',                         'Envases'),
 	('ENVASES_MOVIMIENTOS',         'Cargar movimientos de envases',               'Envases'),
-	('USUARIOS_ADMINISTRAR',        'Administrar usuarios, grupos y permisos',     'Seguridad')
+	('USUARIOS_ADMINISTRAR',        'Administrar usuarios, grupos y permisos',     'Seguridad'),
+	/* Solo para los catalogos de negocio (tipos de articulo, unidades de medida, etc.). Los catalogos de sistema
+	   (alicuotas de IVA, tipos de movimiento, tipos de ajuste) no tienen ABM: se cargan solo por script. */
+	('CATALOGOS_ALTA',              'Dar de alta valores de los catalogos',        'Catalogos'),
+	('CATALOGOS_MODIFICAR',         'Modificar valores de los catalogos',          'Catalogos'),
+	('CATALOGOS_BAJA',              'Dar de baja valores de los catalogos',        'Catalogos')
 ) AS v (Codigo, Descripcion, Modulo)
 WHERE NOT EXISTS (SELECT 1 FROM Permiso p WHERE p.Codigo = v.Codigo AND p.IsDeleted = 0);

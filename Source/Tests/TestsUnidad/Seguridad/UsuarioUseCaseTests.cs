@@ -102,7 +102,7 @@ public class UsuarioUseCaseTests
     {
         (await _modificacion.ExecuteAsync(Modificacion(activo: false), _ct)).IsSuccess.ShouldBeTrue();
 
-        await _usuarios.Received(1).InvalidarSesionesAsync(UsuarioId, Arg.Any<CancellationToken>());
+        await _usuarios.Received(1).InvalidarSesionesAsync(UsuarioId, null, Arg.Any<CancellationToken>());
         await _eventos.Received(1).RegistrarAsync(
             new EventoSeguridad(UsuarioId, TiposEventoSeguridad.Desactivacion, Actor), Arg.Any<CancellationToken>());
     }
@@ -114,7 +114,7 @@ public class UsuarioUseCaseTests
 
         (await _modificacion.ExecuteAsync(Modificacion(), _ct)).IsSuccess.ShouldBeTrue();
 
-        await _usuarios.DidNotReceive().InvalidarSesionesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await _usuarios.DidNotReceive().InvalidarSesionesAsync(Arg.Any<int>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
         await _eventos.Received(1).RegistrarAsync(
             new EventoSeguridad(UsuarioId, TiposEventoSeguridad.Activacion, Actor), Arg.Any<CancellationToken>());
     }
@@ -191,7 +191,7 @@ public class UsuarioUseCaseTests
     {
         (await _baja.ExecuteAsync(new BajaUsuarioCommand(Actor, UsuarioId, Version), _ct)).IsSuccess.ShouldBeTrue();
 
-        await _usuarios.Received(1).InvalidarSesionesAsync(UsuarioId, Arg.Any<CancellationToken>());
+        await _usuarios.Received(1).InvalidarSesionesAsync(UsuarioId, null, Arg.Any<CancellationToken>());
         await _eventos.Received(1).RegistrarAsync(new EventoSeguridad(UsuarioId, TiposEventoSeguridad.Baja, Actor), Arg.Any<CancellationToken>());
     }
 

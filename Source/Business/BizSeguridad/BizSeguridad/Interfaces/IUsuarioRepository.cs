@@ -22,8 +22,17 @@ public interface IUsuarioRepository
     /// <summary>Baja lógica. Si ya no existe o cambió su versión → GEN_REGISTRO_MODIFICADO.</summary>
     Task<Result> SoftDeleteAsync(int userId, int id, byte[] rowVersion, CancellationToken ct);
 
-    /// <summary>Invalida todo lo emitido para el usuario: SecurityStamp nuevo y sesiones abiertas revocadas.</summary>
-    Task InvalidarSesionesAsync(int usuarioId, CancellationToken ct);
+    /// <summary>
+    /// Invalida todo lo emitido para el usuario: SecurityStamp nuevo y sesiones abiertas revocadas, salvo
+    /// <paramref name="salvoSesionId"/> si viene (la sesión que cambió la clave sigue abierta).
+    /// </summary>
+    Task InvalidarSesionesAsync(int usuarioId, Guid? salvoSesionId, CancellationToken ct);
+
+    /// <summary>
+    /// Guarda el hash de la clave nueva y desbloquea al usuario (intentos en cero). Devuelve false si el usuario ya no
+    /// existe (se dio de baja en el medio) o, si el comando trae el stamp leído, si el usuario cambió desde entonces.
+    /// </summary>
+    Task<bool> GuardarClaveAsync(GuardadoClaveCommand guardado, CancellationToken ct);
 
     /// <summary>Detalle del usuario. 404 si no existe.</summary>
     Task<Result<UsuarioDetalle>> GetDetalleAsync(int id, CancellationToken ct);

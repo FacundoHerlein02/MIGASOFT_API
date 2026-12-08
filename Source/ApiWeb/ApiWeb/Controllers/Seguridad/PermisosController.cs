@@ -1,5 +1,7 @@
+using ApiWeb.Autenticacion;
 using ApiWeb.Extensions;
 using ApiWeb.Presenters.Seguridad;
+using BizSeguridad.Domain;
 using BizSeguridad.UseCases;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,6 +14,7 @@ public class PermisosController(GetPermisosUseCase getPermisosUseCase) : Control
 {
     /// <summary>Devuelve los permisos vigentes, ordenados por módulo y código.</summary>
     [HttpGet(Name = "ListPermisos")]
+    [RequierePermiso(CodigosPermiso.UsuariosAdministrar)]
     public async Task<ActionResult> List(CancellationToken ct)
     {
         var resultado = await getPermisosUseCase.ExecuteAsync(ct);

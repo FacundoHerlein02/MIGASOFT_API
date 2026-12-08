@@ -57,7 +57,7 @@ public class UpdateUsuarioUseCase(
             {
                 // Inactivo no puede ingresar: lo que ya tiene emitido deja de servir en el momento.
                 if (!comando.Activo)
-                    await usuarioRepository.InvalidarSesionesAsync(comando.Id, token);
+                    await usuarioRepository.InvalidarSesionesAsync(comando.Id, null, token);
                 await eventoRepository.RegistrarAsync(new EventoSeguridad(comando.Id,
                     comando.Activo ? TiposEventoSeguridad.Activacion : TiposEventoSeguridad.Desactivacion, comando.UserId), token);
             }

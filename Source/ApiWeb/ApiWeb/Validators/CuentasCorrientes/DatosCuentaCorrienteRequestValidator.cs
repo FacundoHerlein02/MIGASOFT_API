@@ -8,8 +8,6 @@ public class DatosCuentaCorrienteRequestValidator : AbstractValidator<IDatosCuen
 {
     public DatosCuentaCorrienteRequestValidator()
     {
-        RuleFor(r => r.UserId).GreaterThan(0).WithMessage("El usuario es obligatorio.");
-
         RuleFor(r => r.LimiteCredito)
             .GreaterThanOrEqualTo(0).When(r => r.LimiteCredito.HasValue)
             .WithMessage("El límite de crédito no puede ser negativo.");

@@ -18,7 +18,8 @@ public class MovimientoKardexRequestValidator : AbstractValidator<MovimientoKard
             .GreaterThan(0).WithMessage("El ID del envase debe ser un número válido mayor que cero.");
 
         RuleFor(m => m.TipoMovimientoId)
-            .NotEmpty().WithMessage("El ID del tipo de movimiento debe ser válido.");
+            .NotEmpty().WithMessage("El ID del tipo de movimiento debe ser válido.")
+            .Length(1).WithMessage("El tipo de movimiento es una sola letra.");
 
         RuleFor(m => m.SucursalId)
             .GreaterThan(0).WithMessage("El ID de la sucursal debe ser un número válido mayor que cero.");

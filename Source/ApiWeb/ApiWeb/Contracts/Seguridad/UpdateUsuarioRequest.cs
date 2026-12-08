@@ -5,9 +5,6 @@ namespace ApiWeb.Contracts.Seguridad;
 /// </summary>
 public sealed record UpdateUsuarioRequest : IDatosUsuarioRequest
 {
-    /// <summary>Usuario que modifica. Hasta que entre el login lo informa la UI.</summary>
-    public int UserId { get; init; }
-
     /// <summary>El rowVersion que vino en el GET, sin tocar.</summary>
     public byte[] RowVersion { get; init; } = [];
 

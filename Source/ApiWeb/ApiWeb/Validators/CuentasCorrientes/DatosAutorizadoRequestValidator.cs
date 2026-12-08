@@ -8,8 +8,6 @@ public class DatosAutorizadoRequestValidator : AbstractValidator<IDatosAutorizad
 {
     public DatosAutorizadoRequestValidator()
     {
-        RuleFor(r => r.UserId).GreaterThan(0).WithMessage("El usuario es obligatorio.");
-
         RuleFor(r => r.Observaciones)
             .MaximumLength(200).WithMessage("Las observaciones no deben superar los 200 caracteres.");
     }

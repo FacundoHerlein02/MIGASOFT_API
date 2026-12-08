@@ -31,8 +31,9 @@ public class UsuariosTests(ApiFixture api) : PruebaSeguridad(api)
         creado.TryGetProperty("claveHash", out _).ShouldBeFalse();
         creado.TryGetProperty("securityStamp", out _).ShouldBeFalse();
 
+        var adminId = await AdministradorTestsIdAsync();
         (await Api.EscalarAsync<int>(
-            $"SELECT COUNT(*) FROM UsuarioEventoSeguridad WHERE UsuarioId = {respuesta.Id} AND Tipo = 'ALTA' AND ActorUserId = {Usuario}", Ct))
+            $"SELECT COUNT(*) FROM UsuarioEventoSeguridad WHERE UsuarioId = {respuesta.Id} AND Tipo = 'ALTA' AND ActorUserId = {adminId}", Ct))
             .ShouldBe(1);
     }
 
@@ -100,8 +101,9 @@ public class UsuariosTests(ApiFixture api) : PruebaSeguridad(api)
         (await ModificarUsuarioAsync(usuario, nombreUsuario: "aperez")).Debe(HttpStatusCode.OK).Data
             .GetProperty("nombreUsuario").GetString().ShouldBe("aperez");
 
+        var adminId = await AdministradorTestsIdAsync();
         (await Api.EscalarAsync<string>(
-            $"SELECT Detalle FROM UsuarioEventoSeguridad WHERE UsuarioId = {id} AND Tipo = 'NOMBRE_USUARIO_MODIFICADO' AND ActorUserId = {Usuario}",
+            $"SELECT Detalle FROM UsuarioEventoSeguridad WHERE UsuarioId = {id} AND Tipo = 'NOMBRE_USUARIO_MODIFICADO' AND ActorUserId = {adminId}",
             Ct)).ShouldBe("aprez -> aperez");
         // El nombre viejo queda libre para otro.
         (await AltaUsuarioAsync("aprez")).Debe(HttpStatusCode.Created);
@@ -153,11 +155,14 @@ public class UsuariosTests(ApiFixture api) : PruebaSeguridad(api)
     [Fact]
     public async Task Nadie_puede_desactivarse_ni_darse_de_baja_a_si_mismo()
     {
-        var usuario = await CrearUsuarioAsync("aperez");
-        var id = usuario.GetProperty("id").GetInt32();
+        // "Sí mismo" es el usuario del token: el administrador de los tests actúa sobre su propia ficha. Con otro
+        // administrador activo la guardia del último no salta: lo que frena es la autobaja.
+        await CrearAdministradorAsync("admin2");
+        var id = await AdministradorTestsIdAsync();
+        var usuario = await UsuarioAsync(id);
 
-        (await ModificarUsuarioAsync(usuario, actor: id, activo: false)).Debe((HttpStatusCode)422, "SEG_AUTOBAJA");
-        (await BajaUsuarioAsync(usuario, actor: id)).Debe((HttpStatusCode)422, "SEG_AUTOBAJA");
+        (await ModificarUsuarioAsync(usuario, activo: false)).Debe((HttpStatusCode)422, "SEG_AUTOBAJA");
+        (await BajaUsuarioAsync(usuario)).Debe((HttpStatusCode)422, "SEG_AUTOBAJA");
 
         (await UsuarioAsync(id)).GetProperty("activo").GetBoolean().ShouldBeTrue();
     }
@@ -168,8 +173,8 @@ public class UsuariosTests(ApiFixture api) : PruebaSeguridad(api)
         var sistema = await UsuarioAsync(1);
         sistema.GetProperty("esSistema").GetBoolean().ShouldBeTrue();
 
-        (await ModificarUsuarioAsync(sistema, actor: 2)).Debe((HttpStatusCode)422, "SEG_USUARIO_SISTEMA");
-        (await BajaUsuarioAsync(sistema, actor: 2)).Debe((HttpStatusCode)422, "SEG_USUARIO_SISTEMA");
+        (await ModificarUsuarioAsync(sistema)).Debe((HttpStatusCode)422, "SEG_USUARIO_SISTEMA");
+        (await BajaUsuarioAsync(sistema)).Debe((HttpStatusCode)422, "SEG_USUARIO_SISTEMA");
     }
 
     [Fact]
@@ -182,25 +187,23 @@ public class UsuariosTests(ApiFixture api) : PruebaSeguridad(api)
     }
 
     [Fact]
-    public async Task No_se_puede_desactivar_ni_quitarle_el_permiso_al_unico_administrador()
+    public async Task El_unico_administrador_no_puede_quitarse_el_permiso_ni_el_grupo()
     {
-        var admin = await CrearAdministradorAsync("admin");
+        // Para modificar usuarios hay que ser administrador: la guardia salta cuando el único se quita el acceso a sí
+        // mismo (desactivar o dar de baja a otro lo deja a él; desactivarse a sí mismo es SEG_AUTOBAJA).
+        var id = await AdministradorTestsIdAsync();
+        var admin = await UsuarioAsync(id);
         var permiso = await PermisoIdAsync(UsuariosAdministrar);
 
-        (await ModificarUsuarioAsync(admin, actor: 2, activo: false)).Debe((HttpStatusCode)422, "SEG_ULTIMO_ADMINISTRADOR");
-        (await ModificarUsuarioAsync(admin, actor: 2, excepciones: [new { permisoId = permiso, permitido = false }]))
+        (await ModificarUsuarioAsync(admin, excepciones: [new { permisoId = permiso, permitido = false }]))
             .Debe((HttpStatusCode)422, "SEG_ULTIMO_ADMINISTRADOR");
-        (await ModificarUsuarioAsync(admin, actor: 2, grupoIds: [])).Debe((HttpStatusCode)422, "SEG_ULTIMO_ADMINISTRADOR");
-        (await BajaUsuarioAsync(admin, actor: 2)).Debe((HttpStatusCode)422, "SEG_ULTIMO_ADMINISTRADOR");
+        (await ModificarUsuarioAsync(admin, grupoIds: [])).Debe((HttpStatusCode)422, "SEG_ULTIMO_ADMINISTRADOR");
 
-        // Se deshizo todo: sigue activo, con su grupo, sin excepciones y sin eventos.
-        var id = admin.GetProperty("id").GetInt32();
+        // Se deshizo todo: sigue con su grupo, sin excepciones y sin eventos.
         var actual = await UsuarioAsync(id);
-        actual.GetProperty("activo").GetBoolean().ShouldBeTrue();
         actual.GetProperty("grupos").GetArrayLength().ShouldBe(1);
         actual.GetProperty("excepciones").GetArrayLength().ShouldBe(0);
-        (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM UsuarioEventoSeguridad WHERE UsuarioId = {id} AND Tipo <> 'ALTA'", Ct))
-            .ShouldBe(0);
+        (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM UsuarioEventoSeguridad WHERE UsuarioId = {id}", Ct)).ShouldBe(0);
     }
 
     [Fact]
@@ -209,7 +212,7 @@ public class UsuariosTests(ApiFixture api) : PruebaSeguridad(api)
         var admin = await CrearAdministradorAsync("admin");
         await CrearAdministradorAsync("admin2");
 
-        (await ModificarUsuarioAsync(admin, actor: 2, activo: false)).Debe(HttpStatusCode.OK);
+        (await ModificarUsuarioAsync(admin, activo: false)).Debe(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -222,7 +225,8 @@ public class UsuariosTests(ApiFixture api) : PruebaSeguridad(api)
         (await BajaUsuarioAsync(usuario)).Debe(HttpStatusCode.OK);
 
         (await Api.GetAsync($"{RutaUsuarios}/{id}", Ct)).Debe(HttpStatusCode.NotFound, "SEG_USUARIO_NO_ENCONTRADO");
-        (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM Usuario WHERE Id = {id} AND IsDeleted = 1 AND DeletedUserId = {Usuario}", Ct))
+        var adminId = await AdministradorTestsIdAsync();
+        (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM Usuario WHERE Id = {id} AND IsDeleted = 1 AND DeletedUserId = {adminId}", Ct))
             .ShouldBe(1);
         (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM UsuarioSesion WHERE UsuarioId = {id} AND RevocadoDateUtc IS NULL", Ct))
             .ShouldBe(0);
@@ -237,7 +241,6 @@ public class UsuariosTests(ApiFixture api) : PruebaSeguridad(api)
         var grupoInactivo = await GrupoAsync(inactivo);
         (await Api.PutAsync($"{RutaGrupos}/{inactivo}", new
         {
-            userId = Usuario,
             rowVersion = grupoInactivo.GetProperty("rowVersion").GetString(),
             nombre = "Grupo INACTIVO",
             activo = false,

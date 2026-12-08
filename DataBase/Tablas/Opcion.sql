@@ -80,8 +80,8 @@ FROM (VALUES
 	('CLIENTES',           'Clientes',           10),
 	('CUENTAS_CORRIENTES', 'Cuentas corrientes', 20),
 	('ENVASES',            'Envases',            30),
-	('ARTICULOS',          'Articulos',          40),
-	('CONFIGURACION',      'Configuracion',      90)
+	('ARTICULOS',          N'Art' + NCHAR(237) + N'culos',     40),
+	('CONFIGURACION',      N'Configuraci' + NCHAR(243) + N'n', 90)
 ) AS v (Codigo, Descripcion, Orden)
 WHERE NOT EXISTS (SELECT 1 FROM Opcion o WHERE o.Codigo = v.Codigo AND o.IsDeleted = 0);
 
@@ -94,9 +94,21 @@ FROM (VALUES
 	('ENVASES',            'ENVASES.MOVIMIENTOS',            'Movimientos de envases',             20, 'ENVASES_MOVIMIENTOS'),
 	('ENVASES',            'ENVASES.STOCK',                  'Consultar stock de envases',         30, 'ENVASES_VER'),
 	('ENVASES',            'ENVASES.CONSULTA_MOVIMIENTOS',   'Consultar movimientos de envases',   40, 'ENVASES_VER'),
-	('ARTICULOS',          'ARTICULOS.ADMINISTRAR',          'Administrar articulos',              10, 'ARTICULOS_VER'),
+	('ARTICULOS',          'ARTICULOS.ADMINISTRAR',          N'Administrar art' + NCHAR(237) + N'culos', 10, 'ARTICULOS_VER'),
 	('CONFIGURACION',      'CONFIGURACION.USUARIOS',         'Usuarios',                           10, 'USUARIOS_ADMINISTRAR')
 ) AS v (Padre, Codigo, Descripcion, Orden, Permiso)
 JOIN Opcion padre ON padre.Codigo = v.Padre AND padre.IsDeleted = 0
 JOIN Permiso p ON p.Codigo = v.Permiso AND p.IsDeleted = 0
 WHERE NOT EXISTS (SELECT 1 FROM Opcion o WHERE o.Codigo = v.Codigo AND o.IsDeleted = 0);
+
+/* Las descripciones con tilde (el script queda en ASCII: NCHAR(237) = i con tilde, NCHAR(243) = o con tilde).
+   Corrige las bases que se sembraron sin tildes; en una base nueva no cambia nada. */
+UPDATE o
+SET Descripcion = v.Descripcion, UpdatedUserId = @AuditUserId, UpdatedDateUtc = SYSUTCDATETIME()
+FROM Opcion o
+JOIN (VALUES
+	('ARTICULOS',             N'Art' + NCHAR(237) + N'culos'),
+	('ARTICULOS.ADMINISTRAR', N'Administrar art' + NCHAR(237) + N'culos'),
+	('CONFIGURACION',         N'Configuraci' + NCHAR(243) + N'n')
+) AS v (Codigo, Descripcion) ON v.Codigo = o.Codigo
+WHERE o.IsDeleted = 0 AND o.Descripcion <> v.Descripcion;

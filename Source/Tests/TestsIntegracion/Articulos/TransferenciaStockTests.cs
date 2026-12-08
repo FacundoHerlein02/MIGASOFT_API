@@ -121,7 +121,7 @@ public class TransferenciaStockTests(ApiFixture api) : PruebaArticulo(api)
     [Fact]
     public async Task Sin_sucursales_ni_lineas_devuelve_400_de_forma()
     {
-        (await Api.PostAsync(RutaTransferencias, new { userId = Usuario, sucursalOrigenId = 0, sucursalDestinoId = 0, lineas = Array.Empty<object>() }, Ct))
+        (await Api.PostAsync(RutaTransferencias, new { sucursalOrigenId = 0, sucursalDestinoId = 0, lineas = Array.Empty<object>() }, Ct))
             .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA", "GEN_SOLICITUD_INVALIDA", "GEN_SOLICITUD_INVALIDA");
     }
 }

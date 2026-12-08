@@ -1,0 +1,62 @@
+# 7. Changelog
+
+Cambios de la API que afectan a quien la consume: endpoints, contratos, códigos de error y comportamiento.
+Lo más nuevo arriba. La API no tiene versiones numeradas todavía: cada entrada lleva la fecha.
+
+## Cómo anotar un cambio
+
+- Una línea por cambio, en la sección **Sin publicar**, en el mismo cambio que el código.
+- Etiqueta al principio: **Agregado**, **Cambiado**, **Quitado**, **Corregido**, **Seguridad**.
+- Marcá con ⚠️ todo lo que **rompe el contrato** (renombrar, quitar o cambiar el tipo de un campo, una ruta o un
+  código): la UI se rompe en silencio.
+- Al publicar, la sección **Sin publicar** pasa a llevar la fecha.
+
+## Sin publicar
+
+- **Agregado** Login, renovación y logout: `POST MIGASOFT/sesiones`, `POST MIGASOFT/sesiones/renovaciones`,
+  `GET` y `DELETE MIGASOFT/sesiones/actual`. Token JWT de 15 minutos y refresh token con rotación estricta.
+- **Agregado** Cambio de la propia clave (`PUT MIGASOFT/usuarios/actual/clave`), reseteo por un administrador
+  (`POST MIGASOFT/usuarios/{id}/reseteos-clave`) y cierre de todas las sesiones de un usuario
+  (`DELETE MIGASOFT/usuarios/{id}/sesiones`).
+- **Agregado** Menú del usuario: `GET MIGASOFT/usuarios/actual/menu`.
+- **Agregado** Comandos de consola `crear-admin` y `resetear-clave`.
+- **Agregado** `GET /health` para el monitoreo.
+- **Seguridad** ⚠️ Todo endpoint exige token, y la escritura un permiso. El usuario que opera sale del token:
+  ningún request ni query lleva `userId`.
+- **Seguridad** Límite de ingresos por minuto por IP (429 `SEG_DEMASIADOS_INTENTOS`), bloqueo por intentos fallidos
+  (`SEG_USUARIO_BLOQUEADO`) y clave temporal (403 `SEG_DEBE_CAMBIAR_CLAVE`).
+- **Seguridad** Encabezados de seguridad en toda respuesta y `X-Forwarded-For` solo desde proxies de confianza.
+- **Agregado** Topes por request: 1 MB de body (413 `GEN_SOLICITUD_DEMASIADO_GRANDE`) y 30 segundos
+  (504 `GEN_TIEMPO_AGOTADO`).
+
+## 2026-12-05 — Artículos, stock y usuarios
+
+- **Agregado** ABM de artículos con códigos de barras (`MIGASOFT/articulos`).
+- **Agregado** Stock por sucursal y kardex general, paginados (`GET MIGASOFT/articulos/stock`, `.../kardex`).
+- **Agregado** Ajustes de stock (`MIGASOFT/movimientos-stock`) y transferencias entre sucursales
+  (`POST MIGASOFT/transferencias-stock`), numerados con la serie de cada sucursal.
+- **Agregado** Catálogos de tipos de artículo, unidades de medida y alícuotas de IVA (solo lectura).
+- **Agregado** ABM de usuarios y grupos, y consulta de permisos (`MIGASOFT/usuarios`, `MIGASOFT/grupos`,
+  `MIGASOFT/permisos`).
+
+## 2026-11-30 — Cuentas corrientes y estándar REST
+
+- **Agregado** ABM de cuentas corrientes y de sus autorizados (`MIGASOFT/cuentas-corrientes`).
+- **Cambiado** ⚠️ Todas las rutas pasan al estándar REST: recursos en plural y `kebab-case`, sin verbos en la URL,
+  alta con 201 + `Location`.
+- **Agregado** Suite de tests de arquitectura, unidad e integración, con la foto del contrato.
+
+## 2026-11-22 — Clientes
+
+- **Agregado** `rowVersion` (concurrencia optimista) en el cliente: 409 `GEN_REGISTRO_MODIFICADO`.
+- **Agregado** `GET MIGASOFT/clientes/{id}` con la ficha completa.
+- **Agregado** Validación de contactos según el formato de su tipo (`CLI_CONTACTO_INVALIDO`).
+
+## 2026-11-15 — Refactor y modelo de datos
+
+- **Cambiado** Refactor de la API a Clean Architecture y tablas nuevas en la base.
+- **Cambiado** `AppDbContext` y entidades regenerados (DB-first).
+
+## 2026-10-31 — Import inicial
+
+- Primer versionado del repositorio.

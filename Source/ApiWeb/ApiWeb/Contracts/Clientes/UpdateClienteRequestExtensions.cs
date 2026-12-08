@@ -6,8 +6,8 @@ namespace ApiWeb.Contracts.Clientes;
 public static class UpdateClienteRequestExtensions
 {
     /// <summary>El Id del cliente viene de la ruta, no del body.</summary>
-    public static ModificacionClienteCommand ToCommand(this UpdateClienteRequest request, int clienteId) => new(
-        request.UserId,
+    public static ModificacionClienteCommand ToCommand(this UpdateClienteRequest request, int usuarioId, int clienteId) => new(
+        usuarioId,
         new Cliente
         {
             Id = clienteId,

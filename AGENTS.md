@@ -17,8 +17,8 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 - **Regla de dependencias de Clean Architecture:** las dependencias apuntan hacia adentro.
   `Business` no conoce EF Core, `DataClass`, `ApiWeb` ni ASP.NET.
 - **El usuario sale del token, nunca del request.** La identidad la da un token que firma la API; todo endpoint
-  exige estar autenticado y, salvo los catálogos de solo lectura, un permiso (ver "Seguridad" en §4). Se está
-  construyendo por etapas: hasta que entre la autorización, los requests todavía traen `userId` (deuda en §9).
+  exige estar autenticado y, salvo los catálogos de solo lectura, un permiso (ver "Seguridad" en §4). Quien opera (el autor de
+  la auditoría) sale de `SesionActual.UsuarioId`: ningún request ni query lleva `userId`.
 - **Nunca agregues `Version=` a un `<PackageReference>`.** Hay Administración Central de Paquetes: la versión
   vive en `Source/Directory.Packages.props`. No actualices versiones por iniciativa propia.
 - **Nunca metas secretos ni valores atados a una máquina al repo:** connection strings, rutas absolutas,
@@ -30,6 +30,16 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 - **Los tests acompañan al desarrollo.** Todo cambio de comportamiento (regla, caso de uso, endpoint, validación, script
   SQL, contrato) agrega o actualiza sus tests **en el mismo cambio**, y la suite completa queda en verde. Un test en
   rojo por un bug no se adapta al bug: se corrige el código o se reporta. Guía: `Documentacion/Tests/03_Como_estan_armados.md`.
+- **Un test se modifica solo cuando está mal hecho, nunca para que pase.** Editar un test para ponerlo en verde es
+  mentirnos: esconde el bug que encontró. Si un test falla, primero se decide quién está mal: si es el código, se corrige
+  el código; si el test pide algo que no es la regla (o la regla cambió a pedido del usuario), se corrige el test y se dice
+  por qué. Nunca se afloja un assert, se borra un caso, se cambia el valor esperado por el que salió ni se agrega un
+  `Skip` para que la suite pase.
+- **Tests exigentes, no decorativos.** Un test tiene que poder fallar: se lo ve en rojo antes del cambio (o con una
+  mutación del código que prueba) y verifica todo efecto observable de la regla (status, códigos de error, lo que queda
+  guardado o lo que no), incluidos los casos borde que la regla nombra. Un test que pasaría igual con el código roto
+  (asserts vagos como "no es null" o "status distinto de 500", datos que no ejercitan la rama, un mock que devuelve lo
+  que el test espera) no sirve: se reescribe.
 
 ## 2. Invariantes del dominio de envases — no las rompas
 
@@ -52,6 +62,18 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 - **Pendiente para Facturación** (todavía no hay código que lo aplique): un comprobante a cuenta corriente solo se emite
   si su `ClienteId` es el titular de la cuenta o un autorizado **vigente y activo** de esa cuenta.
 
+### Catálogos de sistema — solo por script
+
+- Un **catálogo de sistema** es uno cuyos valores lee el código o una regla: hoy las alícuotas de IVA, los tipos de
+  movimiento de envase (su `Impacto` `S`/`R`) y los tipos de ajuste de stock (el grupo `AJUSTES_STOCK`). Cambiarle un
+  valor cambia el stock, las deudas o los comprobantes en silencio, y ningún permiso protege de eso (el administrador lo
+  tiene igual).
+- **Nunca tienen ABM ni endpoints de escritura**: se cargan y se cambian solo con un script versionado en `DataBase/`,
+  igual que `Permiso` y `Opcion`. La API solo los lee (con token, sin permiso).
+- Los **catálogos de negocio** (tipos de artículo, unidades de medida y los que vengan: bancos, marcas de tarjeta…) sí
+  pueden tener ABM, y su escritura pide `CATALOGOS_ALTA` / `CATALOGOS_MODIFICAR` / `CATALOGOS_BAJA` (ya sembrados).
+- Antes de armar el ABM de un catálogo, verificá que el código no dependa de sus valores. Si depende, es de sistema.
+
 ## 3. Comandos
 
 Desde la raíz del repo (`MIGASOFT_API/`):
@@ -68,7 +90,14 @@ dotnet format style Source/MIGASOFT_API/MIGASOFT_API.slnx --verify-no-changes
 - SDK .NET 10 (verificado con 10.0.402). `global.json` **no** fija el SDK: solo activa Microsoft.Testing.Platform
   para `dotnet test` (xUnit v3 lo exige en .NET 10). No le agregues una sección `sdk`.
 - La salida de compilación va a `bin/` en la raíz vía `root.marker`: no la muevas ni la versiones.
-- Swagger solo en Development: `https://localhost:7137/swagger`.
+- Swagger solo en Development: `https://localhost:7137/swagger`. Para probar un endpoint: login en `POST MIGASOFT/sesiones`,
+  copiar el `accessToken`, botón **Authorize** y pegarlo (sin la palabra `Bearer`). Lo arma `SwaggerExtensions`: el
+  documento exige el token en toda la API y lo anula (`security: []`) solo en las acciones `[AllowAnonymous]`.
+- **Comandos de consola** (en el servidor, con el mismo ejecutable; no levantan el web server, ver `ApiWeb/Consola`):
+  `ApiWeb crear-admin <usuario> <nombre> <apellido>` crea el primer administrador (solo si no hay ninguno activo) y
+  `ApiWeb resetear-clave <usuario>` es la recuperación cuando nadie puede entrar. Los dos imprimen la clave temporal
+  una sola vez (nunca al log). Salida: 0 bien, 1 error de negocio, 2 uso incorrecto. Con `dotnet run`, los argumentos
+  van después de `--`.
 
 **Tests** (ver §7 y `Documentacion/Tests/`). La forma simple: doble clic en `Source/Tests/CorrerTests.cmd`, o
 `Source\Tests\CorrerTests unidad|arquitectura|integracion|<texto>`. También desde el Explorador de pruebas de Visual Studio, o:
@@ -108,7 +137,7 @@ ApiWeb (presentación + composition root) → Business (dominio + aplicación) �
 | **Núcleo compartido** | `Business/BizCore` | `Results` (`Result`, `AppError`, `ErrorType`, `Errors`), `Validations` (p. ej. `Cuit`), puertos genéricos |
 | **Infraestructura** | `DataClass/DC<Área>` | `Repository` — implementa los puertos de persistencia |
 | **Persistencia** | `DataClass/DCCore` | `Persistence/Generated` (`AppDbContext` + entidades scaffoldeadas) y `Transactions/UnitOfWork`. De `Business` solo referencia `BizCore` |
-| **Presentación** | `ApiWeb` | `Controllers/<Área>`, `Contracts/<Área>` (requests y DTO de salida), `Presenters/<Área>`, `Validators/<Área>`, `Responses` (`ApiResponse<T>`, `ApiError`), `Extensions`, `Middleware`, `Time` |
+| **Presentación** | `ApiWeb` | `Controllers/<Área>`, `Contracts/<Área>` (requests y DTO de salida), `Presenters/<Área>`, `Validators/<Área>`, `Responses` (`ApiResponse<T>`, `ApiError`), `Extensions`, `Middleware`, `Time`, `Autenticacion` (hash de claves y tokens: dependen de ASP.NET) |
 
 **Puertos genéricos** (`BizCore/Interfaces`) — usalos antes de crear uno por módulo:
 
@@ -186,9 +215,12 @@ en orden de `ArticuloId`), nunca de origen a destino. Si no, una 1→2 y una 2�
 SQL Server mata una (deadlock, error 1205 → 500). Lo prueban los tests de `ConcurrenciaStockTests`.
 
 **Seguridad** (`BizSeguridad`, en construcción por etapas):
-- **Usuario**: el `Id` 1 es `SISTEMA`, autor de las semillas de los scripts; nunca tiene clave ni inicia sesión.
+- **Usuario**: el `Id` 1 es `SISTEMA` (`UsuarioSistema.Id`), autor de las semillas y de los comandos de consola;
+  nunca tiene clave ni inicia sesión.
   `NombreUsuario` es único entre todas las filas: el de un usuario dado de baja no se reutiliza. Un administrador puede
-  renombrarlo (queda en la bitácora y el nombre viejo queda libre). De la clave solo se guarda el hash.
+  renombrarlo (queda en la bitácora y el nombre viejo queda libre). De la clave solo se guarda el hash
+  (PBKDF2 vía `IHasherClaves`). Qué clave se acepta lo decide solo `PoliticaClave`: 10 a 128 caracteres, sin reglas de
+  combinación ni vencimiento, y sin contener el nombre de usuario.
   `SecurityStamp` cambia con todo evento de seguridad (clave, baja, cierre de sesiones) e invalida los tokens ya emitidos.
 - **Auditoría**: `CreateUserId`, `UpdatedUserId`, `DeletedUserId` y `AnuladoUserId` tienen FK a `Usuario` en todas las
   tablas. Una tabla nueva con columnas de auditoría lleva las mismas FK.
@@ -197,10 +229,19 @@ SQL Server mata una (deadlock, error 1205 → 500). Lo prueban los tests de `Con
   `ReglasPermisos.EsEfectivo`: no la repitas en SQL. El grupo `ADMINISTRADORES` recibe todo permiso nuevo en la semilla
   de `GrupoPermiso`.
 - **Último administrador** (`GuardiaAdministradores`): un cambio no puede dejar sin usuarios activos con
-  `USUARIOS_ADMINISTRAR` a un sistema que tenía alguno. **Toda escritura de seguridad toma el bloqueo
-  `IBloqueoSeguridad` (sp_getapplock) dentro de su transacción, antes de leer**, y la guardia mira antes y después de
-  escribir. Sin el bloqueo, dos administradores que se desactivan a la vez dejan el sistema sin ninguno (lo prueba
-  `ConcurrenciaSeguridadTests`).
+  `USUARIOS_ADMINISTRAR` a un sistema que tenía alguno. **Toda escritura de seguridad que cambie accesos, estado o
+  sesiones de un usuario toma el bloqueo `IBloqueoSeguridad` (sp_getapplock) dentro de su transacción, antes de leer**,
+  y la guardia mira antes y después de escribir. Sin el bloqueo, dos administradores que se desactivan a la vez dejan el
+  sistema sin ninguno (lo prueba `ConcurrenciaSeguridadTests`). La excepción son el login, la renovación y el logout:
+  no lo toman (pondrían en fila todos los ingresos) y no cambian quién es administrador. Su concurrencia se resuelve con
+  `UPDATE` atómicos (`SesionRepository.RegistrarIngresoFallidoAsync` y `RotarAsync`).
+- **Lo que verifica una clave escribe condicionado al `SecurityStamp` leído.** El login y el cambio de clave leen al
+  usuario, verifican la clave (lento a propósito) y recién después escriben: si en el medio otra operación cambió el
+  stamp (reseteo, cambio de clave, cierre de sesiones, desactivación), la escritura no se aplica
+  (`RegistrarIngresoAsync` también exige que no haya quedado bloqueado; el login rechazado así deja `LOGIN_RECHAZADO` en la
+  bitácora, fuera de la transacción). Si no, un login con la clave vieja sobrevive al
+  cambio de clave, o un cambio de clave pisa un reseteo. Lo prueba `CarrerasSeguridadTests`, que detiene el request en
+  la verificación con `HasherConPausa` (el hasher de `ApiFactory`).
 - **ABM**: nadie se desactiva ni se da de baja a sí mismo (`SEG_AUTOBAJA`); `SISTEMA` no se modifica
   (`SEG_USUARIO_SISTEMA`); un grupo con usuarios no se da de baja (`SEG_GRUPO_CON_USUARIOS`); el código de
   grupo no cambia después del alta. Desactivar o dar de baja a un usuario regenera su `SecurityStamp` y revoca sus
@@ -208,15 +249,81 @@ SQL Server mata una (deadlock, error 1205 → 500). Lo prueban los tests de `Con
 - **Menú**: `Opcion` es el árbol del menú. Ocultar una opción es UX, no seguridad: la opción pide un permiso para
   mostrarse y la API controla ese mismo permiso. `Codigo` es la clave que la UI traduce a una pantalla registrada en
   código: nunca un path de DLL ni un nombre de clase. `Permiso` y `Opcion` solo se cargan por script.
-- **Sesiones**: el refresh token se guarda como hash SHA-256 (`UsuarioSesion`), rota en cada renovación, y si se reusa uno
-  ya rotado se revoca toda su familia. Los eventos de seguridad van a `UsuarioEventoSeguridad` (insert-only); un login
+  `GET MIGASOFT/usuarios/actual/menu` (`GetMenuUseCase`, solo token; con clave temporal 403 como todo) devuelve el árbol
+  que ve el usuario. La única definición de qué se ve es `ReglasMenu.Visibles`: una opción con permiso se ve si está en
+  los permisos efectivos de la sesión; una carpeta (`PermisoId` NULL) si le queda alguna hija visible; lo que cuelga de
+  una opción que no se ve (sin permiso, inactiva o dada de baja) tampoco; cada nivel por `Orden` y `Codigo`. Los
+  permisos salen de `SesionActual`: quitar uno lo saca del menú en el próximo pedido.
+- **Login** (`AddSesionUseCase`, `POST MIGASOFT/sesiones`): usuario inexistente, clave incorrecta, sin clave e inactivo
+  responden lo mismo (`SEG_CREDENCIALES_INVALIDAS`, 401); con un nombre inexistente igual se hashea, para tardar lo mismo.
+  Tras `IntentosFallidosMaximos` fallos queda bloqueado `MinutosBloqueo` (`SEG_USUARIO_BLOQUEADO`, dice cuánto falta);
+  bloqueado no se verifica la clave. Los intentos contra `SISTEMA` quedan en la bitácora pero no tocan su fila.
+  Los valores están en la sección `Autenticacion` del appsettings
+  (`OpcionesAutenticacion`), igual que el límite de logins por minuto por IP (429 `SEG_DEMASIADOS_INTENTOS`). Las
+  renovaciones y el cambio de clave comparten ese mismo límite (política `ingreso`). Una IPv6 cuenta por su bloque /64.
+- **Proxy inverso** (`ProxiesExtensions`, `app.UseForwardedHeaders()` primero en el pipeline): la IP del cliente (límite
+  de logins y bitácora) sale de `X-Forwarded-For` **solo** si la conexión viene de un proxy de confianza: loopback o
+  los de `Proxies:Confiables` (IPs o CIDR; un valor inválido no deja arrancar). Un header de cualquier otro origen se
+  ignora: si no, bastaría mandarlo para saltear el límite. En un servidor detrás de un proxy en otra máquina hay que
+  cargar su IP (`Proxies__Confiables__0`, con índice: un valor suelto no deja arrancar); si no, todos los clientes
+  comparten la IP del proxy y su límite. Se toma un solo salto (`ForwardLimit` 1): con dos proxies encadenados (CDN y
+  nginx) quedaría la IP del primero; en ese caso hay que subir `ForwardLimit` y cargar los dos como confiables.
+- Si la base no responde al validar el token, la API responde 500 `GEN_INESPERADO`, no 401: JwtBearer relanza la
+  excepción porque no hay `OnAuthenticationFailed`. No agregues ese evento sin distinguir la caída de un token inválido.
+- **Topes de cada request** (`LimitesExtensions`, sección `Limites`; un valor en cero no deja arrancar): un body de más de
+  `BytesPorRequest` (1 MB) responde 413 `GEN_SOLICITUD_DEMASIADO_GRANDE` (sin leerse si trae Content-Length), y uno que tarda más de
+  `SegundosPorRequest` (30) se cancela, junto con su consulta SQL, con 504 `GEN_TIEMPO_AGOTADO` (aunque SqlClient avise la
+  cancelación con `SqlException`: `LimitesExtensions` la traduce). Con un debugger adjunto
+  el timeout no corre (así lo hace ASP.NET Core). Si Kestrel o IIS cortan la lectura del body (`BadHttpRequestException`),
+  `ExceptionHandlingMiddleware` responde el error del pedido, no 500. Todo texto de un request lleva un largo máximo en
+  su validador (`MaximumLength`, `Length` o un `Matches` acotado): lo exige `TestsArquitectura/TopesDeEntradaTests`.
+- **Encabezados** (`EncabezadosSeguridadExtensions`, después de `UseForwardedHeaders`): toda respuesta lleva `nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` (llevan tokens y datos de clientes)
+  y una CSP que no permite nada (menos `/swagger`, que necesita sus scripts). HSTS fuera de Development. Kestrel no
+  manda el header `Server`.
+- **Health check**: `GET /health` (`SaludExtensions`), anónimo, para el monitoreo: 200 `Healthy` si llega a la base y
+  503 `Unhealthy` si no, sin ningún detalle. El detalle de la falla queda en el log.
+- **Logs**: nunca se loguea un body, un header ni un query string (el middleware de errores loguea método y ruta). Lo
+  prueba `EndurecimientoTests.Ni_las_claves_ni_los_tokens_ni_la_conexion_quedan_en_el_log`, que lee el log de los tests.
+- **Sesiones**: el token de acceso (JWT) solo lleva usuario, sesión (`FamiliaId`) y `SecurityStamp`: **los permisos no
+  van en el token**. Cada request con token pasa por `ValidarSesionUseCase`, una consulta que confirma sesión abierta y
+  sin vencer, usuario activo y stamp igual, y trae los permisos (`SesionActual`). Por eso un cambio en la base corta o
+  cambia el acceso al instante. La sesión dura `HorasSesion` desde el login: renovar no estira ese tope. El refresh
+  token se guarda como hash SHA-256 (`UsuarioSesion`) y rota en cada renovación (`AddRenovacionSesionUseCase`,
+  `POST MIGASOFT/sesiones/renovaciones`). La rotación es **estricta, sin ventana de gracia** (decisión del usuario): si
+  llega uno ya rotado, aunque sea un reintento del cliente legítimo o dos renovaciones a la vez, se revoca toda la
+  familia (`REUSO`, evento `REUSO_TOKEN`) y hay que volver a iniciar sesión. El logout (`DELETE MIGASOFT/sesiones/actual`)
+  revoca solo la sesión del token; las otras del usuario siguen abiertas. Los eventos de seguridad van a `UsuarioEventoSeguridad` (insert-only); un login
   fallido con un nombre inexistente no guarda el nombre tipeado (suele ser una clave escrita en el campo equivocado).
+- **Claves**: el usuario cambia la suya con `PUT MIGASOFT/usuarios/actual/clave` (`UpdateClaveUseCase`): pide la actual
+  (incorrecta → 422 `SEG_CLAVE_ACTUAL_INCORRECTA`, cuenta como intento fallido y puede bloquear) y la nueva no puede ser
+  igual. Cierra las otras sesiones y devuelve un token nuevo para esta (el stamp cambió). Un administrador la resetea con
+  `POST MIGASOFT/usuarios/{id}/reseteos-clave`: la API genera una temporal (`GeneradorClaveTemporal`), la devuelve una
+  sola vez, pone `DebeCambiarClave`, desbloquea y cierra todas sus sesiones. `DELETE MIGASOFT/usuarios/{id}/sesiones`
+  cierra todas las sesiones sin tocar la clave. Nunca se loguea una clave, ni temporal.
+- **Consola** (`ComandosConsola`): `crear-admin` (`AddAdministradorInicialUseCase`) da de alta al primer administrador
+  en `ADMINISTRADORES` con una temporal, bajo el bloqueo de seguridad; si ya hay uno activo responde
+  `SEG_ADMINISTRADOR_EXISTENTE`, y si el grupo no le da `USUARIOS_ADMINISTRAR` se deshace
+  (`SEG_GRUPO_ADMINISTRADORES_NO_DISPONIBLE`). `resetear-clave` (`AddReseteoClaveConsolaUseCase`) hace el mismo reseteo
+  que un administrador y funciona siempre. El autor es `SISTEMA` y el `Detalle` de la bitácora dice qué usuario de
+  Windows lo corrió y en qué máquina (`OrigenConsola`). La frontera de confianza es el acceso al servidor.
+- **Autorización**: todo endpoint exige token (política por defecto en `AutenticacionExtensions`: uno nuevo sin
+  atributos nace cerrado). `[AllowAnonymous]` solo en el login y la renovación (y `GET /health`, fuera de los controllers). Cada acción declara qué exige:
+  `[RequierePermiso(CodigosPermiso.X)]` (token y el permiso, 403 `SEG_SIN_PERMISO`, leído de `SesionActual`: quitar un
+  permiso corta al instante) o `[Authorize]` solo token (lo propio del usuario y los catálogos de solo lectura, que
+  llenan los combos de cualquier pantalla). Permisos por módulo: `VER`/`ALTA`/`MODIFICAR`/`BAJA`; todo Seguridad pide
+  `USUARIOS_ADMINISTRAR`. La tabla acción → permiso está en `TestsArquitectura/AutorizacionEndpointsTests`: un
+  endpoint nuevo se agrega ahí. Con clave temporal (`DebeCambiarClave`), el filtro global
+  `RestriccionClaveTemporalFilter` responde 403 `SEG_DEBE_CAMBIAR_CLAVE` a todo lo que no tenga
+  `[PermitidoConClaveTemporal]` (ver y cerrar la sesión, cambiar la clave); las acciones anónimas no se restringen.
 
 ## 5. Convenciones
 
 - **Errores con `Result`, no con excepciones.** Casos de uso y repositorios devuelven `Result` / `Result<T>` con
   un `AppError` del catálogo (ver §5.1). El controller hace `resultado.ToActionResult("mensaje")`.
 - **Excepciones**: solo para lo inesperado. `ExceptionHandlingMiddleware` las loguea y responde 500 con `ApiResponse`.
+  Si el cliente cortó el pedido (`RequestAborted`), cualquier excepción que suba es la cancelación o lo que SqlClient y
+  EF hacen de ella: se loguea como `Information` ("Pedido cortado por el cliente") y no se arma respuesta.
 - **Respuesta**: toda acción devuelve `ApiResponse<T>`, normalmente vía `ToActionResult`.
 - **Controladores**: `[ApiController]` + `[Route("MIGASOFT/<recurso>")]` con el recurso escrito a mano (no `[controller]`).
   Reciben `CancellationToken` y solo orquestan: sin lógica. Cada acción lleva un `/// <summary>` en español (es lo que
@@ -230,7 +337,7 @@ SQL Server mata una (deadlock, error 1205 → 500). Lo prueban los tests de `Con
   | Buscar por texto | `GET MIGASOFT/envases/buscar?q=&limite=` | `SearchEnvases` | 200 (lista vacía si no hay) |
   | Alta | `POST MIGASOFT/envases` | `AddEnvase` | **201** + header `Location` (`ToCreatedResult`) |
   | Modificación | `PUT MIGASOFT/envases/{id:int}` | `UpdateEnvase` | 200 |
-  | Baja | `DELETE MIGASOFT/envases/{id:int}?userId=&rowVersion=` | `DeleteEnvase` | 200 |
+  | Baja | `DELETE MIGASOFT/envases/{id:int}?rowVersion=` | `DeleteEnvase` | 200 |
   | Hijo de otro recurso | `GET MIGASOFT/clientes/{clienteId:int}/cuentas-corrientes` (ruta absoluta con `/`) | `ListCuentasCorrientesCliente` | 200 |
 
   - Recursos en **plural**, **minúscula** y **kebab-case** (`cuentas-corrientes`). **Sin verbos en la URL**: el verbo es el método HTTP.
@@ -303,6 +410,11 @@ Es la fuente de verdad. **Nunca** armes un `AppError` suelto en un caso de uso, 
 | `Conflict` | 409 | Choca con el estado actual (p. ej. un código duplicado) |
 | `Business` | 422 | La entrada es válida pero viola una regla de negocio (p. ej. stock negativo) |
 | `Unexpected` | 500 | Lo usa el middleware para excepciones no manejadas |
+| `Unauthorized` | 401 | Credenciales incorrectas, usuario bloqueado o token inválido (este último lo responde `AutenticacionExtensions`) |
+| `TooManyRequests` | 429 | Superó un límite de pedidos (el rate limiting del login) |
+| `Forbidden` | 403 | El token es válido pero no alcanza: falta el permiso (`SEG_SIN_PERMISO`) o la clave es temporal (`SEG_DEBE_CAMBIAR_CLAVE`) |
+| `PayloadTooLarge` | 413 | El body supera `Limites:BytesPorRequest` (lo responde el pipeline) |
+| `Timeout` | 504 | El request superó `Limites:SegundosPorRequest` y se canceló (lo responde el pipeline) |
 
 **Forma de la respuesta de error** — siempre `ApiResponse<object>`:
 
@@ -370,6 +482,67 @@ métodos públicos no obvios llevan un `/// <summary>`. Esto incluye el `.editor
 4. Si tocaste un contrato (request, DTO o `ApiResponse`), avisá: la UI deserializa el JSON sin validación y un
    campo renombrado la rompe en silencio.
 5. Si cambiaste el esquema, seguí la receta del §8 completa.
+6. **Documentación**: si cambiaste algo que ve quien consume la API (endpoint, contrato, regla, código de error,
+   autenticación), actualizá `Documentacion/API/` en el mismo cambio (ver §7.1).
+
+### 7.1 Documentación de la API
+
+La documentación para desarrolladores vive en `Documentacion/API/`, en archivos `.md`, en español.
+**El OpenAPI generado por el código (`swagger/v1/swagger.json`) es la fuente de verdad de la referencia de endpoints**:
+nunca se copia a mano a un `.md`. A mano se escribe solo lo que el OpenAPI no cuenta.
+
+| Archivo | Sección | Se mantiene |
+|---|---|---|
+| `01_Introduccion.md` | Qué hace la API y la URL base de cada entorno | A mano |
+| `02_Autenticacion.md` | Cómo conseguir el token y cómo enviarlo | A mano |
+| `03_Convenciones.md` | Fechas, paginación, filtros, versionado y formato de errores | A mano |
+| `04_Quickstart.md` | Un ejemplo de punta a punta (login y alta de un cliente) | A mano |
+| `05_Referencia_de_endpoints.md` | Solo dónde está el OpenAPI y cómo leerlo | Generada desde OpenAPI, **nunca a mano** |
+| `06_Codigos_de_error.md` | Tabla de códigos de negocio y su significado | A mano, espejo de `Errors.cs` |
+| `07_Changelog.md` | Los cambios entre versiones | A mano, en el mismo cambio que el código |
+| `Modulos/<Módulo>.md` | Conceptos, reglas y un índice corto de rutas con su permiso | A mano |
+
+- **Formato de errores**: el estándar habitual es Problem Details (RFC 9457), pero esta API responde `ApiResponse`
+  (§5.1) y la UI lo deserializa así. No migres a Problem Details sin que se pida: es un cambio de contrato.
+- **Referencia**: para mejorarla, mejorá los `/// <summary>` y `<param>` de controllers, requests y DTOs (es lo que
+  muestra Swagger), no un `.md`.
+- **Al cambiar algo visible**: endpoint nuevo o cambiado → doc del módulo + Changelog; código de error nuevo →
+  `06_Codigos_de_error.md` + Changelog; regla de negocio → doc del módulo; contrato roto → Changelog con ⚠️.
+- **Changelog**: una línea por cambio en **Sin publicar**, con etiqueta (`Agregado`, `Cambiado`, `Quitado`,
+  `Corregido`, `Seguridad`).
+- Un módulo nuevo con endpoints lleva su `Modulos/<Módulo>.md` y su fila en `Modulos/README.md`.
+
+**Se actualiza con el proyecto, no después.** La documentación es parte del cambio, igual que los tests: un cambio que
+altera algo de la tabla de abajo no está terminado hasta que su doc lo refleja. Si al trabajar encontrás un doc que ya
+no coincide con el código, corregilo en el mismo cambio y anotalo en el Changelog (`Corregido`).
+
+| Si cambiás… | Actualizá |
+|---|---|
+| Un endpoint (ruta, permiso, alta o baja) | Índice de `Modulos/<Módulo>.md` + Changelog |
+| Un request, DTO o `ApiResponse` | Changelog con ⚠️ (y el Quickstart si el ejemplo lo usa) |
+| Una regla de negocio | Tabla de reglas de `Modulos/<Módulo>.md` |
+| `Errors.cs` | `06_Codigos_de_error.md` + Changelog |
+| Login, tokens, sesiones, permisos o comandos de consola | `02_Autenticacion.md` (y `Modulos/Seguridad.md`) |
+| Paginación, fechas, `rowVersion`, topes o encabezados | `03_Convenciones.md` |
+| Configuración necesaria para arrancar (secretos, variables) | `01_Introduccion.md` |
+| Un módulo nuevo | `Modulos/<Módulo>.md` + fila en `Modulos/README.md` |
+
+**Cómo se escriben** (el estándar que siguen los docs actuales; respetalo al agregar):
+
+- **Para el programador que consume o mantiene la API**: explican cómo funciona y por qué, no repiten el código.
+- **Lo importante primero**: cada doc arranca con un párrafo que dice qué es; después el camino feliz, y al final los
+  detalles y los casos borde.
+- **Tablas antes que prosa** para lo que se consulta: reglas, endpoints, códigos de error, configuración.
+- **Cada regla de un módulo nombra el código de error que la hace cumplir** (tabla `Regla | Error`).
+- **Un doc de módulo** tiene, en este orden: un párrafo de qué posee, `## Conceptos`, `## Reglas`, las secciones de
+  flujo que haga falta (`## Cómo se…`) y `## Endpoints` (método y ruta, permiso, qué hace).
+- **Los ejemplos se pueden correr**: comandos completos desde `MIGASOFT_API/`, con valores de ejemplo y la salida
+  esperada. Nunca un secreto real, una clave ni un connection string de verdad.
+- **Una sola fuente por dato**: si algo ya está explicado en otro doc, se enlaza con un link relativo, no se copia.
+- **Solo lo que el código hace hoy.** Lo planeado se marca como tal ("todavía no tiene endpoint", "a futuro"); la
+  deuda conocida se dice, no se esconde.
+- Español neutro y profesional, links relativos entre docs y cada doc de la secuencia termina con `Siguiente:`.
+- Antes de terminar, verificá que los links relativos no estén rotos.
 
 ## 8. Recetas
 
@@ -380,7 +553,8 @@ métodos públicos no obvios llevan un `/// <summary>`. Esto incluye el `.editor
 → request en `ApiWeb/Contracts/<Área>`
 → `Validator` (`ApiWeb/Validators/<Área>`) → acción con `CancellationToken` que devuelve `ToActionResult(...)`
 → **registrar todo en `Program.cs`**
-→ **tests**: unidad de las ramas del caso de uso + integración del endpoint + aprobar la foto del contrato.
+→ **tests**: unidad de las ramas del caso de uso + integración del endpoint + aprobar la foto del contrato
+→ **documentación**: índice del doc del módulo, códigos de error nuevos y Changelog (§7.1).
 
 **Cambiar el esquema de la base** — DB-first, no hay migraciones EF:
 1. Script en `DataBase/Tablas/<Tabla>.sql` y aplicarlo a la base.
@@ -401,17 +575,29 @@ métodos públicos no obvios llevan un `/// <summary>`. Esto incluye el `.editor
 - El connection string **no está en `appsettings.json`**: en desarrollo sale de user-secrets y en los servidores de la
   variable de entorno `ConnectionStrings__DefaultConnection`. Si falta, la API no arranca (chequeo en `Program.cs`).
   El scaffold también lo lee de user-secrets. Nunca lo vuelvas a poner en un archivo versionado.
+- La clave de firma del token (`Autenticacion:ClaveFirma`, al menos 32 bytes al azar) tampoco está en el appsettings:
+  user-secrets en desarrollo y la variable `Autenticacion__ClaveFirma` en los servidores. Sin ella la API no arranca.
+  Cambiarla invalida todos los tokens emitidos. Los tests usan una al azar por corrida (`ApiFactory`) y un límite de
+  logins alto, porque todos los requests de la suite llegan desde la misma "IP".
+- En `ApiFactory`, `UseSetting` sirve para claves simples, no para pisar un elemento de un array de configuración
+  (`Serilog:WriteTo:1:...`): la factory los pasa como argumentos de línea de comandos, deja el padre en `""` y Serilog
+  descarta ese sink sin avisar. Para eso va `ConfigureAppConfiguration` (así se fija `logs/tests-.log` en el `bin` de los tests).
+- El login escribe en la fila de `Usuario` (intentos, último ingreso, rehash): eso cambia su `RowVersion`. Un
+  administrador que tenía abierta la ficha mientras ese usuario ingresaba recibe `GEN_REGISTRO_MODIFICADO` y recarga.
 - `FluentValidation.AspNetCore` **sí se usa** (`AddFluentValidationAutoValidation()` en `Program.cs`): no lo saques.
 - `Serilog.Sinks.File` no aparece en ningún `.cs`, pero lo usa `appsettings.json`: no lo saques.
-- Warnings preexistentes que **no** tenés que "arreglar" de paso: NU1903/NU1902 (`System.Security.Cryptography.Pkcs` 9.0.4
-  trae vulnerabilidades transitivas) y NU1507 (doble origen de paquetes).
+- `System.Security.Cryptography.Pkcs` está fijado en `Directory.Packages.props` (con `CentralPackageTransitivePinningEnabled`)
+  aunque nadie lo referencia: un paquete traía la 9.0.4, con vulnerabilidades (NU1903/NU1902). No lo saques.
 - Cuando dos pedidos crean a la vez la misma serie de numeración (o la misma fila de stock), el repositorio atrapa el
   choque del índice único y reintenta bien, pero EF igual deja el error en el log. Ese error no es una falla.
-- Las columnas de auditoría tienen FK a `Usuario`: un `userId` que no existe hoy termina en 500 (`DbUpdateException`),
-  hasta que el usuario salga del token. Los tests de integración usan los usuarios 1 (`SISTEMA`, de la semilla), 2 y 3
-  (los crea `ApiFixture`). `Usuario`, `Grupo`, `Permiso`, `GrupoPermiso` y `Opcion` tienen semilla: Respawn no los vacía,
+- Las columnas de auditoría tienen FK a `Usuario`; el autor sale del token, así que siempre existe. Los tests de
+  integración usan los usuarios 1 (`SISTEMA`, de la semilla), 2 y 3 (los crea `ApiFixture`). `Usuario`, `Grupo`, `Permiso`, `GrupoPermiso` y `Opcion` tienen semilla: Respawn no los vacía,
   así que los tests de `Seguridad` heredan de `PruebaSeguridad`, que borra los usuarios después del 3 y los grupos que
   no son `ADMINISTRADORES`. Ningún test modifica `ADMINISTRADORES` ni los usuarios 1 a 3.
+- Los pedidos de los tests llevan token: el del usuario 2 (`Operador`, todos los permisos menos `USUARIOS_ADMINISTRAR`,
+  dados como permisos individuales en cada test) o, en `Seguridad`, el de `ADMIN.TESTS`. Como para tocar usuarios hay que
+  ser administrador, la guardia del último administrador solo salta cuando el único se quita el acceso a sí mismo o en
+  una carrera (ver `Documentacion/Tests/03_Como_estan_armados.md`).
 
 ### Deuda — NO imites estos patrones
 
@@ -420,9 +606,16 @@ métodos públicos no obvios llevan un `/// <summary>`. Esto incluye el `.editor
 | Consultas sin tope (el tracking ya está resuelto: proyectan con `Select`) | `EnvaseRepository.GetAllAsync`, `EnvaseKardexRepository.GetAllMovimientosKardexAsync` | Paginar. Los `Include` de `GetAllMovimientosKardexAsync` sobran: con `Select` EF los ignora |
 | Errores `NotFound` de listas, definidos y sin uso (se conservan para uso futuro) | `Errors.Envases.EnvasesNoEncontrados`, `TiposMovimientoNoEncontrados`, `MovimientosClienteNoEncontrados` | No los uses para responder 404 a una búsqueda vacía: eso es lista vacía. Solo si una regla exige que haya resultados |
 | Entidades Biz mutables (`set` + `= null!`) | `Biz*/Entities` | Al escribir su lógica, pasar a `required`/`init` |
-| `userId` en requests y en query (`?userId=`): el cliente dice quién es | Requests de `ApiWeb/Contracts` y acciones DELETE (también los de `Seguridad`) | Se elimina de todos los contratos juntos cuando entre la autorización |
 
 **Regla de convivencia**: no copies ninguno de estos patrones en código nuevo. Si tocás un archivo de la lista, migralo hacia la regla correspondiente.
+
+### A futuro — decidido, todavía sin hacer
+
+- **MFA para administradores, antes de producción** (decisión del usuario 2026-12-08). Hoy un administrador entra solo
+  con usuario y clave: quien se la robe crea usuarios, da permisos y resetea claves. Plan: segundo factor TOTP (código
+  de 6 dígitos de una app autenticadora) para quien tenga `USUARIOS_ADMINISTRAR`. Es una etapa propia: tablas nuevas (el
+  secreto del usuario y sus códigos de recuperación, que aplica el usuario), un paso más en el login y la pantalla en la
+  UI. No lo empieces sin que se pida.
 
 ### Propagar y acumular errores de `Result`
 

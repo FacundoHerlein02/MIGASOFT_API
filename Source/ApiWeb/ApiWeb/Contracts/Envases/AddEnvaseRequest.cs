@@ -6,8 +6,6 @@ namespace ApiWeb.Contracts.Envases;
 /// </summary>
 public sealed record AddEnvaseRequest : IDatosEnvaseRequest
 {
-    /// <summary>Usuario que realiza el alta. La API no tiene autenticación: lo informa la UI.</summary>
-    public int UserId { get; init; }
     public string Codigo { get; init; } = string.Empty;
     public string Descripcion { get; init; } = string.Empty;
 }

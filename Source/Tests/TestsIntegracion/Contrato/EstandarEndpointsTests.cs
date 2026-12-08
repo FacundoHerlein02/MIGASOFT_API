@@ -14,7 +14,6 @@ public class EstandarEndpointsTests(ApiFixture api) : PruebaIntegracion(api)
     {
         var alta = (await Api.PostAsync("MIGASOFT/clientes", new
         {
-            userId = Usuario,
             codigo = "C01",
             cuit = Cuit.Valido("2310101010"),
             razonSocial = RazonSocial("C01"),
@@ -34,7 +33,7 @@ public class EstandarEndpointsTests(ApiFixture api) : PruebaIntegracion(api)
         var clienteId = await CrearClienteAsync("C01", "2310101010");
 
         var alta = (await Api.PostAsync("MIGASOFT/cuentas-corrientes",
-            new { userId = Usuario, clienteId, monedaId = Catalogos.DolaresId }, Ct)).Debe(HttpStatusCode.Created);
+            new { clienteId, monedaId = Catalogos.DolaresId }, Ct)).Debe(HttpStatusCode.Created);
 
         alta.RutaCreada.ShouldBe($"MIGASOFT/cuentas-corrientes/{alta.Id}");
         (await Api.GetAsync(alta.RutaCreada, Ct)).Debe(HttpStatusCode.OK).Id.ShouldBe(alta.Id);
@@ -43,7 +42,7 @@ public class EstandarEndpointsTests(ApiFixture api) : PruebaIntegracion(api)
     [Fact]
     public async Task El_alta_de_envase_devuelve_201_con_la_URL_del_envase_nuevo()
     {
-        var alta = (await Api.PostAsync("MIGASOFT/envases", new { userId = Usuario, codigo = "B20", descripcion = "Bidón" }, Ct))
+        var alta = (await Api.PostAsync("MIGASOFT/envases", new { codigo = "B20", descripcion = "Bidón" }, Ct))
             .Debe(HttpStatusCode.Created);
 
         alta.RutaCreada.ShouldBe($"MIGASOFT/envases/{alta.Id}");

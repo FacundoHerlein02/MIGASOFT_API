@@ -35,10 +35,14 @@ public class ConcurrenciaSeguridadTests(ApiFixture api) : PruebaSeguridad(api)
     [Fact]
     public async Task Dos_administradores_que_se_desactivan_a_la_vez_dejan_a_uno_activo()
     {
-        var a = await CrearAdministradorAsync("admina");
-        var b = await CrearAdministradorAsync("adminb");
-        var idA = a.GetProperty("id").GetInt32();
-        var idB = b.GetProperty("id").GetInt32();
+        var idA = (await CrearAdministradorAsync("admina")).GetProperty("id").GetInt32();
+        var idB = (await CrearAdministradorAsync("adminb")).GetProperty("id").GetInt32();
+        var tokenA = await TokenDeAsync(idA);
+        var tokenB = await TokenDeAsync(idB);
+        // El administrador de los tests se retira: quedan solo A y B, y cada uno desactiva al otro con su token.
+        (await ModificarUsuarioAsync(await UsuarioAsync(await AdministradorTestsIdAsync()), grupoIds: [])).Debe(HttpStatusCode.OK);
+        var a = await UsuarioAsync(idA, tokenA);
+        var b = await UsuarioAsync(idB, tokenA);
 
         // Los dos pedidos salen mientras un tercero tiene el bloqueo: arrancan juntos y al soltarlo corren de a uno.
         await using var conexion = new SqlConnection(Api.Cadena);
@@ -46,8 +50,8 @@ public class ConcurrenciaSeguridadTests(ApiFixture api) : PruebaSeguridad(api)
         await using var enCurso = (SqlTransaction)await conexion.BeginTransactionAsync(Ct);
         await EjecutarAsync(conexion, enCurso, TomarBloqueo);
 
-        var aDesactivaB = ModificarUsuarioAsync(b, actor: idA, activo: false);
-        var bDesactivaA = ModificarUsuarioAsync(a, actor: idB, activo: false);
+        var aDesactivaB = ModificarUsuarioAsync(b, activo: false, token: tokenA);
+        var bDesactivaA = ModificarUsuarioAsync(a, activo: false, token: tokenB);
         await Task.Delay(TimeSpan.FromMilliseconds(500), Ct);
         await enCurso.RollbackAsync(Ct);
 

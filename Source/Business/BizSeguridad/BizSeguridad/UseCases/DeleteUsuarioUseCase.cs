@@ -44,7 +44,7 @@ public class DeleteUsuarioUseCase(
             if (!baja.IsSuccess)
                 return baja;
 
-            await usuarioRepository.InvalidarSesionesAsync(comando.Id, token);
+            await usuarioRepository.InvalidarSesionesAsync(comando.Id, null, token);
             await eventoRepository.RegistrarAsync(new EventoSeguridad(comando.Id, TiposEventoSeguridad.Baja, comando.UserId), token);
 
             return await guardia.VerificarAsync(habiaAdministrador, token);

@@ -8,8 +8,6 @@ public class AddAjusteStockRequestValidator : AbstractValidator<AddAjusteStockRe
 {
     public AddAjusteStockRequestValidator()
     {
-        RuleFor(r => r.UserId).GreaterThan(0).WithMessage("El usuario es obligatorio.");
-
         RuleFor(r => r.TipoComprobanteId).GreaterThan(0).WithMessage("El tipo de ajuste es obligatorio.");
 
         RuleFor(r => r.SucursalId).GreaterThan(0).WithMessage("La sucursal es obligatoria.");

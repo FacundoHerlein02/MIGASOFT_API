@@ -12,22 +12,16 @@ public abstract class PruebaCuentaCorriente(ApiFixture api) : PruebaIntegracion(
 
     /// <summary>Alta válida por la API. Devuelve la respuesta, con el Id y el RowVersion de la cuenta.</summary>
     protected async Task<RespuestaApi> CrearCuentaAsync(int clienteId, int monedaId, decimal? limiteCredito = null) =>
-        (await AltaAsync(new { userId = Usuario, clienteId, monedaId, limiteCredito })).Debe(HttpStatusCode.Created);
+        (await AltaAsync(new { clienteId, monedaId, limiteCredito })).Debe(HttpStatusCode.Created);
 
     protected Task<RespuestaApi> GetAsync(int cuentaId) => Api.GetAsync($"{Ruta}/{cuentaId}", Ct);
 
     protected Task<RespuestaApi> ModificarAsync(int cuentaId, object cuerpo) => Api.PutAsync($"{Ruta}/{cuentaId}", cuerpo, Ct);
 
-    protected Task<RespuestaApi> BorrarAsync(int cuentaId, string? rowVersion, int? userId = 3)
-    {
-        var parametros = new List<string>();
-        if (userId is not null)
-            parametros.Add($"userId={userId}");
-        if (rowVersion is not null)
-            parametros.Add($"rowVersion={Uri.EscapeDataString(rowVersion)}");
-
-        return Api.DeleteAsync($"{Ruta}/{cuentaId}?{string.Join('&', parametros)}", Ct);
-    }
+    protected Task<RespuestaApi> BorrarAsync(int cuentaId, string? rowVersion) =>
+        Api.DeleteAsync(rowVersion is null
+            ? $"{Ruta}/{cuentaId}"
+            : $"{Ruta}/{cuentaId}?rowVersion={Uri.EscapeDataString(rowVersion)}", Ct);
 
     /// <summary>Ids de los clientes que devuelve la búsqueda de titulares sin cuenta en esa moneda.</summary>
     protected async Task<IReadOnlyList<int>> ClientesSinCuentaAsync(int monedaId, string texto)

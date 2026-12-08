@@ -111,7 +111,7 @@ public class ModificacionClienteTests(ApiFixture api) : PruebaCliente(api)
 
         var respuesta = await Api.PutAsync($"{Ruta}/{Inexistente}", new
         {
-            userId = 2, rowVersion = detalle.GetProperty("rowVersion").GetString(), codigo = "C99", cuit = Cuit.Valido("2312121212"),
+            rowVersion = detalle.GetProperty("rowVersion").GetString(), codigo = "C99", cuit = Cuit.Valido("2312121212"),
             razonSocial = "X", categoriaIVAId = Catalogos.CategoriaIvaId, fechaNacimiento = "1990-05-10", activo = true,
             direcciones = new[] { Direccion(null, "X") }, contactos = Array.Empty<object>(), cuentasCorrientes = Array.Empty<object>()
         }, Ct);

@@ -17,7 +17,7 @@ public class DatosBorradosEnvaseTests(ApiFixture api) : PruebaEnvase(api)
     [Fact]
     public async Task Alta_con_un_codigo_que_ya_existe_devuelve_409()
     {
-        (await Api.PostAsync(Ruta, new { userId = Usuario, codigo = "B20", descripcion = "Repetido" }, Ct))
+        (await Api.PostAsync(Ruta, new { codigo = "B20", descripcion = "Repetido" }, Ct))
             .Debe(HttpStatusCode.Conflict, "ENV_CODIGO_DUPLICADO");
 
         (await Api.EscalarAsync<int>("SELECT COUNT(*) FROM Envase", Ct)).ShouldBe(1);
@@ -26,7 +26,7 @@ public class DatosBorradosEnvaseTests(ApiFixture api) : PruebaEnvase(api)
     [Fact]
     public async Task Alta_compara_el_codigo_sin_espacios()
     {
-        (await Api.PostAsync(Ruta, new { userId = Usuario, codigo = " B20 ", descripcion = "Repetido" }, Ct))
+        (await Api.PostAsync(Ruta, new { codigo = " B20 ", descripcion = "Repetido" }, Ct))
             .Debe(HttpStatusCode.Conflict, "ENV_CODIGO_DUPLICADO");
     }
 
@@ -36,7 +36,7 @@ public class DatosBorradosEnvaseTests(ApiFixture api) : PruebaEnvase(api)
         var otroId = await CrearEnvaseAsync("C12", "Cajón 12");
         var version = (await Api.GetAsync($"{Ruta}/{otroId}", Ct)).Debe(HttpStatusCode.OK).RowVersion;
 
-        (await Api.PutAsync($"{Ruta}/{otroId}", new { userId = Usuario, codigo = "B20", descripcion = "Cajón 12", rowVersion = version }, Ct))
+        (await Api.PutAsync($"{Ruta}/{otroId}", new { codigo = "B20", descripcion = "Cajón 12", rowVersion = version }, Ct))
             .Debe(HttpStatusCode.Conflict, "ENV_CODIGO_DUPLICADO");
     }
 
@@ -45,7 +45,7 @@ public class DatosBorradosEnvaseTests(ApiFixture api) : PruebaEnvase(api)
     {
         var version = (await Api.GetAsync($"{Ruta}/{EnvaseId}", Ct)).Debe(HttpStatusCode.OK).RowVersion;
 
-        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { userId = Usuario, codigo = "B20", descripcion = "Otra", rowVersion = version }, Ct))
+        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { codigo = "B20", descripcion = "Otra", rowVersion = version }, Ct))
             .Debe(HttpStatusCode.OK);
     }
 
@@ -58,7 +58,7 @@ public class DatosBorradosEnvaseTests(ApiFixture api) : PruebaEnvase(api)
         (await Api.GetAsync($"{Ruta}/{EnvaseId}", Ct)).Debe(HttpStatusCode.NotFound, "ENV_NO_ENCONTRADO");
         (await Api.GetAsync(Ruta, Ct)).Debe(HttpStatusCode.OK).Data.GetArrayLength().ShouldBe(0);
         (await Api.GetAsync($"{Ruta}/buscar?q=B20&limite=10", Ct)).Debe(HttpStatusCode.OK).Data.GetArrayLength().ShouldBe(0);
-        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { userId = Usuario, codigo = "B20", descripcion = "X", rowVersion = version }, Ct))
+        (await Api.PutAsync($"{Ruta}/{EnvaseId}", new { codigo = "B20", descripcion = "X", rowVersion = version }, Ct))
             .Debe(HttpStatusCode.NotFound, "ENV_NO_ENCONTRADO");
     }
 

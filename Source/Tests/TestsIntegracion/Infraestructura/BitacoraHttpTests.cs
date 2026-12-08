@@ -11,7 +11,7 @@ public class BitacoraHttpTests(ApiFixture api) : PruebaIntegracion(api)
     [Fact]
     public async Task El_pedido_y_la_respuesta_quedan_en_la_salida_del_test()
     {
-        (await Api.PostAsync("MIGASOFT/envases", new { userId = Usuario, codigo = "B20", descripcion = "Bidón" }, Ct))
+        (await Api.PostAsync("MIGASOFT/envases", new { codigo = "B20", descripcion = "Bidón" }, Ct))
             .Debe(HttpStatusCode.Created);
 
         var salida = TestContext.Current.TestOutputHelper.ShouldNotBeNull().Output;
