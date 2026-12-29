@@ -2,6 +2,7 @@ using BizCore.Results;
 using BizSeguridad.Commands;
 using BizSeguridad.Interfaces;
 using BizSeguridad.QueryResults;
+using DCCore.Persistence;
 using DCCore.Persistence.Generated;
 using Microsoft.EntityFrameworkCore;
 using Models = DCCore.Persistence.Generated.Entities;
@@ -34,7 +35,7 @@ public class GrupoRepository(AppDbContext dbContext, TimeProvider timeProvider) 
             model.GrupoPermiso.Add(NuevoPermiso(permisoId, alta.UserId, ahoraUtc));
 
         dbContext.Grupo.Add(model);
-        return await PersistenciaSeguridad.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error
+        return await Guardado.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error
             ? Result<int>.Failure(error)
             : Result<int>.Success(model.Id);
     }
@@ -70,7 +71,7 @@ public class GrupoRepository(AppDbContext dbContext, TimeProvider timeProvider) 
         foreach (var permisoId in permisos.Except(row.GrupoPermiso.Select(p => p.PermisoId)).ToList())
             row.GrupoPermiso.Add(NuevoPermiso(permisoId, userId, ahoraUtc));
 
-        return await PersistenciaSeguridad.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error
+        return await Guardado.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error
             ? Result.Failure(error)
             : Result.Success();
     }

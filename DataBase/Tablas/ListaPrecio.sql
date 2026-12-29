@@ -8,6 +8,8 @@ CREATE TABLE ListaPrecio
 	Descripcion VARCHAR(50) NOT NULL,   
     MonedaId INTEGER NOT NULL,
     Activo BIT NOT NULL,
+    /* La lista general de su moneda: da el precio al cliente sin lista y al articulo que no esta en la lista elegida. */
+    EsPredeterminada BIT NOT NULL CONSTRAINT DF_ListaPrecio_EsPredeterminada DEFAULT 0,
 	CreateUserId INT NOT NULL,
     CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_ListaPrecio_CreatedDate DEFAULT SYSUTCDATETIME(),
     UpdatedUserId INT NULL,
@@ -30,13 +32,21 @@ CREATE TABLE ListaPrecio
     FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
 
     CONSTRAINT FK_ListaPrecio_Moneda
-        FOREIGN KEY (MonedaId) REFERENCES Moneda(Id)
+        FOREIGN KEY (MonedaId) REFERENCES Moneda(Id),
+
+    CONSTRAINT CK_ListaPrecio_PredeterminadaActiva
+        CHECK (EsPredeterminada = 0 OR Activo = 1)
 
 )
 
 CREATE UNIQUE INDEX UX_ListaPrecio_Codigo
 ON ListaPrecio(Codigo)
 WHERE IsDeleted = 0;
+
+/* Una sola predeterminada vigente por moneda. */
+CREATE UNIQUE INDEX UX_ListaPrecio_Moneda_Predeterminada
+ON ListaPrecio(MonedaId)
+WHERE EsPredeterminada = 1 AND IsDeleted = 0;
 
 CREATE INDEX IX_ListaPrecio_MonedaId
 ON ListaPrecio(MonedaId);

@@ -58,9 +58,13 @@ La connection string **no está en el repo**. Hay que cambiarla donde vive:
 | Desarrollo | user-secrets de ApiWeb | Ver el comando de abajo |
 | Servidores | Variable de entorno `ConnectionStrings__DefaultConnection` | Quitar `MultipleActiveResultSets=true;` |
 
+**Antes de correrlo, reemplazá `<servidor>` por tu instancia de SQL Server** (por ejemplo `.\SQLEXPRESS`). El comando
+responde `Successfully saved` igual si te olvidás, y la API no conecta.
+
 ```powershell
-# Reemplazá <servidor> por tu instancia. Es tu misma connection string, sin MultipleActiveResultSets.
+# Es tu misma connection string, sin MultipleActiveResultSets.
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=<servidor>;Database=MIGASOFT;Trusted_Connection=True;TrustServerCertificate=True" --project Source/ApiWeb/ApiWeb/ApiWeb.csproj
 ```
 
-Después corré `Source/Tests/CorrerTests.cmd`: la base de tests usa la misma connection string, así que también deja de usar MARS.
+Para verificarlo, levantá la API y abrí `https://localhost:7137/health`: tiene que responder `Healthy`. Después corré
+`Source/Tests/CorrerTests.cmd`: la base de tests usa la misma connection string, así que también deja de usar MARS.

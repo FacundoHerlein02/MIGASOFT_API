@@ -1,8 +1,8 @@
 namespace TestsIntegracion.Infraestructura;
 
 /// <summary>
-/// Ids de los catálogos mínimos que necesitan los tests. Provincia, TipoDireccion y TipoContacto vienen de las semillas
-/// de los scripts; el resto se carga en cada test porque la limpieza lo borra.
+/// Ids de los catálogos mínimos que necesitan los tests. La localidad y la sucursal se cargan en cada test porque la
+/// limpieza las borra; el resto viene de las semillas de los scripts.
 /// </summary>
 public sealed record Catalogos(
     int CategoriaIvaId,
@@ -26,14 +26,12 @@ public sealed record Catalogos(
         var mailId = await api.EscalarAsync<int>("SELECT TOP 1 Id FROM TipoContacto WHERE Formato = 'EMAIL' ORDER BY Id", ct);
         var telefonoId = await api.EscalarAsync<int>("SELECT TOP 1 Id FROM TipoContacto WHERE Formato = 'TELEFONO' ORDER BY Id", ct);
 
-        var categoriaIvaId = await InsertarAsync(api,
-            $"INSERT CategoriaIVA(Codigo, Descripcion, CreateUserId) VALUES ('RI', 'Responsable inscripto', {Auditoria})", ct);
+        var categoriaIvaId = await api.EscalarAsync<int>("SELECT Id FROM CategoriaIVA WHERE Codigo = 'RI'", ct);
+        var pesosId = await api.EscalarAsync<int>("SELECT Id FROM Moneda WHERE Codigo = 'ARS'", ct);
+        var dolaresId = await api.EscalarAsync<int>("SELECT Id FROM Moneda WHERE Codigo = 'USD'", ct);
+
         var localidadId = await InsertarAsync(api,
             $"INSERT Localidad(ProvinciaId, Nombre, CreateUserId) VALUES ({provinciaId}, 'Localidad de prueba', {Auditoria})", ct);
-        var pesosId = await InsertarAsync(api,
-            $"INSERT Moneda(Codigo, Descripcion, Activo, CreateUserId) VALUES ('ARS', 'Peso argentino', 1, {Auditoria})", ct);
-        var dolaresId = await InsertarAsync(api,
-            $"INSERT Moneda(Codigo, Descripcion, Activo, CreateUserId) VALUES ('USD', 'Dólar estadounidense', 1, {Auditoria})", ct);
         var sucursalId = await InsertarAsync(api,
             $"INSERT Sucursal(Codigo, Descripcion, Prefijo, CreateUserId) VALUES ('S1', 'Sucursal de prueba', '0001', {Auditoria})", ct);
 

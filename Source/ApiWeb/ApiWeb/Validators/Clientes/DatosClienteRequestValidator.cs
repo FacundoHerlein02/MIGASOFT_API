@@ -42,7 +42,7 @@ public class DatosClienteRequestValidator : AbstractValidator<IDatosClienteReque
         RuleFor(r => r.Direcciones)
             .NotEmpty().WithMessage("El cliente debe tener al menos una dirección.");
 
-        RuleForEach(r => r.Direcciones).SetValidator(new DireccionRequestValidator());
-        RuleForEach(r => r.Contactos).SetValidator(new ContactoRequestValidator());        
+        RuleForEach(r => r.Direcciones).NotNull().WithMessage("Hay una dirección vacía.").SetValidator(new DireccionRequestValidator());
+        RuleForEach(r => r.Contactos).NotNull().WithMessage("Hay un contacto vacío.").SetValidator(new ContactoRequestValidator());
     }
 }

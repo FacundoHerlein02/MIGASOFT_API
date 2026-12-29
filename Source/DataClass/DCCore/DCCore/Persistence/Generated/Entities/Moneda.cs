@@ -37,7 +37,7 @@ public partial class Moneda
 
     public virtual Usuario? DeletedUser { get; set; }
 
-    public virtual ICollection<ListaPrecio> ListaPrecio { get; set; } = new List<ListaPrecio>();
+    public virtual ListaPrecio? ListaPrecio { get; set; }
 
     public virtual Usuario? UpdatedUser { get; set; }
 }

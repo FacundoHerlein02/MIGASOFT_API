@@ -3,10 +3,10 @@ using DCCore.Persistence.Generated;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace DCSeguridad.Repository;
+namespace DCCore.Persistence;
 
-/// <summary>Guardado común de los repositorios de seguridad: traduce los choques de versión y de índices únicos a errores.</summary>
-internal static class PersistenciaSeguridad
+/// <summary>Guardado común de los repositorios: traduce los choques de versión y de índices únicos a errores.</summary>
+public static class Guardado
 {
     private const int SqlClaveDuplicada = 2601;
     private const int SqlRestriccionUnicaViolada = 2627;

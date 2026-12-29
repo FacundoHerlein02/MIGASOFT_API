@@ -31,7 +31,9 @@ dentro.
 | Stock | `STOCK_VER`, `STOCK_AJUSTAR`, `STOCK_TRANSFERIR` |
 | Envases | `ENVASES_VER`, `ENVASES_ALTA`, `ENVASES_MODIFICAR`, `ENVASES_BAJA`, `ENVASES_MOVIMIENTOS` |
 | Seguridad | `USUARIOS_ADMINISTRAR` (todo el módulo) |
-| Catálogos de negocio | `CATALOGOS_ALTA`, `CATALOGOS_MODIFICAR`, `CATALOGOS_BAJA` (sembrados, sin endpoints todavía) |
+| Listas de precio | `LISTAS_PRECIO_VER`, `LISTAS_PRECIO_ALTA`, `LISTAS_PRECIO_MODIFICAR` (incluye los precios y las listas de cada cliente), `LISTAS_PRECIO_BAJA` |
+| Sucursales | `SUCURSALES_ALTA`, `SUCURSALES_MODIFICAR`, `SUCURSALES_BAJA` (consultarlas pide solo el token) |
+| Catálogos de negocio | `CATALOGOS_ALTA`, `CATALOGOS_MODIFICAR`, `CATALOGOS_BAJA` (hoy, localidades) |
 
 El grupo `ADMINISTRADORES` recibe todo permiso nuevo en la semilla. Los permisos **no viajan en el token**: se leen de
 la base en cada request, así que quitar uno corta el acceso al instante.

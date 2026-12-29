@@ -388,6 +388,20 @@
         }
       }
     },
+    "/MIGASOFT/categorias-iva": {
+      "get": {
+        "tags": [
+          "CategoriasIva"
+        ],
+        "summary": "Devuelve las categor\u00EDas de IVA vigentes, ordenadas por descripci\u00F3n.",
+        "operationId": "ListCategoriasIva",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/MIGASOFT/clientes/{id}": {
       "get": {
         "tags": [
@@ -1298,6 +1312,339 @@
         }
       }
     },
+    "/MIGASOFT/listas-precio": {
+      "get": {
+        "tags": [
+          "ListasPrecio"
+        ],
+        "summary": "Devuelve las listas de precio, ordenadas por c\u00F3digo y sin sus precios.",
+        "operationId": "ListListasPrecio",
+        "parameters": [
+          {
+            "name": "incluirInactivas",
+            "in": "query",
+            "description": "true para traer tambi\u00E9n las inactivas (para administrarlas). false por defecto.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ListasPrecio"
+        ],
+        "summary": "Da de alta una lista de precios. Si nace predeterminada, reemplaza a la que lo era en su moneda.",
+        "operationId": "AddListaPrecio",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddListaPrecioRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddListaPrecioRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddListaPrecioRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/listas-precio/{id}": {
+      "get": {
+        "tags": [
+          "ListasPrecio"
+        ],
+        "summary": "Devuelve una lista de precios, activa o no, sin sus precios.",
+        "operationId": "GetListaPrecio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la lista.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ListasPrecio"
+        ],
+        "summary": "Modifica una lista de precios. La moneda no cambia. Marcarla predeterminada reemplaza a la que lo era en su moneda.",
+        "operationId": "UpdateListaPrecio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la lista.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateListaPrecioRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateListaPrecioRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateListaPrecioRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ListasPrecio"
+        ],
+        "summary": "Da de baja (l\u00F3gica) una lista. No se puede si es la predeterminada o si la tiene alg\u00FAn cliente.",
+        "operationId": "DeleteListaPrecio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la lista.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "Versi\u00F3n que vino en el GET, en base64 y codificada para la URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/localidades/{id}": {
+      "get": {
+        "tags": [
+          "Localidades"
+        ],
+        "summary": "Devuelve una localidad, activa o no.",
+        "operationId": "GetLocalidad",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la localidad.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Localidades"
+        ],
+        "summary": "Modifica el nombre de una localidad y si est\u00E1 activa. La provincia no cambia.",
+        "operationId": "UpdateLocalidad",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la localidad.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLocalidadRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLocalidadRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLocalidadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Localidades"
+        ],
+        "summary": "Da de baja (l\u00F3gica) una localidad. No se puede si la usa alg\u00FAn cliente: en ese caso, desactivarla.",
+        "operationId": "DeleteLocalidad",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la localidad.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/provincias/{provinciaId}/localidades": {
+      "get": {
+        "tags": [
+          "Localidades"
+        ],
+        "summary": "Devuelve las localidades de una provincia, ordenadas por nombre.",
+        "operationId": "ListLocalidadesProvincia",
+        "parameters": [
+          {
+            "name": "provinciaId",
+            "in": "path",
+            "description": "Id de la provincia.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "incluirInactivas",
+            "in": "query",
+            "description": "true para traer tambi\u00E9n las inactivas (para administrarlas). false por defecto.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/localidades": {
+      "post": {
+        "tags": [
+          "Localidades"
+        ],
+        "summary": "Da de alta una localidad. El nombre no se repite en la provincia, sin distinguir tildes ni may\u00FAsculas.",
+        "operationId": "AddLocalidad",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLocalidadRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLocalidadRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLocalidadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/monedas": {
+      "get": {
+        "tags": [
+          "Monedas"
+        ],
+        "summary": "Devuelve las monedas activas, ordenadas por c\u00F3digo.",
+        "operationId": "ListMonedas",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/MIGASOFT/movimientos-stock/tipos-ajuste": {
       "get": {
         "tags": [
@@ -1378,6 +1725,375 @@
         ],
         "summary": "Devuelve los permisos vigentes, ordenados por m\u00F3dulo y c\u00F3digo.",
         "operationId": "ListPermisos",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/clientes/{clienteId}/listas-precio": {
+      "get": {
+        "tags": [
+          "PreciosCliente"
+        ],
+        "summary": "Devuelve las listas de precio que el cliente puede usar.",
+        "operationId": "ListListasPrecioCliente",
+        "parameters": [
+          {
+            "name": "clienteId",
+            "in": "path",
+            "description": "Id del cliente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "incluirInactivas",
+            "in": "query",
+            "description": "true para traer tambi\u00E9n las asignadas que hoy est\u00E1n inactivas. false por defecto.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PreciosCliente"
+        ],
+        "summary": "Asigna una lista de precios activa a un cliente. Puede tener varias.",
+        "operationId": "AddListaPrecioCliente",
+        "parameters": [
+          {
+            "name": "clienteId",
+            "in": "path",
+            "description": "Id del cliente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddListaClienteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddListaClienteRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddListaClienteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/clientes/{clienteId}/listas-precio/{listaPrecioId}": {
+      "delete": {
+        "tags": [
+          "PreciosCliente"
+        ],
+        "summary": "Le quita una lista de precios a un cliente.",
+        "operationId": "DeleteListaPrecioCliente",
+        "parameters": [
+          {
+            "name": "clienteId",
+            "in": "path",
+            "description": "Id del cliente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "listaPrecioId",
+            "in": "path",
+            "description": "Id de la lista.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/clientes/{clienteId}/precios": {
+      "get": {
+        "tags": [
+          "PreciosCliente"
+        ],
+        "summary": "Devuelve qu\u00E9 precio sin IVA paga el cliente por cada art\u00EDculo: el de su lista o, si no est\u00E1 ah\u00ED, el de la predeterminada\r\nde la moneda. Si alguno no tiene precio, responde 422 y dice cu\u00E1les.",
+        "operationId": "ListPreciosCliente",
+        "parameters": [
+          {
+            "name": "clienteId",
+            "in": "path",
+            "description": "Id del cliente.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "articuloId",
+            "in": "query",
+            "description": "Art\u00EDculos a consultar. Se repite el par\u00E1metro por cada uno, hasta 200.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "name": "monedaId",
+            "in": "query",
+            "description": "Moneda de la venta.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "listaPrecioId",
+            "in": "query",
+            "description": "Lista elegida entre las del cliente. Solo es obligatoria si tiene varias en esa moneda.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/listas-precio/{listaPrecioId}/precios": {
+      "get": {
+        "tags": [
+          "PreciosLista"
+        ],
+        "summary": "Devuelve los precios de la lista, ordenados por descripci\u00F3n del art\u00EDculo.",
+        "operationId": "ListPreciosLista",
+        "parameters": [
+          {
+            "name": "listaPrecioId",
+            "in": "path",
+            "description": "Id de la lista.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Opcional: texto a buscar en el c\u00F3digo o la descripci\u00F3n del art\u00EDculo.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "description": "N\u00FAmero de p\u00E1gina, desde 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "tamanio",
+            "in": "query",
+            "description": "Filas por p\u00E1gina (1 a 200).",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PreciosLista"
+        ],
+        "summary": "Carga precios de art\u00EDculos que todav\u00EDa no est\u00E1n en la lista. Todo o nada, hasta 200 por pedido.",
+        "operationId": "AddPreciosLista",
+        "parameters": [
+          {
+            "name": "listaPrecioId",
+            "in": "path",
+            "description": "Id de la lista.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPreciosRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPreciosRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPreciosRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "PreciosLista"
+        ],
+        "summary": "Cambia precios ya cargados: solo las filas enviadas. Si otro usuario cambi\u00F3 alguna, no guarda ninguna y dice cu\u00E1les.",
+        "operationId": "UpdatePreciosLista",
+        "parameters": [
+          {
+            "name": "listaPrecioId",
+            "in": "path",
+            "description": "Id de la lista.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreciosRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreciosRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreciosRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/listas-precio/{listaPrecioId}/precios/{detalleId}": {
+      "delete": {
+        "tags": [
+          "PreciosLista"
+        ],
+        "summary": "Quita el precio de un art\u00EDculo de la lista.",
+        "operationId": "DeletePrecioLista",
+        "parameters": [
+          {
+            "name": "listaPrecioId",
+            "in": "path",
+            "description": "Id de la lista.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "detalleId",
+            "in": "path",
+            "description": "Id de la fila del precio (detalleId en el GET).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "Versi\u00F3n de esa fila en el GET, en base64 y codificada para la URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/provincias": {
+      "get": {
+        "tags": [
+          "Provincias"
+        ],
+        "summary": "Devuelve las provincias activas, ordenadas por nombre.",
+        "operationId": "ListProvincias",
         "responses": {
           "200": {
             "description": "OK"
@@ -1614,6 +2330,144 @@
         }
       }
     },
+    "/MIGASOFT/sucursales/{id}": {
+      "get": {
+        "tags": [
+          "Sucursales"
+        ],
+        "summary": "Devuelve una sucursal vigente.",
+        "operationId": "GetSucursal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la sucursal.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Sucursales"
+        ],
+        "summary": "Modifica una sucursal. El prefijo solo se puede cambiar si todav\u00EDa no emiti\u00F3 ning\u00FAn documento.",
+        "operationId": "UpdateSucursal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la sucursal.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSucursalRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSucursalRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSucursalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sucursales"
+        ],
+        "summary": "Da de baja (l\u00F3gica) una sucursal. No se puede si tiene stock de art\u00EDculos o de envases.",
+        "operationId": "DeleteSucursal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la sucursal.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/sucursales": {
+      "get": {
+        "tags": [
+          "Sucursales"
+        ],
+        "summary": "Devuelve las sucursales vigentes, ordenadas por c\u00F3digo.",
+        "operationId": "ListSucursales",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sucursales"
+        ],
+        "summary": "Da de alta una sucursal. C\u00F3digo y descripci\u00F3n no se repiten entre las vigentes; el prefijo no se repite nunca.",
+        "operationId": "AddSucursal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSucursalRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSucursalRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSucursalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/MIGASOFT/tipos-articulo": {
       "get": {
         "tags": [
@@ -1621,6 +2475,34 @@
         ],
         "summary": "Devuelve los tipos de art\u00EDculo vigentes, ordenados por descripci\u00F3n.",
         "operationId": "ListTiposArticulo",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/tipos-contacto": {
+      "get": {
+        "tags": [
+          "TiposContacto"
+        ],
+        "summary": "Devuelve los tipos de contacto activos con su formato, ordenados por descripci\u00F3n.",
+        "operationId": "ListTiposContacto",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/tipos-direccion": {
+      "get": {
+        "tags": [
+          "TiposDireccion"
+        ],
+        "summary": "Devuelve los tipos de direcci\u00F3n activos, ordenados por descripci\u00F3n.",
+        "operationId": "ListTiposDireccion",
         "responses": {
           "200": {
             "description": "OK"
@@ -2179,6 +3061,57 @@
         "additionalProperties": false,
         "description": "Alta de un grupo con sus permisos."
       },
+      "AddListaClienteRequest": {
+        "type": "object",
+        "properties": {
+          "listaPrecioId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Lista de precios que se le asigna a un cliente."
+      },
+      "AddListaPrecioRequest": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          },
+          "monedaId": {
+            "type": "integer",
+            "description": "Moneda de todos los precios de la lista. No cambia despu\u00E9s del alta.",
+            "format": "int32"
+          },
+          "esPredeterminada": {
+            "type": "boolean",
+            "description": "true = pasa a ser la general de su moneda, en lugar de la que lo era."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de una lista de precios. Nace activa y sin precios."
+      },
+      "AddLocalidadRequest": {
+        "type": "object",
+        "properties": {
+          "provinciaId": {
+            "type": "integer",
+            "description": "Provincia de la localidad. No cambia despu\u00E9s del alta.",
+            "format": "int32"
+          },
+          "nombre": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de una localidad. Nace activa."
+      },
       "AddMovimientosKardexRequest": {
         "type": "object",
         "properties": {
@@ -2192,6 +3125,20 @@
         },
         "additionalProperties": false,
         "description": "Lote de movimientos de envases. Se registra entero o no se registra nada."
+      },
+      "AddPreciosRequest": {
+        "type": "object",
+        "properties": {
+          "precios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrecioNuevoRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Carga de precios de art\u00EDculos que todav\u00EDa no est\u00E1n en la lista. Todo o nada, hasta 200 por pedido."
       },
       "AddRenovacionSesionRequest": {
         "type": "object",
@@ -2223,6 +3170,26 @@
         },
         "additionalProperties": false,
         "description": "Login con usuario y clave."
+      },
+      "AddSucursalRequest": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          },
+          "prefijo": {
+            "type": "string",
+            "description": "Prefijo de su numeraci\u00F3n interna (p. ej. 0001). \u00DAnico para siempre: no se reutiliza ni despu\u00E9s de una baja.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de una sucursal."
       },
       "AddTransferenciaStockRequest": {
         "type": "object",
@@ -2523,6 +3490,46 @@
         "additionalProperties": false,
         "description": "Un movimiento de envases dentro del lote que manda la UI."
       },
+      "PrecioModificadoRequest": {
+        "type": "object",
+        "properties": {
+          "detalleId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "precio": {
+            "type": "number",
+            "description": "Obligatorio. Sin IVA, por unidad base del art\u00EDculo.",
+            "format": "double",
+            "nullable": true
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion de esa fila en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Precio nuevo de una fila que vino en el GET."
+      },
+      "PrecioNuevoRequest": {
+        "type": "object",
+        "properties": {
+          "articuloId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "precio": {
+            "type": "number",
+            "description": "Obligatorio. Sin IVA, por unidad base del art\u00EDculo.",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Precio de un art\u00EDculo nuevo en la lista."
+      },
       "UpdateArticuloRequest": {
         "type": "object",
         "properties": {
@@ -2754,6 +3761,87 @@
         "additionalProperties": false,
         "description": "Estado final de un grupo: los permisos que no vienen se le quitan. El c\u00F3digo no cambia."
       },
+      "UpdateListaPrecioRequest": {
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "Obligatorio. false = los clientes que la tienen dejan de usarla.",
+            "nullable": true
+          },
+          "esPredeterminada": {
+            "type": "boolean",
+            "description": "Obligatorio. true = pasa a ser la general de su moneda, en lugar de la que lo era.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Estado final de una lista de precios. La moneda no cambia y los precios se modifican aparte."
+      },
+      "UpdateLocalidadRequest": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "Obligatorio. false = no se ofrece m\u00E1s, pero los clientes que ya la usan la conservan.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Estado final de una localidad. La provincia no cambia."
+      },
+      "UpdatePreciosRequest": {
+        "type": "object",
+        "properties": {
+          "precios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrecioModificadoRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cambio de precios ya cargados: solo las filas que cambiaron. Todo o nada, hasta 200 por pedido."
+      },
+      "UpdateSucursalRequest": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          },
+          "prefijo": {
+            "type": "string",
+            "description": "Prefijo de su numeraci\u00F3n interna. Solo cambia si la sucursal todav\u00EDa no emiti\u00F3 ning\u00FAn documento.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Estado final de una sucursal."
+      },
       "UpdateUsuarioRequest": {
         "type": "object",
         "properties": {
@@ -2832,6 +3920,10 @@
       "description": "ABM de las personas autorizadas a comprar con la cuenta corriente de un titular. El autorizado es el deudor de lo\r\nque compra y el titular responde por esa deuda. Solo orquesta: las reglas est\u00E1n en los casos de uso."
     },
     {
+      "name": "CategoriasIva",
+      "description": "Cat\u00E1logo de categor\u00EDas de IVA de los clientes."
+    },
+    {
       "name": "Clientes",
       "description": "Ficha del cliente: alta, consulta, b\u00FAsqueda, modificaci\u00F3n y baja."
     },
@@ -2856,12 +3948,36 @@
       "description": "ABM de los grupos de usuarios y sus permisos. Solo orquesta: las reglas est\u00E1n en los casos de uso."
     },
     {
+      "name": "ListasPrecio",
+      "description": "ABM de listas de precio. Sus precios se administran en los endpoints de precios."
+    },
+    {
+      "name": "Localidades",
+      "description": "ABM de localidades. Consultarlas pide solo el token: llenan el combo de las direcciones."
+    },
+    {
+      "name": "Monedas",
+      "description": "Cat\u00E1logo de monedas."
+    },
+    {
       "name": "MovimientosStock",
       "description": "Documentos de stock: ajustes manuales (ingreso, egreso, merma) y consulta de un movimiento."
     },
     {
       "name": "Permisos",
       "description": "Cat\u00E1logo de permisos. Solo lectura: los permisos se cargan por script porque cada uno viene con c\u00F3digo."
+    },
+    {
+      "name": "PreciosCliente",
+      "description": "Las listas de precio de un cliente y el precio que paga por cada art\u00EDculo."
+    },
+    {
+      "name": "PreciosLista",
+      "description": "Precios de una lista, sin IVA y por unidad base. Cargarlos o cambiarlos no modifica la lista."
+    },
+    {
+      "name": "Provincias",
+      "description": "Cat\u00E1logo de provincias."
     },
     {
       "name": "Sesiones",
@@ -2872,8 +3988,20 @@
       "description": "Consultas del stock y del kardex general de art\u00EDculos, paginadas."
     },
     {
+      "name": "Sucursales",
+      "description": "ABM de sucursales. Consultarlas pide solo el token: llenan los combos de stock y de envases."
+    },
+    {
       "name": "TiposArticulo",
       "description": "Cat\u00E1logo de tipos de art\u00EDculo."
+    },
+    {
+      "name": "TiposContacto",
+      "description": "Cat\u00E1logo de tipos de contacto de los clientes."
+    },
+    {
+      "name": "TiposDireccion",
+      "description": "Cat\u00E1logo de tipos de direcci\u00F3n de los clientes."
     },
     {
       "name": "TransferenciasStock",

@@ -17,6 +17,8 @@ Todo error que devuelve la API sale de **un único catálogo**:
 | `CLI_` | Clientes |
 | `CCT_` | Cuentas corrientes |
 | `ART_` | Artículos y stock |
+| `CAT_` | Catálogos: sucursales y localidades |
+| `LPR_` | Listas de precio |
 | `DOC_` | Documentos y numeración |
 | `ENV_` | Envases |
 
@@ -118,6 +120,41 @@ Todo error que devuelve la API sale de **un único catálogo**:
 | `ART_STOCK_INSUFICIENTE` | 422 | No alcanza el stock; el mensaje dice qué artículo |
 | `ART_ARTICULO_INACTIVO` | 422 | No se mueve stock de un artículo inactivo |
 | `ART_NO_CONTROLA_STOCK` | 422 | El artículo no controla stock |
+
+## Catálogos (`CAT_`)
+
+| Código | Status | Significa |
+|---|---|---|
+| `CAT_REFERENCIA_INEXISTENTE` | 400 | La provincia indicada no existe o está dada de baja |
+| `CAT_SUCURSAL_NO_ENCONTRADA` | 404 | Sucursal inexistente o dada de baja |
+| `CAT_LOCALIDAD_NO_ENCONTRADA` | 404 | Localidad inexistente o dada de baja |
+| `CAT_SUCURSAL_CODIGO_EN_USO` | 409 | Ya existe una sucursal con ese código |
+| `CAT_SUCURSAL_DESCRIPCION_EN_USO` | 409 | Ya existe una sucursal con esa descripción |
+| `CAT_SUCURSAL_PREFIJO_EN_USO` | 409 | El prefijo lo usa o lo usó otra sucursal, aunque esté dada de baja (nunca se reutiliza) |
+| `CAT_LOCALIDAD_DUPLICADA` | 409 | Ya existe esa localidad en la provincia |
+| `CAT_SUCURSAL_PREFIJO_USADO` | 422 | La sucursal ya numeró documentos: su prefijo no cambia más |
+| `CAT_SUCURSAL_CON_STOCK` | 422 | Tiene stock de artículos o de envases: movelo antes de darla de baja |
+| `CAT_LOCALIDAD_EN_USO` | 422 | La usa un cliente vigente: desactivala en lugar de darla de baja |
+
+## Listas de precio (`LPR_`)
+
+| Código | Status | Significa |
+|---|---|---|
+| `LPR_REFERENCIA_INEXISTENTE` | 400 | La moneda, el artículo o la lista indicada no existe, está dada de baja o inactiva |
+| `LPR_LISTA_NO_ENCONTRADA` | 404 | Lista inexistente o dada de baja |
+| `LPR_PRECIO_NO_ENCONTRADO` | 404 | Ese precio no está en la lista |
+| `LPR_LISTA_NO_ASIGNADA` | 404 | El cliente no tiene esa lista |
+| `LPR_LISTA_CODIGO_EN_USO` | 409 | Ya existe una lista con ese código |
+| `LPR_PREDETERMINADA_EN_USO` | 409 | Otro usuario marcó otra lista como predeterminada en el mismo momento. Recargar y reintentar |
+| `LPR_PRECIO_DUPLICADO` | 409 | El artículo ya tiene precio en la lista |
+| `LPR_PRECIO_MODIFICADO` | 409 | Otro usuario cambió ese precio. Viene uno por artículo y no se guardó ninguno |
+| `LPR_LISTA_YA_ASIGNADA` | 409 | El cliente ya tiene esa lista |
+| `LPR_PREDETERMINADA_INACTIVA` | 422 | La predeterminada no puede quedar inactiva |
+| `LPR_PREDETERMINADA_CON_BAJA` | 422 | La predeterminada no se da de baja |
+| `LPR_LISTA_CON_CLIENTES` | 422 | La tiene algún cliente vigente: quitársela o desactivar la lista |
+| `LPR_LISTA_REQUERIDA` | 422 | El cliente tiene varias listas en esa moneda y no se eligió ninguna |
+| `LPR_LISTA_NO_DISPONIBLE` | 422 | La lista elegida no es del cliente, está inactiva o es de otra moneda |
+| `LPR_ARTICULO_SIN_PRECIO` | 422 | El artículo no está en la lista del cliente ni en la predeterminada: no se vende |
 
 ## Documentos (`DOC_`)
 

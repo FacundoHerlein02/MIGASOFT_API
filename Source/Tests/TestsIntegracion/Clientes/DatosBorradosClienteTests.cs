@@ -12,13 +12,14 @@ public class DatosBorradosClienteTests(ApiFixture api) : PruebaCliente(api)
     [Fact]
     public async Task Alta_con_categoria_localidad_tipo_de_direccion_y_moneda_borradas_devuelve_los_cuatro_errores()
     {
-        await BorrarEnLaBaseAsync("CategoriaIVA", Catalogos.CategoriaIvaId);
         await BorrarEnLaBaseAsync("Localidad", Catalogos.LocalidadId);
-        await BorrarEnLaBaseAsync("Moneda", Catalogos.PesosId);
-        // TipoDireccion viene con semilla y Respawn no la limpia: hay que devolverla a su estado pase lo que pase.
-        await BorrarEnLaBaseAsync("TipoDireccion", Catalogos.TipoDireccionId);
+        // Las otras tres vienen con semilla y Respawn no las limpia: hay que devolverlas a su estado pase lo que pase.
         try
         {
+            await BorrarEnLaBaseAsync("CategoriaIVA", Catalogos.CategoriaIvaId);
+            await BorrarEnLaBaseAsync("Moneda", Catalogos.PesosId);
+            await BorrarEnLaBaseAsync("TipoDireccion", Catalogos.TipoDireccionId);
+
             var respuesta = (await AltaAsync(Alta("C01", "2310101010", [Direccion(null, "A")], [],
                 new { monedaId = Catalogos.PesosId }))).Debe(HttpStatusCode.BadRequest);
 
@@ -27,7 +28,11 @@ public class DatosBorradosClienteTests(ApiFixture api) : PruebaCliente(api)
         }
         finally
         {
-            await Api.EjecutarSqlAsync($"UPDATE TipoDireccion SET IsDeleted = 0 WHERE Id = {Catalogos.TipoDireccionId}", Ct);
+            await Api.EjecutarSqlAsync($"""
+                UPDATE CategoriaIVA SET IsDeleted = 0 WHERE Id = {Catalogos.CategoriaIvaId};
+                UPDATE Moneda SET IsDeleted = 0 WHERE Id = {Catalogos.PesosId};
+                UPDATE TipoDireccion SET IsDeleted = 0 WHERE Id = {Catalogos.TipoDireccionId};
+                """, CancellationToken.None);
         }
     }
 

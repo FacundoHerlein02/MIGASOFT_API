@@ -2,30 +2,33 @@
 
 public class ListaPrecio
 {
-    public int Id { get; set; }
+    public int Id { get; init; }
 
-    public string Codigo { get; set; } = null!;
+    public required string Codigo { get; init; }
 
-    public string Descripcion { get; set; } = null!;
+    public required string Descripcion { get; init; }
 
-    public int MonedaId { get; set; }
+    public required int MonedaId { get; init; }
 
-    public bool Activo { get; set; }
+    public required bool Activo { get; init; }
 
-    public int CreateUserId { get; set; }
+    /// <summary>La general de su moneda: da el precio al cliente sin lista y al artículo que no está en la elegida.</summary>
+    public required bool EsPredeterminada { get; init; }
 
-    public DateTime CreatedDateUtc { get; set; }
+    public int CreateUserId { get; init; }
 
-    public int? UpdatedUserId { get; set; }
+    public DateTime CreatedDateUtc { get; init; }
 
-    public DateTime? UpdatedDateUtc { get; set; }
+    public int? UpdatedUserId { get; init; }
 
-    public bool IsDeleted { get; set; }
+    public DateTime? UpdatedDateUtc { get; init; }
 
-    public int? DeletedUserId { get; set; }
+    public bool IsDeleted { get; init; }
 
-    public DateTime? DeletedDateUtc { get; set; }
+    public int? DeletedUserId { get; init; }
+
+    public DateTime? DeletedDateUtc { get; init; }
 
     /// <summary>Versión de la fila para concurrencia optimista. La genera SQL Server; la UI la recibe en el GET y la devuelve al modificar.</summary>
-    public byte[] RowVersion { get; set; } = [];
+    public byte[] RowVersion { get; init; } = [];
 }

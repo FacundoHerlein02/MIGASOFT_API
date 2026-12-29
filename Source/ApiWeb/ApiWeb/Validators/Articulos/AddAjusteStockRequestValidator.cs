@@ -17,6 +17,6 @@ public class AddAjusteStockRequestValidator : AbstractValidator<AddAjusteStockRe
 
         RuleFor(r => r.Lineas).NotEmpty().WithMessage("El ajuste debe tener al menos un artículo.");
 
-        RuleForEach(r => r.Lineas).SetValidator(new LineaStockRequestValidator());
+        RuleForEach(r => r.Lineas).NotNull().WithMessage("Hay un artículo vacío.").SetValidator(new LineaStockRequestValidator());
     }
 }

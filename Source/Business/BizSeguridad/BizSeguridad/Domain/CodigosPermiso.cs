@@ -31,6 +31,22 @@ public static class CodigosPermiso
     public const string EnvasesBaja = "ENVASES_BAJA";
     public const string EnvasesMovimientos = "ENVASES_MOVIMIENTOS";
 
+    /// <summary>Listas de precio, sus precios y las listas de cada cliente. Los precios y las asignaciones piden MODIFICAR.</summary>
+    public const string ListasPrecioVer = "LISTAS_PRECIO_VER";
+    public const string ListasPrecioAlta = "LISTAS_PRECIO_ALTA";
+    public const string ListasPrecioModificar = "LISTAS_PRECIO_MODIFICAR";
+    public const string ListasPrecioBaja = "LISTAS_PRECIO_BAJA";
+
+    /// <summary>ABM de sucursales. Consultarlas no pide permiso.</summary>
+    public const string SucursalesAlta = "SUCURSALES_ALTA";
+    public const string SucursalesModificar = "SUCURSALES_MODIFICAR";
+    public const string SucursalesBaja = "SUCURSALES_BAJA";
+
+    /// <summary>ABM de los catálogos de negocio (hoy, localidades). Los de sistema se cargan solo por script.</summary>
+    public const string CatalogosAlta = "CATALOGOS_ALTA";
+    public const string CatalogosModificar = "CATALOGOS_MODIFICAR";
+    public const string CatalogosBaja = "CATALOGOS_BAJA";
+
     /// <summary>Administrar usuarios, grupos y permisos. Quien lo tiene efectivo es administrador.</summary>
     public const string UsuariosAdministrar = "USUARIOS_ADMINISTRAR";
 }

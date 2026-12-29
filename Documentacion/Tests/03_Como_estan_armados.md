@@ -36,8 +36,8 @@ Source/Tests/
 | Connection string | `ConnectionStrings:Tests` (user-secrets de ApiWeb o variable `ConnectionStrings__Tests`). Si no está, la `DefaultConnection` con la base `<base>_Tests` |
 | Protección | Solo acepta bases que terminen en `_Tests`, y antes del primer test verifica que la API apunte a esa base |
 | Esquema | Sale de `DataBase/Tablas/*.sql`, en el orden de sus `FOREIGN KEY`. Se recrea sola cuando un script cambia (guarda una huella) |
-| Limpieza | Respawn borra los datos antes de **cada** test, menos las tablas que los scripts cargan con semillas (Provincia, TipoDireccion, TipoContacto…) |
-| Catálogos | `Catalogos.SembrarAsync` carga en cada test lo mínimo: categoría de IVA, localidad, monedas ARS y USD, sucursal |
+| Limpieza | Respawn borra los datos antes de **cada** test, menos las tablas que los scripts cargan con semillas (Moneda, CategoriaIVA, Provincia, TipoDireccion…) |
+| Catálogos | `Catalogos.SembrarAsync` carga en cada test una localidad y una sucursal, y busca los ids de lo que ya viene sembrado (monedas, categoría de IVA, tipos) |
 | Paralelismo | Apagado: todos comparten la base |
 
 ## Escribir un test de integración
@@ -80,7 +80,7 @@ Reglas:
   operan como `ADMIN.TESTS`, un administrador que se crea en el primer pedido que lo necesita. Para probar con otro
   usuario, pasá su token (`TokenDeAsync(id)` en `PruebaSeguridad`); para un pedido anónimo, `ApiFixture.SinToken`.
 - Cada test arranca con la base vacía: **no dependas de otro test**.
-- Las tablas con semilla (`TipoDireccion`, `TipoContacto`, `Provincia`…) **no** se limpian entre tests. Si un test
+- Las tablas con semilla (`Moneda`, `CategoriaIVA`, `TipoDireccion`, `Provincia`…) **no** se limpian entre tests. Si un test
   modifica una, la restaura en un `finally` (ver `DatosBorradosClienteTests`): si no, rompe a todos los que vienen después.
 - Nada de `NOCHECK CONSTRAINT`: si hace falta un dato, armalo completo y respetando las FK (ver `AgregarDeudaAsync`).
 - El nombre del test es la regla en una frase: `Entregar_mas_que_el_stock_devuelve_422_y_no_registra_nada`.

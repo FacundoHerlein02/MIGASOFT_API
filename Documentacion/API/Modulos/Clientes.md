@@ -10,7 +10,7 @@ misma transacción. La deuda en sí vive en [Cuentas corrientes](CuentasCorrient
 | Cliente | Raíz del agregado. `Codigo` y `CUIT` únicos. Tiene `rowVersion` |
 | Dirección | Al menos una. Una sola **principal** (p. ej. la fiscal); las demás son secundarias (entregas, respaldo) |
 | Contacto | Email, teléfono, web… Uno principal **por tipo**. El valor se valida con el formato de su tipo |
-| Tipo de dirección / contacto | Catálogos sembrados por script (`TipoDireccion`, `TipoContacto`) |
+| Tipo de dirección / contacto | Catálogos sembrados por script (`TipoDireccion`, `TipoContacto`). Se consultan en [Catálogos](Catalogos.md) |
 
 ## Reglas
 
@@ -47,5 +47,6 @@ sus hijos.
 | `DELETE MIGASOFT/clientes/{id}?rowVersion=` | `CLIENTES_BAJA` | Baja lógica |
 
 Rutas hijas que viven en otros módulos: `GET MIGASOFT/clientes/{clienteId}/cuentas-corrientes`
-([Cuentas corrientes](CuentasCorrientes.md)) y `GET MIGASOFT/clientes/{clienteId}/movimientos-envases`
+([Cuentas corrientes](CuentasCorrientes.md)), `GET MIGASOFT/clientes/{clienteId}/listas-precio` y `.../precios`
+([Listas de precio](ListasPrecio.md)) y `GET MIGASOFT/clientes/{clienteId}/movimientos-envases`
 ([Envases](Envases.md)).

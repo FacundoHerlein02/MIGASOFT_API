@@ -11,6 +11,6 @@ public class AddMovimientosKardexRequestValidator : AbstractValidator<AddMovimie
         RuleFor(x => x.Movimientos)
             .NotEmpty().WithMessage("El movimiento debe tener al menos un ítem.");
 
-        RuleForEach(x => x.Movimientos).SetValidator(itemValidator);
+        RuleForEach(x => x.Movimientos).NotNull().WithMessage("Hay un movimiento vacío.").SetValidator(itemValidator);
     }
 }

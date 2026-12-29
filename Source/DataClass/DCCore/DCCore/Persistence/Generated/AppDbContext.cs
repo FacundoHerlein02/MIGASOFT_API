@@ -1481,6 +1481,10 @@ public partial class AppDbContext : DbContext
                 .IsUnique()
                 .HasFilter("([IsDeleted]=(0))");
 
+            entity.HasIndex(e => e.MonedaId, "UX_ListaPrecio_Moneda_Predeterminada")
+                .IsUnique()
+                .HasFilter("([EsPredeterminada]=(1) AND [IsDeleted]=(0))");
+
             entity.Property(e => e.Codigo)
                 .HasMaxLength(10)
                 .IsUnicode(false);
@@ -1505,8 +1509,8 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.DeletedUserId)
                 .HasConstraintName("FK_ListaPrecio_DeletedUser");
 
-            entity.HasOne(d => d.Moneda).WithMany(p => p.ListaPrecio)
-                .HasForeignKey(d => d.MonedaId)
+            entity.HasOne(d => d.Moneda).WithOne(p => p.ListaPrecio)
+                .HasForeignKey<ListaPrecio>(d => d.MonedaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ListaPrecio_Moneda");
 

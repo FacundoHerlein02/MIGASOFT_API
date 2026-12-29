@@ -28,6 +28,23 @@ Lo más nuevo arriba. La API no tiene versiones numeradas todavía: cada entrada
 - **Seguridad** Encabezados de seguridad en toda respuesta y `X-Forwarded-For` solo desde proxies de confianza.
 - **Agregado** Topes por request: 1 MB de body (413 `GEN_SOLICITUD_DEMASIADO_GRANDE`) y 30 segundos
   (504 `GEN_TIEMPO_AGOTADO`).
+- **Agregado** Consulta de los catálogos que faltaban: `GET MIGASOFT/monedas`, `categorias-iva`, `provincias`,
+  `provincias/{provinciaId}/localidades`, `tipos-direccion` y `tipos-contacto`.
+- **Agregado** ABM de sucursales (`MIGASOFT/sucursales`), con los permisos `SUCURSALES_ALTA`, `SUCURSALES_MODIFICAR` y
+  `SUCURSALES_BAJA`.
+- **Agregado** ABM de localidades (`MIGASOFT/localidades`), con los permisos `CATALOGOS_*`.
+- **Agregado** Códigos de error `CAT_*`.
+- **Agregado** Listas de precio: ABM (`MIGASOFT/listas-precio`), precios por lote (`.../{listaPrecioId}/precios`), listas de
+  cada cliente (`MIGASOFT/clientes/{clienteId}/listas-precio`) y qué precio paga (`MIGASOFT/clientes/{clienteId}/precios`).
+  Permisos `LISTAS_PRECIO_*` y códigos de error `LPR_*`.
+- **Corregido** Una fila `null` dentro de una lista del pedido (líneas de stock, códigos de artículo, direcciones, contactos,
+  cuentas corrientes, movimientos de envases, excepciones de permisos, precios) respondía 500. Ahora responde 400
+  `GEN_SOLICITUD_INVALIDA` y `field` dice cuál es (`Lineas[0]`).
+- **Corregido** La documentación de la paginación nombraba `numeroPagina` y `tamanioPagina`: la respuesta trae `pagina` y
+  `tamanio`.
+- **Agregado** Datos iniciales de monedas (ARS y USD) y de categorías de IVA (RI, MO, EX y CF).
+- **Seguridad** `Microsoft.Bcl.Cryptography` pasa a la 10.0.16: la 10.0.2 tenía una denegación de servicio
+  (GHSA-jhxf-6qff-p2jg). El servidor necesita el runtime .NET 10.0.16 o posterior.
 
 ## 2026-12-05 — Artículos, stock y usuarios
 

@@ -13,12 +13,12 @@ Cada módulo de negocio es un proyecto `Business/Biz<Área>` (reglas y casos de 
 | Artículos y stock | `BizArticulos` | Sí | [Articulos.md](Articulos.md) |
 | Documentos | `BizDocumentos` | No (lo usan otros módulos) | [Documentos.md](Documentos.md) |
 | Envases | `BizEnvases` | Sí | [Envases.md](Envases.md) |
-| Catálogos e impuestos | `BizCatalogos`, `BizImpuestos` | Solo lectura | [Catalogos.md](Catalogos.md) |
+| Catálogos e impuestos | `BizCatalogos`, `BizImpuestos` | Sí | [Catalogos.md](Catalogos.md) |
+| Listas de precio | `BizListaPrecio` | Sí | [ListasPrecio.md](ListasPrecio.md) |
 | Facturación | `BizFacturacion` | Todavía no | — |
-| Lista de precios | `BizListaPrecio` | Todavía no | — |
 | Tesorería | `BizTesoreria` | Todavía no | — |
 
-Los tres últimos tienen tablas y entidades pero ningún endpoint: se documentan cuando se construyan.
+Los dos últimos tienen tablas y entidades pero ningún endpoint: se documentan cuando se construyan.
 
 ## Quién depende de quién
 
@@ -34,6 +34,7 @@ Decidido para cuando se construya: `BizFacturacion` → `BizArticulos` y `BizDoc
 artículos y la venta mueve stock), nunca al revés.
 
 `BizCuentasCorrientes` conoce al cliente solo por su `ClienteId`; `BizDocumentos` no referencia a ningún otro `Biz`.
+`BizListaPrecio` tampoco: conoce al cliente, al artículo y a la moneda solo por su id.
 
 ## Criterio de pertenencia
 

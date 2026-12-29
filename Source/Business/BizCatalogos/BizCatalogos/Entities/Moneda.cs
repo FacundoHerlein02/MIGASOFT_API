@@ -2,25 +2,25 @@
 
 public class Moneda
 {
-    public int Id { get; set; }
+    public int Id { get; init; }
 
-    public string Codigo { get; set; } = null!;
+    public required string Codigo { get; init; }
 
-    public string Descripcion { get; set; } = null!;
+    public required string Descripcion { get; init; }
 
-    public bool Activo { get; set; }
+    public bool Activo { get; init; }
 
-    public int CreateUserId { get; set; }
+    public int CreateUserId { get; init; }
 
-    public DateTime CreatedDateUtc { get; set; }
+    public DateTime CreatedDateUtc { get; init; }
 
-    public int? UpdatedUserId { get; set; }
+    public int? UpdatedUserId { get; init; }
 
-    public DateTime? UpdatedDateUtc { get; set; }
+    public DateTime? UpdatedDateUtc { get; init; }
 
-    public bool IsDeleted { get; set; }
+    public bool IsDeleted { get; init; }
 
-    public int? DeletedUserId { get; set; }
+    public int? DeletedUserId { get; init; }
 
-    public DateTime? DeletedDateUtc { get; set; }
+    public DateTime? DeletedDateUtc { get; init; }
 }

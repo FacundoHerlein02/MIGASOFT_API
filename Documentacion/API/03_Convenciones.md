@@ -100,7 +100,7 @@ Fuera de esos rangos: 400 `GEN_PARAMETROS_INVALIDOS`.
 
 ## Paginación
 
-Los listados que pueden crecer sin tope (stock y kardex de artículos) se paginan:
+Los listados que pueden crecer sin tope (stock y kardex de artículos, precios de una lista) se paginan:
 
 ```http
 GET /MIGASOFT/articulos/kardex?sucursalId=1&desde=2026-12-01&pagina=2&tamanio=50
@@ -114,7 +114,7 @@ GET /MIGASOFT/articulos/kardex?sucursalId=1&desde=2026-12-01&pagina=2&tamanio=50
 La respuesta trae la página y el total, para armar el paginador:
 
 ```json
-{ "items": [ ], "numeroPagina": 2, "tamanioPagina": 50, "total": 734 }
+{ "items": [ ], "pagina": 2, "tamanio": 50, "total": 734 }
 ```
 
 Parámetros fuera de rango (o `desde` posterior a `hasta`): 400 `GEN_PARAMETROS_INVALIDOS`.
@@ -123,13 +123,18 @@ Parámetros fuera de rango (o `desde` posterior a `hasta`): 400 `GEN_PARAMETROS_
 
 ## Concurrencia optimista (`rowVersion`)
 
-Las entidades que se editan desde una pantalla (cliente, envase, artículo, cuenta corriente, autorizado, usuario,
-grupo) traen `rowVersion` en el GET. Para no pisar el cambio de otro usuario:
+Las entidades que se editan desde una pantalla (cliente, envase, artículo, cuenta corriente, autorizado, lista
+de precios, usuario, grupo) traen `rowVersion` en el GET. Para no pisar el cambio de otro usuario:
 
 1. El GET devuelve `rowVersion` (un `byte[]`, que en JSON viaja como texto Base64).
 2. El PUT la manda en el body; el DELETE, en la query (`?rowVersion=`, **URL-encoded**: Base64 lleva `+`, `/` y `=`).
 3. Si otro la cambió en el medio: 409 `GEN_REGISTRO_MODIFICADO` → recargar y reintentar.
 4. Sin versión: 400 `GEN_VERSION_REQUERIDA`.
+
+Los precios de una lista tienen cada uno su versión y se modifican por lote: si alguno cambió, 409
+`LPR_PRECIO_MODIFICADO` por cada artículo en conflicto (ver [Listas de precio](Modulos/ListasPrecio.md)).
+
+Sucursales y localidades no la usan: sus tablas no tienen la columna y queda el último cambio.
 
 ## Modificación de un agregado (PUT con estado final)
 

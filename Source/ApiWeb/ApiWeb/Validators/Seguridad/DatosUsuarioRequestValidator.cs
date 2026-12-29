@@ -31,7 +31,7 @@ public class DatosUsuarioRequestValidator : AbstractValidator<IDatosUsuarioReque
         RuleForEach(r => r.GrupoIds).GreaterThan(0).WithMessage("Hay un grupo sin id.");
 
         RuleFor(r => r.Excepciones).NotNull().WithMessage("Faltan las excepciones (puede ser una lista vacía).");
-        RuleForEach(r => r.Excepciones).ChildRules(e =>
+        RuleForEach(r => r.Excepciones).NotNull().WithMessage("Hay una excepción vacía.").ChildRules(e =>
             e.RuleFor(x => x.PermisoId).GreaterThan(0).WithMessage("Hay una excepción sin permiso."));
     }
 }

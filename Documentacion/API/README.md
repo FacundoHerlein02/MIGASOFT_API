@@ -23,7 +23,8 @@ La **referencia de endpoints** (rutas, parámetros, requests y DTOs) no está ac
 | Artículos y stock | Artículos, códigos de barras, stock por sucursal, ajustes y transferencias | [Artículos](Modulos/Articulos.md) |
 | Documentos | Identidad y numeración de todo documento | [Documentos](Modulos/Documentos.md) |
 | Envases | Envases retornables: stock, kardex y deuda de envases del cliente | [Envases](Modulos/Envases.md) |
-| Catálogos | Tablas de referencia de solo lectura (IVA, tipos, unidades) | [Catálogos](Modulos/Catalogos.md) |
+| Listas de precio | Listas, precios por artículo y qué precio paga cada cliente | [Listas de precio](Modulos/ListasPrecio.md) |
+| Catálogos | Tablas de referencia (monedas, IVA, tipos, unidades) y ABM de sucursales y localidades | [Catálogos](Modulos/Catalogos.md) |
 
 El mapa de módulos, cómo dependen entre sí y los que todavía no tienen endpoints está en [Modulos/README.md](Modulos/README.md).
 
@@ -35,4 +36,4 @@ El mapa de módulos, cómo dependen entre sí y los que todavía no tienen endpo
 | 5. Referencia de endpoints | `swagger/v1/swagger.json`, generado por el código | Nunca a mano |
 | Códigos de error | `Source/Business/BizCore/BizCore/Results/Errors.cs` | El doc 06 se actualiza cuando se agrega un código |
 
-Otras guías del repo: los tests en [`../Tests/README.md`](../Tests/README.md) y las reglas para agentes en `AGENTS.md`.
+Otras guías del repo: qué falta y en qué orden en la [hoja de ruta](../../HOJA_DE_RUTA.md), los tests en [`../Tests/README.md`](../Tests/README.md) y las reglas para agentes en `AGENTS.md`.

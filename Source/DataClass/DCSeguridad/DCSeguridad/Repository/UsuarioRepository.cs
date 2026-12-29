@@ -3,6 +3,7 @@ using BizSeguridad.Commands;
 using BizSeguridad.Domain;
 using BizSeguridad.Interfaces;
 using BizSeguridad.QueryResults;
+using DCCore.Persistence;
 using DCCore.Persistence.Generated;
 using Microsoft.EntityFrameworkCore;
 using Models = DCCore.Persistence.Generated.Entities;
@@ -41,7 +42,7 @@ public class UsuarioRepository(AppDbContext dbContext, TimeProvider timeProvider
             model.UsuarioPermisoUsuario.Add(NuevaExcepcion(excepcion, alta.UserId, ahoraUtc));
 
         dbContext.Usuario.Add(model);
-        return await PersistenciaSeguridad.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error
+        return await Guardado.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error
             ? Result<int>.Failure(error)
             : Result<int>.Success(model.Id);
     }
@@ -101,7 +102,7 @@ public class UsuarioRepository(AppDbContext dbContext, TimeProvider timeProvider
             row.UsuarioPermisoUsuario.Add(NuevaExcepcion(nueva, userId, ahoraUtc));
 
         // Un solo SaveChanges alcanza: nunca se da de baja y se inserta la misma clave de un índice único filtrado.
-        return await PersistenciaSeguridad.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error
+        return await Guardado.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error
             ? Result.Failure(error)
             : Result.Success();
     }

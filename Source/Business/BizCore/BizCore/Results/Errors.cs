@@ -237,6 +237,103 @@ public static class Errors
                 "La sucursal de origen y la de destino tienen que ser distintas.");
     }
 
+    public static class ListasPrecio
+    {
+        public static readonly AppError NoEncontrada =
+            new(ErrorType.NotFound, "LPR_LISTA_NO_ENCONTRADA", "Lista de precios no encontrada.");
+
+        public static readonly AppError CodigoEnUso =
+            new(ErrorType.Conflict, "LPR_LISTA_CODIGO_EN_USO", "Ya existe una lista de precios con ese código.");
+
+        // Solo si dos usuarios marcan dos listas a la vez: lo normal es que la nueva le saque la marca a la anterior.
+        public static readonly AppError PredeterminadaEnUso =
+            new(ErrorType.Conflict, "LPR_PREDETERMINADA_EN_USO",
+                "Otro usuario acaba de marcar otra lista como predeterminada de esa moneda. Recargá los datos e intentá de nuevo.");
+
+        public static readonly AppError PredeterminadaInactiva =
+            new(ErrorType.Business, "LPR_PREDETERMINADA_INACTIVA",
+                "La lista predeterminada no puede estar inactiva. Marcá otra como predeterminada antes de desactivarla.");
+
+        public static readonly AppError PredeterminadaConBaja =
+            new(ErrorType.Business, "LPR_PREDETERMINADA_CON_BAJA",
+                "La lista predeterminada no se puede dar de baja. Marcá otra como predeterminada antes.");
+
+        public static readonly AppError ConClientes =
+            new(ErrorType.Business, "LPR_LISTA_CON_CLIENTES",
+                "Hay clientes con esa lista asignada. Quitásela antes, o desactivala para que no se use más.");
+
+        public static readonly AppError PrecioNoEncontrado =
+            new(ErrorType.NotFound, "LPR_PRECIO_NO_ENCONTRADO", "Ese precio no está en la lista. Recargá los datos e intentá de nuevo.");
+
+        // Sin el artículo: lo frenó el índice único, porque otro usuario cargó el mismo precio en el mismo momento.
+        public static readonly AppError PreciosDuplicados =
+            new(ErrorType.Conflict, "LPR_PRECIO_DUPLICADO", "Otro usuario acaba de cargar uno de esos precios. Recargá los datos e intentá de nuevo.");
+
+        public static readonly AppError ListaYaAsignada =
+            new(ErrorType.Conflict, "LPR_LISTA_YA_ASIGNADA", "El cliente ya tiene esa lista de precios.");
+
+        public static readonly AppError ListaNoAsignada =
+            new(ErrorType.NotFound, "LPR_LISTA_NO_ASIGNADA", "El cliente no tiene esa lista de precios.");
+
+        public static readonly AppError ListaRequerida =
+            new(ErrorType.Business, "LPR_LISTA_REQUERIDA", "El cliente tiene varias listas de precio en esa moneda. Hay que elegir una.");
+
+        public static readonly AppError ListaNoDisponible =
+            new(ErrorType.Business, "LPR_LISTA_NO_DISPONIBLE",
+                "Esa lista no está disponible para el cliente: no la tiene asignada, está inactiva o es de otra moneda.");
+
+        public static AppError PrecioDuplicado(string articulo) =>
+            new(ErrorType.Conflict, "LPR_PRECIO_DUPLICADO", $"El artículo {articulo} ya tiene precio en la lista.");
+
+        public static AppError PrecioModificado(string articulo) =>
+            new(ErrorType.Conflict, "LPR_PRECIO_MODIFICADO", $"Otro usuario modificó el precio del artículo {articulo}.");
+
+        public static AppError ArticuloSinPrecio(string articulo) =>
+            new(ErrorType.Business, "LPR_ARTICULO_SIN_PRECIO",
+                $"El artículo {articulo} no tiene precio en la lista del cliente ni en la predeterminada: no se puede vender.");
+
+        public static AppError ReferenciaInexistente(string campo, int id) =>
+            new(ErrorType.Validation, "LPR_REFERENCIA_INEXISTENTE", $"No existe {campo} vigente con id {id}.");
+    }
+
+    public static class Catalogos
+    {
+        public static readonly AppError SucursalNoEncontrada =
+            new(ErrorType.NotFound, "CAT_SUCURSAL_NO_ENCONTRADA", "Sucursal no encontrada.");
+
+        public static readonly AppError SucursalCodigoEnUso =
+            new(ErrorType.Conflict, "CAT_SUCURSAL_CODIGO_EN_USO", "Ya existe una sucursal con ese código.");
+
+        public static readonly AppError SucursalDescripcionEnUso =
+            new(ErrorType.Conflict, "CAT_SUCURSAL_DESCRIPCION_EN_USO", "Ya existe una sucursal con esa descripción.");
+
+        // También cuentan las sucursales dadas de baja: sus documentos siguen existiendo con ese prefijo.
+        public static readonly AppError SucursalPrefijoEnUso =
+            new(ErrorType.Conflict, "CAT_SUCURSAL_PREFIJO_EN_USO",
+                "Ese prefijo ya lo usa o lo usó otra sucursal, y no se puede reutilizar.");
+
+        public static readonly AppError SucursalPrefijoUsado =
+            new(ErrorType.Business, "CAT_SUCURSAL_PREFIJO_USADO",
+                "La sucursal ya numeró documentos con su prefijo: no se puede cambiar.");
+
+        public static readonly AppError SucursalConStock =
+            new(ErrorType.Business, "CAT_SUCURSAL_CON_STOCK",
+                "La sucursal todavía tiene stock de artículos o de envases. Movelo antes de darla de baja.");
+
+        public static readonly AppError LocalidadNoEncontrada =
+            new(ErrorType.NotFound, "CAT_LOCALIDAD_NO_ENCONTRADA", "Localidad no encontrada.");
+
+        public static readonly AppError LocalidadDuplicada =
+            new(ErrorType.Conflict, "CAT_LOCALIDAD_DUPLICADA", "Ya existe una localidad con ese nombre en la provincia.");
+
+        public static readonly AppError LocalidadEnUso =
+            new(ErrorType.Business, "CAT_LOCALIDAD_EN_USO",
+                "Hay clientes con una dirección en esa localidad. Desactivala para que no se ofrezca más.");
+
+        public static AppError ReferenciaInexistente(string campo, int id) =>
+            new(ErrorType.Validation, "CAT_REFERENCIA_INEXISTENTE", $"No existe {campo} vigente con id {id}.");
+    }
+
     public static class Documentos
     {
         // El contador de la serie quedó por detrás de los documentos grabados (por ejemplo, lo cambiaron a mano).

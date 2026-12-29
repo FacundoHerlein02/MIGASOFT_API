@@ -18,12 +18,14 @@
   </Folder>
   <Folder Name="/DataClass/">
     <Project Path="../DataClass/DCArticulos/DCArticulos/DCArticulos.csproj" />
+    <Project Path="../DataClass/DCCatalogos/DCCatalogos/DCCatalogos.csproj" />
     <Project Path="../DataClass/DCClientes/DCClientes/DCClientes.csproj" />
     <Project Path="../DataClass/DCCore/DCCore/DCCore.csproj" />
     <Project Path="../DataClass/DCCuentasCorrientes/DCCuentasCorrientes/DCCuentasCorrientes.csproj" />
     <Project Path="../DataClass/DCDocumentos/DCDocumentos/DCDocumentos.csproj" />
     <Project Path="../DataClass/DCEnvases/DCEnvases/DCEnvases.csproj" />
     <Project Path="../DataClass/DCImpuestos/DCImpuestos/DCImpuestos.csproj" />
+    <Project Path="../DataClass/DCListaPrecio/DCListaPrecio/DCListaPrecio.csproj" />
     <Project Path="../DataClass/DCSeguridad/DCSeguridad/DCSeguridad.csproj" />
   </Folder>
   <Folder Name="/Tests/">

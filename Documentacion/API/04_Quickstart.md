@@ -56,8 +56,9 @@ curl -k -X POST https://localhost:7137/MIGASOFT/clientes \
   }'
 ```
 
-> Los ids (`categoriaIVAId`, `tipoDireccionId`, `localidadId`, `tipoContactoId`, `monedaId`) salen de las tablas de
-> la base: usá los de tu semilla. Un id inexistente responde 400 `CLI_REFERENCIA_INEXISTENTE`.
+> Los ids salen de los [catálogos](Modulos/Catalogos.md#endpoints): `GET MIGASOFT/categorias-iva`, `tipos-direccion`,
+> `tipos-contacto`, `monedas` y `provincias/{id}/localidades`. Las localidades no traen datos iniciales: la primera se
+> carga con `POST MIGASOFT/localidades`. Un id inexistente responde 400 `CLI_REFERENCIA_INEXISTENTE`.
 
 Respuesta **201**, con el header `Location: .../MIGASOFT/clientes/15` y el cliente creado en `data`:
 

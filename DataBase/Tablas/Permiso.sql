@@ -77,9 +77,17 @@ FROM (VALUES
 	('ENVASES_MODIFICAR',           'Modificar envases',                           'Envases'),
 	('ENVASES_BAJA',                'Dar de baja envases',                         'Envases'),
 	('ENVASES_MOVIMIENTOS',         'Cargar movimientos de envases',               'Envases'),
+	('LISTAS_PRECIO_VER',           'Consultar listas de precio y sus precios',    'Listas de precio'),
+	('LISTAS_PRECIO_ALTA',          'Dar de alta listas de precio',                'Listas de precio'),
+	('LISTAS_PRECIO_MODIFICAR',     'Modificar listas de precio y sus precios',    'Listas de precio'),
+	('LISTAS_PRECIO_BAJA',          'Dar de baja listas de precio',                'Listas de precio'),
 	('USUARIOS_ADMINISTRAR',        'Administrar usuarios, grupos y permisos',     'Seguridad'),
-	/* Solo para los catalogos de negocio (tipos de articulo, unidades de medida, etc.). Los catalogos de sistema
-	   (alicuotas de IVA, tipos de movimiento, tipos de ajuste) no tienen ABM: se cargan solo por script. */
+	/* Consultarlas no pide permiso. El ABM si, y propio: el prefijo de la sucursal define la numeracion interna. */
+	('SUCURSALES_ALTA',             'Dar de alta sucursales',                      'Sucursales'),
+	('SUCURSALES_MODIFICAR',        'Modificar sucursales',                        'Sucursales'),
+	('SUCURSALES_BAJA',             'Dar de baja sucursales',                      'Sucursales'),
+	/* Solo para los catalogos de negocio (localidades, tipos de articulo, unidades de medida, etc.). Los de sistema
+	   (monedas, categorias y alicuotas de IVA, tipos de movimiento y de ajuste) no tienen ABM: van solo por script. */
 	('CATALOGOS_ALTA',              'Dar de alta valores de los catalogos',        'Catalogos'),
 	('CATALOGOS_MODIFICAR',         'Modificar valores de los catalogos',          'Catalogos'),
 	('CATALOGOS_BAJA',              'Dar de baja valores de los catalogos',        'Catalogos')

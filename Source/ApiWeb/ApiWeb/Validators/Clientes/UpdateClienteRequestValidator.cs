@@ -12,6 +12,8 @@ public class UpdateClienteRequestValidator : AbstractValidator<UpdateClienteRequ
 
         Include(new DatosClienteRequestValidator(timeProvider));
 
-        RuleForEach(r => r.CuentasCorrientes).SetValidator(new CuentaCorrienteModificacionRequestValidator());
+        RuleForEach(r => r.CuentasCorrientes)
+            .NotNull().WithMessage("Hay una cuenta corriente vacía.")
+            .SetValidator(new CuentaCorrienteModificacionRequestValidator());
     }
 }

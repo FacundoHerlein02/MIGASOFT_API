@@ -2,23 +2,23 @@
 
 public class ClienteListaPrecio
 {
-    public int Id { get; set; }
+    public int Id { get; init; }
 
-    public int ListaPrecioId { get; set; }
+    public int ListaPrecioId { get; init; }
 
-    public int ClienteId { get; set; }
+    public int ClienteId { get; init; }
 
-    public int CreateUserId { get; set; }
+    public int CreateUserId { get; init; }
 
-    public DateTime CreatedDateUtc { get; set; }
+    public DateTime CreatedDateUtc { get; init; }
 
-    public int? UpdatedUserId { get; set; }
+    public int? UpdatedUserId { get; init; }
 
-    public DateTime? UpdatedDateUtc { get; set; }
+    public DateTime? UpdatedDateUtc { get; init; }
 
-    public bool IsDeleted { get; set; }
+    public bool IsDeleted { get; init; }
 
-    public int? DeletedUserId { get; set; }
+    public int? DeletedUserId { get; init; }
 
-    public DateTime? DeletedDateUtc { get; set; }
+    public DateTime? DeletedDateUtc { get; init; }
 }

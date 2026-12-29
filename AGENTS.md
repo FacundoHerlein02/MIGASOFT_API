@@ -62,16 +62,33 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 - **Pendiente para Facturación** (todavía no hay código que lo aplique): un comprobante a cuenta corriente solo se emite
   si su `ClienteId` es el titular de la cuenta o un autorizado **vigente y activo** de esa cuenta.
 
+### Invariantes de listas de precio
+
+- El precio se guarda **sin IVA** y por unidad base del artículo.
+- Un cliente puede tener varias listas. Al facturar se elige una de las suyas; si tiene una sola, se usa esa. Con varias y
+  ninguna elegida se rechaza: la API nunca elige en silencio.
+- Cliente sin lista, o artículo que no está en la lista elegida: se usa la lista general predeterminada. Si tampoco está
+  ahí, el artículo no se vende.
+- Hay una sola predeterminada vigente **por moneda** y siempre está activa: lo garantizan `UX_ListaPrecio_Moneda_Predeterminada`
+  y `CK_ListaPrecio_PredeterminadaActiva`. Marcar otra le saca la marca a la anterior en la misma transacción.
+- Qué precio paga un cliente lo decide **solo** `ResolvedorPrecios` (`BizListaPrecio`): Facturación lo tiene que usar, no
+  repetir la búsqueda. Ahí mismo se sumaría a futuro una predeterminada por sucursal.
+- La moneda de una lista no cambia después del alta. Los precios se editan por lote, todo o nada, cada uno con su
+  `RowVersion` y sin tocar la cabecera.
+
 ### Catálogos de sistema — solo por script
 
-- Un **catálogo de sistema** es uno cuyos valores lee el código o una regla: hoy las alícuotas de IVA, los tipos de
-  movimiento de envase (su `Impacto` `S`/`R`) y los tipos de ajuste de stock (el grupo `AJUSTES_STOCK`). Cambiarle un
+- Un **catálogo de sistema** es uno cuyos valores lee el código o una regla: hoy las monedas, las categorías y
+  alícuotas de IVA, los tipos de movimiento de envase (su `Impacto` `S`/`R`) y los tipos de ajuste de stock (el grupo
+  `AJUSTES_STOCK`). Cambiarle un
   valor cambia el stock, las deudas o los comprobantes en silencio, y ningún permiso protege de eso (el administrador lo
   tiene igual).
 - **Nunca tienen ABM ni endpoints de escritura**: se cargan y se cambian solo con un script versionado en `DataBase/`,
   igual que `Permiso` y `Opcion`. La API solo los lee (con token, sin permiso).
-- Los **catálogos de negocio** (tipos de artículo, unidades de medida y los que vengan: bancos, marcas de tarjeta…) sí
+- Los **catálogos de negocio** (localidades, que ya tiene ABM, tipos de artículo, unidades de medida y los que vengan: bancos, marcas de tarjeta…) sí
   pueden tener ABM, y su escritura pide `CATALOGOS_ALTA` / `CATALOGOS_MODIFICAR` / `CATALOGOS_BAJA` (ya sembrados).
+- **Sucursal** no es un catálogo más: su prefijo numera documentos. Tiene ABM con permisos propios (`SUCURSALES_*`), el
+  prefijo no cambia desde que emitió el primer documento y no se da de baja con stock.
 - Antes de armar el ABM de un catálogo, verificá que el código no dependa de sus valores. Si depende, es de sistema.
 
 ## 3. Comandos
@@ -136,7 +153,7 @@ ApiWeb (presentación + composition root) → Business (dominio + aplicación) �
 | **Dominio + aplicación** | `Business/Biz<Área>` | `Entities`, `Domain` (reglas puras y constantes, sin I/O), `UseCases`, `Commands` (entrada de un caso de uso de escritura que combina varias entidades), `Interfaces` (**solo** interfaces: los puertos; sus tipos de entrada o salida van en `Commands`, `QueryResults` o `Domain`), `QueryResults` (resultados de consultas) |
 | **Núcleo compartido** | `Business/BizCore` | `Results` (`Result`, `AppError`, `ErrorType`, `Errors`), `Validations` (p. ej. `Cuit`), puertos genéricos |
 | **Infraestructura** | `DataClass/DC<Área>` | `Repository` — implementa los puertos de persistencia |
-| **Persistencia** | `DataClass/DCCore` | `Persistence/Generated` (`AppDbContext` + entidades scaffoldeadas) y `Transactions/UnitOfWork`. De `Business` solo referencia `BizCore` |
+| **Persistencia** | `DataClass/DCCore` | `Persistence/Generated` (`AppDbContext` + entidades scaffoldeadas), `Persistence/Guardado` (`SaveChanges` que traduce los choques de versión y de índices únicos a errores: usalo en vez de repetir el `catch`) y `Transactions/UnitOfWork`. De `Business` solo referencia `BizCore` |
 | **Presentación** | `ApiWeb` | `Controllers/<Área>`, `Contracts/<Área>` (requests y DTO de salida), `Presenters/<Área>`, `Validators/<Área>`, `Responses` (`ApiResponse<T>`, `ApiError`), `Extensions`, `Middleware`, `Time`, `Autenticacion` (hash de claves y tokens: dependen de ASP.NET) |
 
 **Puertos genéricos** (`BizCore/Interfaces`) — usalos antes de crear uno por módulo:
@@ -277,6 +294,8 @@ SQL Server mata una (deadlock, error 1205 → 500). Lo prueban los tests de `Con
   el timeout no corre (así lo hace ASP.NET Core). Si Kestrel o IIS cortan la lectura del body (`BadHttpRequestException`),
   `ExceptionHandlingMiddleware` responde el error del pedido, no 500. Todo texto de un request lleva un largo máximo en
   su validador (`MaximumLength`, `Length` o un `Matches` acotado): lo exige `TestsArquitectura/TopesDeEntradaTests`.
+  Toda lista de objetos rechaza las filas nulas con `RuleForEach(...).NotNull()` (el JSON las admite y `SetValidator` y
+  `ChildRules` se las saltean, así que terminaban en 500): lo exige `TestsArquitectura/FilasNulasTests`.
 - **Encabezados** (`EncabezadosSeguridadExtensions`, después de `UseForwardedHeaders`): toda respuesta lleva `nosniff`,
   `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` (llevan tokens y datos de clientes)
   y una CSP que no permite nada (menos `/swagger`, que necesita sus scripts). HSTS fuera de Development. Kestrel no
@@ -365,6 +384,8 @@ SQL Server mata una (deadlock, error 1205 → 500). Lo prueban los tests de `Con
   `ClienteCuentaCorriente`, `ClienteCuentaCorrienteAutorizado`). Si un hijo con versión propia también se edita desde el
   PUT de la raíz, el request lleva la versión de cada hijo y el repositorio la compara fila por fila. Nunca en
   tablas de solo inserción (kardex, imputaciones) ni en contadores con `UPDATE` atómico (`EnvaseStock`, `ClienteEnvaseSaldo`).
+  - `Sucursal` y `Localidad` se editan sin versión porque sus tablas no tienen la columna: queda el último cambio. Está
+    anotado como deuda en `HOJA_DE_RUTA.md`.
   - El GET devuelve la versión y el PUT o el DELETE la reciben. Sin versión → `Errors.Generales.VersionRequerida` (400).
   - Como la fila se carga fresca en cada request, antes del `SaveChanges` asigná
     `Entry(row).Property(x => x.RowVersion).OriginalValue = versionDeLaUI`. Si no, EF nunca detecta el choque.
@@ -398,7 +419,7 @@ Es la fuente de verdad. **Nunca** armes un `AppError` suelto en un caso de uso, 
 | `Type` | Define el status HTTP (tabla de abajo) |
 | `Message` | En español, para mostrar al usuario. Puede cambiar sin romper a nadie |
 
-**Prefijos por área**: `GEN_` (generales), `CLI_` (Clientes), `CCT_` (Cuentas corrientes), `ENV_` (Envases), `ART_` (Artículos), `DOC_` (Documentos y numeración), `SEG_` (Seguridad). Un área nueva agrega su clase anidada en
+**Prefijos por área**: `GEN_` (generales), `CLI_` (Clientes), `CCT_` (Cuentas corrientes), `ENV_` (Envases), `ART_` (Artículos), `CAT_` (Catálogos), `LPR_` (Listas de precio), `DOC_` (Documentos y numeración), `SEG_` (Seguridad). Un área nueva agrega su clase anidada en
 `Errors` con su prefijo (p. ej. `Errors.Facturacion` → `FAC_`).
 
 **`ErrorType` → HTTP** (lo traduce `ApiWeb/Extensions/ResultExtensions.ToActionResult`):
@@ -453,6 +474,24 @@ violar cualquiera de estas reglas **rompe el build**.
 | Todo método `async` termina en `Async` (excepto acciones de controller) | IDE1006 |
 
 `Persistence/Generated/` está exenta. Si el build falla por estilo, corré `dotnet format style` y revisá el diff.
+
+**Criterio de diseño** — Clean Code, Clean Architecture (§4), SOLID, patrones de diseño y patrones de resiliencia, **solo
+cuando aplican y son necesarios**. Se analiza caso por caso: primero el problema concreto y después, si hace falta, el
+patrón. Ante la duda, la solución más simple que cumpla las reglas de este archivo.
+
+| Herramienta | Se usa cuando | No se usa para |
+|---|---|---|
+| **Clean Code** | Siempre: nombres claros, métodos cortos, una responsabilidad, sin duplicar reglas de negocio | Partir en métodos o clases algo que ya se lee bien |
+| **SOLID** | Una clase tiene más de un motivo para cambiar, un puerto obliga a implementar lo que no se usa, o el dominio necesita algo de afuera | Crear una interfaz con una sola implementación si no es un puerto ni hace falta para testear |
+| **Patrones de diseño** | Resuelven un problema que el código ya tiene (p. ej. Strategy si un `switch` se repite en varios lugares) | Anticipar variantes que nadie pidió. Antes de sumar uno, ver si alcanza con los que ya se usan: Repository, Unit of Work, `Result`, `Notificacion`, Presenter |
+| **Patrones de resiliencia** | Hay una dependencia que puede fallar o tardar (un servicio externo como ARCA, la red): tope de tiempo, reintento con espera creciente, corte de circuito | Lógica en memoria o errores de negocio: no se reintentan |
+
+- **Reintentar solo lo que se puede repetir sin efecto doble.** Una venta, un movimiento de stock o un pedido de CAE no se
+  reintentan a ciegas: antes se averigua si el primer intento llegó a aplicarse.
+- La base **no** tiene reintentos automáticos. `EnableRetryOnFailure` no se activa suelto: EF rechaza las transacciones que
+  abre `UnitOfWork` si no corren dentro de su estrategia de ejecución.
+- Si sumás un patrón o una abstracción, decí en el reporte qué problema resuelve. Si no podés nombrarlo, sobra.
+- Esto no habilita refactors grandes sobre código que ya funciona (§1).
 
 **Código limpio** — sin código muerto, comentado ni stubs; sin valores mágicos: estados, impactos y límites salen de
 constantes o configuración con nombre.
@@ -588,6 +627,8 @@ no coincide con el código, corregilo en el mismo cambio y anotalo en el Changel
 - `Serilog.Sinks.File` no aparece en ningún `.cs`, pero lo usa `appsettings.json`: no lo saques.
 - `System.Security.Cryptography.Pkcs` está fijado en `Directory.Packages.props` (con `CentralPackageTransitivePinningEnabled`)
   aunque nadie lo referencia: un paquete traía la 9.0.4, con vulnerabilidades (NU1903/NU1902). No lo saques.
+- `Microsoft.Bcl.Cryptography` está fijado por lo mismo: `JwtBearer` traía la 10.0.2, con una denegación de servicio
+  (GHSA-jhxf-6qff-p2jg). No lo saques.
 - Cuando dos pedidos crean a la vez la misma serie de numeración (o la misma fila de stock), el repositorio atrapa el
   choque del índice único y reintenta bien, pero EF igual deja el error en el log. Ese error no es una falla.
 - Las columnas de auditoría tienen FK a `Usuario`; el autor sale del token, así que siempre existe. Los tests de

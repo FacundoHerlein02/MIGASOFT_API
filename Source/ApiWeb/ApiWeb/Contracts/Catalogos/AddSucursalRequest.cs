@@ -1,0 +1,12 @@
+namespace ApiWeb.Contracts.Catalogos;
+
+/// <summary>Alta de una sucursal.</summary>
+public sealed record AddSucursalRequest : IDatosSucursalRequest
+{
+    public string Codigo { get; init; } = string.Empty;
+
+    public string Descripcion { get; init; } = string.Empty;
+
+    /// <summary>Prefijo de su numeración interna (p. ej. 0001). Único para siempre: no se reutiliza ni después de una baja.</summary>
+    public string Prefijo { get; init; } = string.Empty;
+}

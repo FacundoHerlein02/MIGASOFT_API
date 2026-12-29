@@ -7,6 +7,8 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\Business\BizArticulos\BizArticulos\BizArticulos.csproj" />
+		<ProjectReference Include="..\..\Business\BizCatalogos\BizCatalogos\BizCatalogos.csproj" />
+		<ProjectReference Include="..\..\Business\BizListaPrecio\BizListaPrecio\BizListaPrecio.csproj" />
 		<ProjectReference Include="..\..\Business\BizClientes\BizClientes\BizClientes.csproj" />
 		<ProjectReference Include="..\..\Business\BizCore\BizCore\BizCore.csproj" />
 		<ProjectReference Include="..\..\Business\BizCuentasCorrientes\BizCuentasCorrientes\BizCuentasCorrientes.csproj" />

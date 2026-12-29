@@ -31,6 +31,8 @@ public partial class ListaPrecio
 
     public byte[] RowVersion { get; set; } = null!;
 
+    public bool EsPredeterminada { get; set; }
+
     public virtual ICollection<ClienteListaPrecio> ClienteListaPrecio { get; set; } = new List<ClienteListaPrecio>();
 
     public virtual Usuario CreateUser { get; set; } = null!;
