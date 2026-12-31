@@ -25,7 +25,13 @@ public partial class CategoriaIVA
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public short CodigoArca { get; set; }
+
+    public string LetraFactura { get; set; } = null!;
+
     public virtual ICollection<Cliente> Cliente { get; set; } = new List<Cliente>();
+
+    public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
 
     public virtual Usuario CreateUser { get; set; } = null!;
 

@@ -8,6 +8,12 @@ public class CategoriaIVA
 
     public required string Descripcion { get; init; }
 
+    /// <summary>Condición de IVA del receptor para ARCA (WSFEv1, CondicionIVAReceptorId).</summary>
+    public short CodigoArca { get; init; }
+
+    /// <summary>Letra de la factura que recibe: A o B.</summary>
+    public required string LetraFactura { get; init; }
+
     public int CreateUserId { get; init; }
 
     public DateTime CreatedDateUtc { get; init; }

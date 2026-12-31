@@ -15,4 +15,7 @@ public sealed record UpdateSucursalRequest : IDatosSucursalRequest
 
     /// <summary>Id del punto de venta con el que factura. Es el estado final: sin él, la sucursal deja de tener uno.</summary>
     public int? PuntoVentaId { get; init; }
+
+    /// <summary>Id de su cliente consumidor final. Es el estado final: sin él, la sucursal deja de tener uno.</summary>
+    public int? ClienteConsumidorFinalId { get; init; }
 }

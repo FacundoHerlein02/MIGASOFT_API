@@ -65,11 +65,18 @@ public class EmisionFacturasTests(ApiFixture api) : PruebaFactura(api)
     }
 
     [Theory]
-    [InlineData("RI", "FACTA")]
-    [InlineData("MO", "FACTA")]
-    [InlineData("EX", "FACTB")]
-    [InlineData("CF", "FACTB")]
-    public async Task La_letra_sale_de_la_categoria_del_cliente(string categoria, string tipo)
+    [InlineData("RI", "FACTA", "Responsable Inscripto")]
+    [InlineData("MO", "FACTA", "Monotributo")]
+    [InlineData("MS", "FACTA", "Monotributista Social")]
+    [InlineData("MP", "FACTA", "Monotributo Trabajador Independiente Promovido")]
+    [InlineData("EX", "FACTB", "Exento")]
+    [InlineData("CF", "FACTB", "Consumidor Final")]
+    [InlineData("NC", "FACTB", "No Categorizado")]
+    [InlineData("PE", "FACTB", "Proveedor del Exterior")]
+    [InlineData("CE", "FACTB", "Cliente del Exterior")]
+    [InlineData("IL", "FACTB", "IVA Liberado Ley 19.640")]
+    [InlineData("NA", "FACTB", "IVA No Alcanzado")]
+    public async Task La_letra_sale_de_la_categoria_del_cliente_y_la_factura_la_guarda(string categoria, string tipo, string descripcion)
     {
         await Api.EjecutarSqlAsync(
             $"UPDATE Cliente SET CategoriaIVAId = (SELECT Id FROM CategoriaIVA WHERE Codigo = '{categoria}') WHERE Id = {ClienteId}", Ct);
@@ -78,6 +85,19 @@ public class EmisionFacturasTests(ApiFixture api) : PruebaFactura(api)
 
         Texto(factura, "tipoCodigo").ShouldBe(tipo);
         factura.GetProperty("receptor").GetProperty("docTipo").GetInt32().ShouldBe(80);
+        Texto(factura.GetProperty("receptor"), "categoriaIVA").ShouldBe(descripcion);
+    }
+
+    [Fact]
+    public async Task La_factura_conserva_la_categoria_de_IVA_aunque_despues_cambie_la_del_cliente()
+    {
+        var id = (await EmitidaAsync()).GetProperty("id").GetInt32();
+        await Api.EjecutarSqlAsync(
+            $"UPDATE Cliente SET CategoriaIVAId = (SELECT Id FROM CategoriaIVA WHERE Codigo = 'EX') WHERE Id = {ClienteId}", Ct);
+
+        var vieja = (await Api.GetAsync($"{RutaComprobantes}/{id}", Ct)).Debe(HttpStatusCode.OK).Data;
+        (Texto(vieja, "tipoCodigo"), Texto(vieja.GetProperty("receptor"), "categoriaIVA")).ShouldBe(("FACTA", "Responsable Inscripto"));
+        Texto((await EmitidaAsync()).GetProperty("receptor"), "categoriaIVA").ShouldBe("Exento");
     }
 
     [Fact]

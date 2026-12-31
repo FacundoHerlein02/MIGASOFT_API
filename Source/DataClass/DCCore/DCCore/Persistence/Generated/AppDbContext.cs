@@ -457,6 +457,10 @@ public partial class AppDbContext : DbContext
                 .IsUnique()
                 .HasFilter("([IsDeleted]=(0))");
 
+            entity.HasIndex(e => e.CodigoArca, "UX_CategoriaIVA_CodigoArca")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
             entity.HasIndex(e => e.Descripcion, "UX_CategoriaIVA_Descripcion")
                 .IsUnique()
                 .HasFilter("([IsDeleted]=(0))");
@@ -471,6 +475,10 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Descripcion)
                 .HasMaxLength(50)
                 .IsUnicode(false);
+            entity.Property(e => e.LetraFactura)
+                .HasMaxLength(1)
+                .IsUnicode(false)
+                .IsFixedLength();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
             entity.HasOne(d => d.CreateUser).WithMany(p => p.CategoriaIVACreateUser)
@@ -634,15 +642,11 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.CUIT, "UX_Cliente_CUIT")
                 .IsUnique()
-                .HasFilter("([IsDeleted]=(0))");
+                .HasFilter("([IsDeleted]=(0) AND [EsConsumidorFinal]=(0))");
 
             entity.HasIndex(e => e.Codigo, "UX_Cliente_Codigo")
                 .IsUnique()
                 .HasFilter("([IsDeleted]=(0))");
-
-            entity.HasIndex(e => e.EsConsumidorFinal, "UX_Cliente_EsConsumidorFinal")
-                .IsUnique()
-                .HasFilter("([EsConsumidorFinal]=(1) AND [IsDeleted]=(0))");
 
             entity.Property(e => e.Activo).HasDefaultValue(true, "DF_Cliente_Activo");
             entity.Property(e => e.CUIT)
@@ -1033,6 +1037,10 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.PlanFinanciacion).WithMany(p => p.Comprobante)
                 .HasForeignKey(d => d.PlanFinanciacionId)
                 .HasConstraintName("FK_Comprobante_PlanFinanciacion");
+
+            entity.HasOne(d => d.ReceptorCategoriaIVA).WithMany(p => p.Comprobante)
+                .HasForeignKey(d => d.ReceptorCategoriaIVAId)
+                .HasConstraintName("FK_Comprobante_ReceptorCategoriaIVA");
         });
 
         modelBuilder.Entity<ComprobanteCAE>(entity =>
@@ -2104,6 +2112,10 @@ public partial class AppDbContext : DbContext
                 .IsRowVersion()
                 .IsConcurrencyToken();
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.ClienteConsumidorFinal).WithMany(p => p.Sucursal)
+                .HasForeignKey(d => d.ClienteConsumidorFinalId)
+                .HasConstraintName("FK_Sucursal_ClienteConsumidorFinal");
 
             entity.HasOne(d => d.CreateUser).WithMany(p => p.SucursalCreateUser)
                 .HasForeignKey(d => d.CreateUserId)

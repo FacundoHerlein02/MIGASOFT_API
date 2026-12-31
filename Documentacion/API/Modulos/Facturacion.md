@@ -95,7 +95,9 @@ Las condiciones, las marcas y los planes usan `rowVersion` (ver
 ## Cómo se emite una factura
 
 `POST MIGASOFT/facturas`. Quien vende carga la sucursal, el cliente, los artículos, la condición y los pagos; la letra, el número,
-la fecha (hoy), los precios y el IVA los pone la API.
+la fecha (hoy), los precios y el IVA los pone la API. La letra sale de la categoría de IVA del cliente (`letraFactura` en
+[categorías de IVA](Catalogos.md#categorías-de-iva)). La factura guarda esa categoría y la muestra en `receptor.categoriaIVA`: no cambia
+aunque después cambie la del cliente.
 
 ```json
 {
@@ -137,11 +139,13 @@ generar una clave nueva, buscarla en `GET MIGASOFT/comprobantes`. Las observacio
 
 ### Venta a consumidor final
 
-Se usa el [cliente marcado como consumidor final](Clientes.md#el-cliente-consumidor-final). La factura sale sin identificar a
-quien compra (`docTipo` 99). Con `receptor` (nombre y DNI) sale a su nombre, sin crear un cliente.
+Sin `clienteId`, la venta va al [cliente consumidor final](Clientes.md#el-cliente-consumidor-final) que tiene asignado la sucursal. La
+factura sale sin identificar a quien compra (`docTipo` 99). Con `receptor` (nombre y DNI) sale a su nombre, sin crear un cliente.
 
 | Regla | Error |
 |---|---|
+| Si la sucursal no tiene uno asignado, toda venta lleva `clienteId` | `FAC_SUCURSAL_SIN_CONSUMIDOR_FINAL` |
+| No se vende con el consumidor final de otra sucursal: mezclaría las ventas de las dos | `FAC_CONSUMIDOR_FINAL_NO_CORRESPONDE` |
 | Desde $10.000.000, inclusive, `receptor` es obligatorio. El importe está en `Facturacion:ImporteReceptorObligatorio` | `FAC_RECEPTOR_REQUERIDO` |
 | En una venta a otro cliente no se manda `receptor`: ya tiene su CUIT | `FAC_RECEPTOR_NO_CORRESPONDE` |
 

@@ -392,23 +392,41 @@ public class EsquemaFacturacionTests(ApiFixture api) : PruebaArticulo(api)
             + "PERCEPCION_IVA:6:0,PERCEPCION_IIBB:7:1,PERCEPCION_MUNICIPAL:8:1,OTRAS_PERCEPCIONES:9:0,PERCEPCION_IVA_NO_CATEGORIZADO:13:0,OTROS:99:0");
     }
 
+    /// <summary>Contra la última tabla del manual WSFEv1. Con una letra o un código equivocados, ARCA rechaza la factura.</summary>
     [Fact]
-    public async Task Hay_un_solo_cliente_consumidor_final()
+    public async Task Las_semillas_traen_las_once_categorias_de_IVA_con_su_codigo_de_ARCA_y_su_letra()
     {
-        var primero = await CrearClienteAsync("CF1", "2310101010");
-        var segundo = await CrearClienteAsync("CF2", "2310101011");
-        await MarcarConsumidorFinalAsync(primero);
+        var categorias = await Api.EscalarAsync<string>("""
+            SELECT STRING_AGG(CONCAT(CodigoArca, ':', Codigo, ':', LetraFactura), ',') WITHIN GROUP (ORDER BY CodigoArca)
+            FROM CategoriaIVA WHERE IsDeleted = 0;
+            """, Ct);
 
-        var error = await Should.ThrowAsync<SqlException>(() => MarcarConsumidorFinalAsync(segundo));
-        error.Message.ShouldContain("UX_Cliente_EsConsumidorFinal");
-
-        await Api.EjecutarSqlAsync($"UPDATE Cliente SET IsDeleted = 1 WHERE Id = {primero}", Ct);
-        await MarcarConsumidorFinalAsync(segundo);
-        (await Api.EscalarAsync<int>("SELECT Id FROM Cliente WHERE EsConsumidorFinal = 1 AND IsDeleted = 0", Ct)).ShouldBe(segundo);
+        categorias.ShouldBe("1:RI:A,4:EX:B,5:CF:B,6:MO:A,7:NC:B,8:PE:B,9:CE:B,10:IL:B,13:MS:A,15:NA:B,16:MP:A");
     }
 
-    private Task MarcarConsumidorFinalAsync(int clienteId) =>
-        Api.EjecutarSqlAsync($"UPDATE Cliente SET EsConsumidorFinal = 1 WHERE Id = {clienteId}", Ct);
+    [Theory]
+    [InlineData("20, 'C'", "CK_CategoriaIVA_LetraFactura")]
+    [InlineData("0, 'B'", "CK_CategoriaIVA_CodigoArca")]
+    [InlineData("5, 'B'", "UX_CategoriaIVA_CodigoArca")]
+    public async Task Una_categoria_de_IVA_lleva_un_codigo_de_ARCA_propio_y_letra_A_o_B(string arcaYLetra, string regla)
+    {
+        var error = await Should.ThrowAsync<SqlException>(() => Api.EjecutarSqlAsync(
+            $"INSERT CategoriaIVA(Codigo, Descripcion, CodigoArca, LetraFactura, CreateUserId) VALUES ('ZZ', 'Prueba', {arcaYLetra}, {Usuario})", Ct));
+
+        error.Message.ShouldContain(regla);
+    }
+
+    [Fact]
+    public async Task El_CUIT_se_repite_entre_consumidores_finales_pero_no_entre_los_demas()
+    {
+        int[] ids = [await CrearClienteAsync("C1", "2310101010"), await CrearClienteAsync("C2", "2310101011")];
+        var repetir = $"UPDATE Cliente SET CUIT = (SELECT CUIT FROM Cliente WHERE Id = {ids[0]}) WHERE Id = {ids[1]}";
+
+        (await Should.ThrowAsync<SqlException>(() => Api.EjecutarSqlAsync(repetir, Ct))).Message.ShouldContain("UX_Cliente_CUIT");
+
+        await Api.EjecutarSqlAsync($"UPDATE Cliente SET EsConsumidorFinal = 1; {repetir}", Ct);
+        (await Api.EscalarAsync<int>("SELECT COUNT(DISTINCT CUIT) FROM Cliente", Ct)).ShouldBe(1);
+    }
 
     private Task PonerImportesAsync(int comprobanteId, string importesSql) =>
         Api.EjecutarSqlAsync($"UPDATE Comprobante SET {importesSql} WHERE Id = {comprobanteId}", Ct);

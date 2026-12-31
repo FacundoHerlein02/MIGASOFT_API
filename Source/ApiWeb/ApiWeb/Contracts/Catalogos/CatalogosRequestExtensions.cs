@@ -6,10 +6,11 @@ namespace ApiWeb.Contracts.Catalogos;
 public static class CatalogosRequestExtensions
 {
     public static AltaSucursalCommand ToCommand(this AddSucursalRequest request, int usuarioId) => new(
-        usuarioId, request.Codigo, request.Descripcion, request.Prefijo, request.PuntoVentaId);
+        usuarioId, request.Codigo, request.Descripcion, request.Prefijo, request.PuntoVentaId, request.ClienteConsumidorFinalId);
 
     public static ModificacionSucursalCommand ToCommand(this UpdateSucursalRequest request, int usuarioId, int id) => new(
-        usuarioId, id, request.Codigo, request.Descripcion, request.Prefijo, request.PuntoVentaId, request.RowVersion);
+        usuarioId, id, request.Codigo, request.Descripcion, request.Prefijo, request.PuntoVentaId, request.ClienteConsumidorFinalId,
+        request.RowVersion);
 
     // El validador ya exigió un número de 1 a 9999 y, en la modificación, Activo.
     public static AltaPuntoVentaCommand ToCommand(this AddPuntoVentaRequest request, int usuarioId) => new(

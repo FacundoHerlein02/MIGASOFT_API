@@ -8,17 +8,17 @@ namespace DCClientes.Repository;
 
 public class ReferenciasClienteRepository(AppDbContext dbContext) : IReferenciasCliente
 {
-    public Task<bool> ExisteCuitAsync(string cuit, int? excluirClienteId, CancellationToken ct) =>
+    public Task<bool> ExisteCuitAsync(string cuit, bool esConsumidorFinal, int? excluirClienteId, CancellationToken ct) =>
         dbContext.Cliente.AnyAsync(c => c.CUIT == cuit && !c.IsDeleted
+            && !(esConsumidorFinal && c.EsConsumidorFinal)
             && (excluirClienteId == null || c.Id != excluirClienteId), ct);
 
     public Task<bool> ExisteCodigoAsync(string codigo, int? excluirClienteId, CancellationToken ct) =>
         dbContext.Cliente.AnyAsync(c => c.Codigo == codigo && !c.IsDeleted
             && (excluirClienteId == null || c.Id != excluirClienteId), ct);
 
-    public Task<bool> ExisteConsumidorFinalAsync(int? excluirClienteId, CancellationToken ct) =>
-        dbContext.Cliente.AnyAsync(c => c.EsConsumidorFinal && !c.IsDeleted
-            && (excluirClienteId == null || c.Id != excluirClienteId), ct);
+    public Task<bool> EsConsumidorFinalDeSucursalAsync(int clienteId, CancellationToken ct) =>
+        dbContext.Sucursal.AnyAsync(s => s.ClienteConsumidorFinalId == clienteId && !s.IsDeleted, ct);
 
     public Task<string?> GetCodigoCategoriaIvaAsync(int categoriaIvaId, CancellationToken ct) =>
         dbContext.CategoriaIVA.Where(c => c.Id == categoriaIvaId && !c.IsDeleted).Select(c => c.Codigo).FirstOrDefaultAsync(ct);

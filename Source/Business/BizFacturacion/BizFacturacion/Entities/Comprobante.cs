@@ -58,6 +58,9 @@ public class Comprobante
 
     public string? ReceptorNombre { get; init; }
 
+    /// <summary>Categoría de IVA que tenía el cliente al emitir: no cambia aunque después cambie la del cliente.</summary>
+    public int? ReceptorCategoriaIVAId { get; init; }
+
     public string? CAE { get; init; }
 
     public DateOnly? CAEVencimiento { get; init; }

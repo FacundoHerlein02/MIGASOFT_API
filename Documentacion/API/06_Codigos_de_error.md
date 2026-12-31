@@ -85,9 +85,9 @@ Todo error que devuelve la API sale de **un único catálogo**:
 | `CLI_CODIGO_DUPLICADO` | 409 | Ya existe un cliente con ese código |
 | `CLI_ADEUDA_ENVASES` | 422 | No se da de baja: adeuda envases |
 | `CLI_DEUDA_CUENTA_CORRIENTE` | 422 | No se da de baja: tiene deuda propia o de sus autorizados |
-| `CLI_CONSUMIDOR_FINAL_EN_USO` | 409 | Ya hay otro cliente marcado como consumidor final |
 | `CLI_CONSUMIDOR_FINAL_CATEGORIA` | 422 | El consumidor final tiene que ser de categoría `CF` |
 | `CLI_CONSUMIDOR_FINAL_CON_CUENTA` | 422 | El consumidor final no puede tener cuenta corriente ni ser autorizado |
+| `CLI_CONSUMIDOR_FINAL_DE_SUCURSAL` | 422 | Es el consumidor final de una sucursal: no se da de baja, desactiva ni desmarca |
 
 ## Cuentas corrientes (`CCT_`)
 
@@ -197,6 +197,8 @@ Los cinco últimos los va a devolver Facturación: todavía no hay un endpoint q
 | `FAC_TARJETA_SIN_PLAN` | 422 | La condición Tarjeta lleva un pago con tarjeta de crédito y plan |
 | `FAC_DEBITO_CON_PLAN` | 422 | El débito es en un pago |
 | `FAC_PLAN_DE_OTRA_MARCA` | 422 | El plan no es de la tarjeta indicada |
+| `FAC_SUCURSAL_SIN_CONSUMIDOR_FINAL` | 422 | Venta sin cliente en una sucursal que no tiene consumidor final asignado |
+| `FAC_CONSUMIDOR_FINAL_NO_CORRESPONDE` | 422 | Ese consumidor final no es el asignado a la sucursal |
 | `FAC_RECEPTOR_REQUERIDO` | 422 | Consumidor final desde $10.000.000: faltan nombre y DNI |
 | `FAC_RECEPTOR_NO_CORRESPONDE` | 422 | Se mandó `receptor` en una venta a un cliente con CUIT |
 | `FAC_CHEQUE_NO_DISPONIBLE` | 422 | Todavía no se cobra con cheque |

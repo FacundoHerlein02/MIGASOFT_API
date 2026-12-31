@@ -31,6 +31,7 @@ public static class CatalogosPresenter
         Descripcion = sucursal.Descripcion,
         Prefijo = sucursal.Prefijo,
         PuntoVentaId = sucursal.PuntoVentaId,
+        ClienteConsumidorFinalId = sucursal.ClienteConsumidorFinalId,
         RowVersion = sucursal.RowVersion
     };
 

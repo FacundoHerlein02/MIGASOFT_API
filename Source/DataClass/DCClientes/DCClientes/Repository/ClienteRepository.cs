@@ -14,7 +14,6 @@ public class ClienteRepository : IGenericBrowseRepository<Cliente>, IClienteRepo
 {
     private const string IndiceUnicoCuit = "UX_Cliente_CUIT";
     private const string IndiceUnicoCodigo = "UX_Cliente_Codigo";
-    private const string IndiceUnicoConsumidorFinal = "UX_Cliente_EsConsumidorFinal";
     private const int SqlClaveDuplicada = 2601;
     private const int SqlRestriccionUnicaViolada = 2627;
 
@@ -164,9 +163,6 @@ public class ClienteRepository : IGenericBrowseRepository<Cliente>, IClienteRepo
 
         if (sql.Message.Contains(IndiceUnicoCodigo))
             return Errors.Clientes.CodigoDuplicado;
-
-        if (sql.Message.Contains(IndiceUnicoConsumidorFinal))
-            return Errors.Clientes.ConsumidorFinalEnUso;
 
         return null;
     }

@@ -53,6 +53,8 @@ public partial class Comprobante
 
     public decimal OtrosTributos { get; set; }
 
+    public int? ReceptorCategoriaIVAId { get; set; }
+
     public virtual ICollection<AutorizacionVenta> AutorizacionVenta { get; set; } = new List<AutorizacionVenta>();
 
     public virtual Cliente Cliente { get; set; } = null!;
@@ -76,4 +78,6 @@ public partial class Comprobante
     public virtual Moneda Moneda { get; set; } = null!;
 
     public virtual PlanFinanciacion? PlanFinanciacion { get; set; }
+
+    public virtual CategoriaIVA? ReceptorCategoriaIVA { get; set; }
 }

@@ -28,7 +28,13 @@ public static class ComprobantePresenter
             ClienteId = cabecera.ClienteId,
             Cliente = cabecera.Cliente,
             Receptor = cabecera.ReceptorDocTipo is { } docTipo
-                ? new ReceptorDTO { DocTipo = docTipo, DocNro = cabecera.ReceptorDocNro, Nombre = cabecera.ReceptorNombre }
+                ? new ReceptorDTO
+                {
+                    DocTipo = docTipo,
+                    DocNro = cabecera.ReceptorDocNro,
+                    Nombre = cabecera.ReceptorNombre,
+                    CategoriaIVA = cabecera.ReceptorCategoriaIVA
+                }
                 : null,
             CondicionVentaId = cabecera.CondicionVentaId,
             CondicionVenta = cabecera.CondicionVenta,

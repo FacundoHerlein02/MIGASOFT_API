@@ -13,7 +13,7 @@ public class AddFacturaRequestValidator : AbstractValidator<AddFacturaRequest>
     {
         RuleFor(r => r.ClaveEmision).NotEmpty().WithMessage("Falta la clave de emisión: un GUID nuevo por venta.");
         RuleFor(r => r.SucursalId).GreaterThan(0).WithMessage("La sucursal es obligatoria.");
-        RuleFor(r => r.ClienteId).GreaterThan(0).WithMessage("El cliente es obligatorio.");
+        RuleFor(r => r.ClienteId).GreaterThan(0).WithMessage("El cliente no es válido.");
         RuleFor(r => r.ListaPrecioId).GreaterThan(0).WithMessage("La lista de precios no es válida.");
         RuleFor(r => r.CondicionVentaId).GreaterThan(0).WithMessage("La condición de venta es obligatoria.");
 

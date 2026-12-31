@@ -87,8 +87,33 @@ public class UpdateClienteUseCaseTests
     {
         await _casoDeUso.ExecuteAsync(Modificacion(), _ct);
 
-        await _referencias.Received(1).ExisteCuitAsync("20123456786", ClienteId, Arg.Any<CancellationToken>());
+        await _referencias.Received(1).ExisteCuitAsync("20123456786", false, ClienteId, Arg.Any<CancellationToken>());
         await _referencias.Received(1).ExisteCodigoAsync("C01", ClienteId, Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>marca null = no se mandó: queda como estaba.</summary>
+    [Theory]
+    [InlineData(true, null, true, true, true)]
+    [InlineData(true, false, true, true, false)]
+    [InlineData(true, null, false, true, false)]
+    [InlineData(true, false, false, false, true)]
+    [InlineData(false, null, false, true, true)]
+    public async Task El_consumidor_final_de_una_sucursal_no_se_desmarca_ni_se_desactiva(
+        bool era, bool? marca, bool activo, bool deUnaSucursal, bool guarda)
+    {
+        var actual = Cliente(ClienteId);
+        actual.EsConsumidorFinal = era;
+        _clientes.GetDetalleAsync(ClienteId, Arg.Any<CancellationToken>())
+            .Returns(Result<ClienteDetalle>.Success(new ClienteDetalle(actual, [Direccion(id: 10)], [], [])));
+        _referencias.GetCodigoCategoriaIvaAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns("CF");
+        _referencias.EsConsumidorFinalDeSucursalAsync(ClienteId, Arg.Any<CancellationToken>()).Returns(deUnaSucursal);
+        var pedido = Cliente(ClienteId);
+        pedido.Activo = activo;
+
+        var resultado = await _casoDeUso.ExecuteAsync(Modificacion(cliente: pedido) with { EsConsumidorFinal = marca }, _ct);
+
+        resultado.Errors.Select(e => e.Code).ShouldBe(guarda ? [] : ["CLI_CONSUMIDOR_FINAL_DE_SUCURSAL"]);
+        _unitOfWork.ReceivedCalls().Count().ShouldBe(guarda ? 1 : 0);
     }
 
     [Fact]

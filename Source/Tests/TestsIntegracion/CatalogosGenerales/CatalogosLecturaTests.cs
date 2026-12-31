@@ -32,15 +32,18 @@ public class CatalogosLecturaTests(ApiFixture api) : PruebaIntegracion(api)
     [Fact]
     public async Task Categorias_de_IVA_trae_las_sembradas_por_descripcion_sin_las_dadas_de_baja() =>
         await ConFilasTemporalesAsync(
-            $"INSERT CategoriaIVA(Codigo, Descripcion, CreateUserId, IsDeleted) VALUES ('ZZ', 'De baja', {Usuario}, 1);",
+            $"INSERT CategoriaIVA(Codigo, Descripcion, CodigoArca, LetraFactura, CreateUserId, IsDeleted) VALUES ('ZZ', 'De baja', 99, 'B', {Usuario}, 1);",
             "DELETE CategoriaIVA WHERE Codigo = 'ZZ';",
             async () =>
             {
                 var categorias = await ListarAsync("categorias-iva");
 
-                Textos(categorias, "descripcion").ShouldBe(["Consumidor Final", "Exento", "Monotributo", "Responsable Inscripto"]);
-                Textos(categorias, "codigo").ShouldBe(["CF", "EX", "MO", "RI"]);
-                categorias[3].GetProperty("id").GetInt32().ShouldBe(Catalogos.CategoriaIvaId);
+                Textos(categorias, "descripcion").ShouldBe(["Cliente del Exterior", "Consumidor Final", "Exento", "IVA Liberado Ley 19.640",
+                    "IVA No Alcanzado", "Monotributista Social", "Monotributo", "Monotributo Trabajador Independiente Promovido",
+                    "No Categorizado", "Proveedor del Exterior", "Responsable Inscripto"]);
+                Textos(categorias, "codigo").ShouldBe(["CE", "CF", "EX", "IL", "NA", "MS", "MO", "MP", "NC", "PE", "RI"]);
+                Textos(categorias, "letraFactura").ShouldBe(["B", "B", "B", "B", "B", "A", "A", "A", "B", "B", "A"]);
+                categorias[10].GetProperty("id").GetInt32().ShouldBe(Catalogos.CategoriaIvaId);
             });
 
     [Fact]

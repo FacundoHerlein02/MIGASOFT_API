@@ -2,13 +2,14 @@ namespace BizFacturacion.Commands;
 
 /// <summary>
 /// Venta de contado o con tarjeta. La letra, los precios, el IVA, el número y la fecha los pone la API. ClaveEmision la
-/// genera quien emite, una por venta: repetir el pedido devuelve la factura ya emitida.
+/// genera quien emite, una por venta: repetir el pedido devuelve la factura ya emitida. ClienteId null = el consumidor
+/// final de la sucursal.
 /// </summary>
 public sealed record AltaFacturaCommand(
     int UserId,
     Guid ClaveEmision,
     int SucursalId,
-    int ClienteId,
+    int? ClienteId,
     int? ListaPrecioId,
     int CondicionVentaId,
     string? Observaciones,

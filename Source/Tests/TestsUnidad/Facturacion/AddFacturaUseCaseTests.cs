@@ -53,10 +53,11 @@ public class AddFacturaUseCaseTests
             new ParametrosFacturacion(10_000_000m), reloj);
 
         // Una venta que sale bien: un pan de $100 + IVA en efectivo.
-        _referencias.ExisteSucursalAsync(1, Arg.Any<CancellationToken>()).Returns(true);
-        _referencias.GetClienteAsync(3, Arg.Any<CancellationToken>()).Returns(new ClienteVenta(3, "Sur", "30712345678", "RI", false, true));
+        _referencias.GetSucursalAsync(1, Arg.Any<CancellationToken>()).Returns(new SucursalVenta(1, null));
+        _referencias.GetClienteAsync(3, Arg.Any<CancellationToken>()).Returns(new ClienteVenta(3, "Sur", "30712345678", 1, "A", false, true));
         _referencias.GetMonedaIdAsync("ARS", Arg.Any<CancellationToken>()).Returns(1);
         _referencias.GetTipoComprobanteIdAsync("FACTA", Arg.Any<CancellationToken>()).Returns(1);
+        _referencias.GetTipoComprobanteIdAsync("FACTB", Arg.Any<CancellationToken>()).Returns(2);
         _referencias.GetArticulosAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
             .Returns([new ArticuloVenta(Pan, "PAN01", "Pan", "KG", true, true, "G", 5, 21m)]);
         _condiciones.GetByIdAsync(Contado, Arg.Any<CancellationToken>()).Returns(Result<CondicionVenta>.Success(
@@ -64,7 +65,7 @@ public class AddFacturaUseCaseTests
         _medios.GetAllAsync(Arg.Any<CancellationToken>()).Returns([new TipoMedioPago { Id = Efectivo, Codigo = "EFECTIVO", Descripcion = "Efectivo" }]);
         _marcas.GetAllAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
         _planes.GetAllAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
-        _listasCliente.ExisteClienteAsync(3, Arg.Any<CancellationToken>()).Returns(true);
+        _listasCliente.ExisteClienteAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
         _listasCliente.GetListasAsync(Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
         _listas.ExisteMonedaAsync(1, Arg.Any<CancellationToken>()).Returns(true);
         _listas.GetPredeterminadaAsync(1, Arg.Any<CancellationToken>()).Returns(new ListaPrecio
@@ -86,13 +87,13 @@ public class AddFacturaUseCaseTests
     private static ComprobanteConsultado Detalle(int id) => new(new CabeceraComprobante
     {
         Id = id, TipoCodigo = "FACTA", TipoDescripcion = "", Letra = "A", PuntoVenta = 1, Numero = 1, Fecha = new DateOnly(2026, 12, 31),
-        SucursalId = 1, Sucursal = "", ClienteId = 3, Cliente = "", ReceptorDocTipo = 80, ReceptorDocNro = "", ReceptorNombre = "",
+        SucursalId = 1, Sucursal = "", ClienteId = 3, Cliente = "", ReceptorDocTipo = 80, ReceptorDocNro = "", ReceptorNombre = "", ReceptorCategoriaIVA = "",
         CondicionVentaId = Contado, CondicionVenta = "", Moneda = "ARS", Cotizacion = 1, Observaciones = null, DocumentoOrigenId = null,
         SubTotal = 100, Descuento = 0, NetoGravado = 100, NoGravado = 0, Exento = 0, IVA = 21, OtrosTributos = 0, Total = 121
     }, [], [], []);
 
     private static AltaFacturaCommand Venta(decimal? precio = null, decimal descuento = 0, decimal pago = 121m, bool permiso = false,
-        int cliente = 3, int usuario = Actor) =>
+        int? cliente = 3, int usuario = Actor) =>
         new(usuario, Clave, 1, cliente, null, Contado, null, null, [new LineaVenta(Pan, 1, precio, descuento)],
             [new PagoVenta(Efectivo, pago, null, null, null)], permiso);
 
@@ -139,8 +140,8 @@ public class AddFacturaUseCaseTests
     [Fact]
     public async Task Los_errores_independientes_se_devuelven_juntos_y_no_se_emite()
     {
-        _referencias.ExisteSucursalAsync(1, Arg.Any<CancellationToken>()).Returns(false);
-        _referencias.GetClienteAsync(3, Arg.Any<CancellationToken>()).Returns(new ClienteVenta(3, "Sur", "30712345678", "RI", false, Activo: false));
+        _referencias.GetSucursalAsync(1, Arg.Any<CancellationToken>()).Returns((SucursalVenta?)null);
+        _referencias.GetClienteAsync(3, Arg.Any<CancellationToken>()).Returns(new ClienteVenta(3, "Sur", "30712345678", 1, "A", false, Activo: false));
         _medios.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
         _referencias.GetArticulosAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
             .Returns([new ArticuloVenta(Pan, "PAN01", "Pan", "KG", true, Activo: false, "G", 5, 21m)]);
@@ -148,6 +149,42 @@ public class AddFacturaUseCaseTests
         (await CodigosAsync(Venta())).ShouldBe(
             ["FAC_REFERENCIA_INEXISTENTE", "FAC_CLIENTE_INACTIVO", "FAC_REFERENCIA_INEXISTENTE", "ART_ARTICULO_INACTIVO"]);
         _unitOfWork.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>La sucursal 1 tiene asignado el consumidor final 30; el 31 es de otra.</summary>
+    [Theory]
+    [InlineData(30, null, null)]
+    [InlineData(30, 30, null)]
+    [InlineData(30, 31, "FAC_CONSUMIDOR_FINAL_NO_CORRESPONDE")]
+    [InlineData(null, 31, "FAC_CONSUMIDOR_FINAL_NO_CORRESPONDE")]
+    [InlineData(null, null, "FAC_SUCURSAL_SIN_CONSUMIDOR_FINAL")]
+    public async Task Sin_cliente_va_al_consumidor_final_de_la_sucursal_y_el_de_otra_se_rechaza(int? asignado, int? elegido, string? error)
+    {
+        _referencias.GetSucursalAsync(1, Arg.Any<CancellationToken>()).Returns(new SucursalVenta(1, asignado));
+        foreach (var id in new[] { 30, 31 })
+            _referencias.GetClienteAsync(id, Arg.Any<CancellationToken>()).Returns(new ClienteVenta(id, "CF", "30999999995", 4, "B", true, true));
+
+        (await CodigosAsync(Venta(cliente: elegido))).ShouldBe(error is null ? [] : [error]);
+
+        _unitOfWork.ReceivedCalls().Count().ShouldBe(error is null ? 1 : 0);
+        await _referencias.Received(error is null ? 1 : 0).GetTipoComprobanteIdAsync("FACTB", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Sin_cliente_no_se_le_factura_a_uno_que_ya_no_es_consumidor_final()
+    {
+        _referencias.GetSucursalAsync(1, Arg.Any<CancellationToken>()).Returns(new SucursalVenta(1, 3));
+
+        (await CodigosAsync(Venta(cliente: null))).ShouldBe(["FAC_SUCURSAL_SIN_CONSUMIDOR_FINAL"]);
+        _unitOfWork.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Sin_cliente_en_una_sucursal_inexistente_el_unico_error_es_la_sucursal()
+    {
+        _referencias.GetSucursalAsync(1, Arg.Any<CancellationToken>()).Returns((SucursalVenta?)null);
+
+        (await CodigosAsync(Venta(cliente: null))).ShouldBe(["FAC_REFERENCIA_INEXISTENTE"]);
     }
 
     [Fact]
@@ -184,9 +221,9 @@ public class AddFacturaUseCaseTests
     }
 
     [Fact]
-    public async Task Una_categoria_de_IVA_sin_regla_es_un_error_de_configuracion()
+    public async Task Una_letra_sin_regla_es_un_error_de_configuracion()
     {
-        _referencias.GetClienteAsync(3, Arg.Any<CancellationToken>()).Returns(new ClienteVenta(3, "Sur", "30712345678", "XX", false, true));
+        _referencias.GetClienteAsync(3, Arg.Any<CancellationToken>()).Returns(new ClienteVenta(3, "Sur", "30712345678", 1, "C", false, true));
 
         await Should.ThrowAsync<InvalidOperationException>(() => _casoDeUso.ExecuteAsync(Venta(), _ct));
         _unitOfWork.ReceivedCalls().ShouldBeEmpty();

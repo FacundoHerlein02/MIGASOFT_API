@@ -24,6 +24,7 @@ public sealed record CabeceraComprobante
     public required short? ReceptorDocTipo { get; init; }
     public required string? ReceptorDocNro { get; init; }
     public required string? ReceptorNombre { get; init; }
+    public required string? ReceptorCategoriaIVA { get; init; }
     public required int? CondicionVentaId { get; init; }
     public required string? CondicionVenta { get; init; }
     public required string Moneda { get; init; }

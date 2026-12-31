@@ -41,7 +41,7 @@ public class AddClienteUseCase(
         notificacion.Agregar(ReglasCliente.PrepararDetalle(comando.Direcciones, comando.Contactos, tiposContacto));
 
         // En el alta no hay cliente propio que excluir: cualquier coincidencia es un duplicado.
-        if (await referencias.ExisteCuitAsync(cliente.CUIT, excluirClienteId: null, ct))
+        if (await referencias.ExisteCuitAsync(cliente.CUIT, cliente.EsConsumidorFinal, excluirClienteId: null, ct))
             notificacion.Agregar(Errors.Clientes.CuitDuplicado);
 
         if (await referencias.ExisteCodigoAsync(cliente.Codigo, excluirClienteId: null, ct))
@@ -54,8 +54,7 @@ public class AddClienteUseCase(
         if (cliente.EsConsumidorFinal)
             notificacion.Agregar(ReglasCliente.ValidarConsumidorFinal(
                 await referencias.GetCodigoCategoriaIvaAsync(cliente.CategoriaIVAId, ct),
-                conCuenta: comando.CuentaCorriente is not null,
-                hayOtro: await referencias.ExisteConsumidorFinalAsync(excluirClienteId: null, ct)));
+                conCuenta: comando.CuentaCorriente is not null));
 
         if (notificacion.TieneErrores)
             return notificacion.ToFailure<Cliente>();

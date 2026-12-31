@@ -20,7 +20,7 @@ public sealed record UpdateClienteRequest : IDatosClienteRequest
 
     public int CategoriaIVAId { get; init; }
 
-    /// <summary>Marca al cliente fijo para vender a quien no da sus datos. Sin él, queda como estaba.</summary>
+    /// <summary>Marca a un cliente fijo para vender a quien no da sus datos. Sin él, queda como estaba.</summary>
     public bool? EsConsumidorFinal { get; init; }
 
     public DateOnly? FechaNacimiento { get; init; }

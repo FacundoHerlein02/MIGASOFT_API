@@ -61,6 +61,15 @@ Lo más nuevo arriba. La API no tiene versiones numeradas todavía: cada entrada
 - **Agregado** `esConsumidorFinal` en los clientes, para vender a quien no da sus datos. Opcional al cargar. Códigos de error
   `CLI_CONSUMIDOR_FINAL_*` y `CCT_CONSUMIDOR_FINAL`.
 - **Agregado** Datos iniciales de monedas (ARS y USD) y de categorías de IVA (RI, MO, EX y CF).
+- **Agregado** Las 11 categorías de IVA de ARCA, con `letraFactura` en `GET MIGASOFT/categorias-iva`. La factura guarda la que tenía el
+  cliente al emitir: `receptor.categoriaIVA` en `GET MIGASOFT/comprobantes/{id}`.
+- **Agregado** `clienteConsumidorFinalId` en la sucursal, propio o compartido. `clienteId` pasa a ser opcional en
+  `POST MIGASOFT/facturas`: sin él, la venta va a ese cliente. Códigos de error `FAC_SUCURSAL_SIN_CONSUMIDOR_FINAL`,
+  `FAC_CONSUMIDOR_FINAL_NO_CORRESPONDE` y `CLI_CONSUMIDOR_FINAL_DE_SUCURSAL`.
+- **Cambiado** ⚠️ El `PUT` de una sucursal lleva también `clienteConsumidorFinalId`: si no viene, se queda sin consumidor final.
+- **Cambiado** Puede haber varios clientes con `esConsumidorFinal`, con el mismo CUIT entre ellos.
+- **Quitado** ⚠️ El código de error `CLI_CONSUMIDOR_FINAL_EN_USO`: ya no hay uno solo.
+- **Corregido** La documentación de la numeración fiscal decía que ningún endpoint emite facturas.
 - **Seguridad** `Microsoft.Bcl.Cryptography` pasa a la 10.0.16: la 10.0.2 tenía una denegación de servicio
   (GHSA-jhxf-6qff-p2jg). El servidor necesita el runtime .NET 10.0.16 o posterior.
 

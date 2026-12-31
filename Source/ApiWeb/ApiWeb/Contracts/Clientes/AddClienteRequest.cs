@@ -19,8 +19,8 @@ public sealed record AddClienteRequest : IDatosClienteRequest
     public int CategoriaIVAId { get; init; }
 
     /// <summary>
-    /// true = el cliente fijo para vender a quien no da sus datos. Hay uno solo, de categoría Consumidor Final y sin cuenta
-    /// corriente. Se carga con el CUIT de la empresa, que es solo interno.
+    /// true = cliente fijo para vender a quien no da sus datos, de categoría Consumidor Final y sin cuenta corriente. Se carga
+    /// con el CUIT de la empresa, que es solo interno y se puede repetir entre ellos. Cada sucursal dice cuál usa.
     /// </summary>
     public bool EsConsumidorFinal { get; init; }
 

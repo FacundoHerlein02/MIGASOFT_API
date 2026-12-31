@@ -74,7 +74,8 @@ public class ComprobanteRepository(AppDbContext dbContext, TimeProvider timeProv
             AfectaStock = comprobante.AfectaStock,
             ReceptorDocTipo = comprobante.ReceptorDocTipo,
             ReceptorDocNro = comprobante.ReceptorDocNro,
-            ReceptorNombre = comprobante.ReceptorNombre
+            ReceptorNombre = comprobante.ReceptorNombre,
+            ReceptorCategoriaIVAId = comprobante.ReceptorCategoriaIVAId
         });
         if (await Guardado.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error)
             return Result.Failure(error);
@@ -136,6 +137,7 @@ public class ComprobanteRepository(AppDbContext dbContext, TimeProvider timeProv
                 ReceptorDocTipo = c.ReceptorDocTipo,
                 ReceptorDocNro = c.ReceptorDocNro,
                 ReceptorNombre = c.ReceptorNombre,
+                ReceptorCategoriaIVA = c.ReceptorCategoriaIVA!.Descripcion,
                 CondicionVentaId = c.CondicionVentaId,
                 CondicionVenta = c.CondicionVenta!.Descripcion,
                 Moneda = c.Moneda.Codigo,

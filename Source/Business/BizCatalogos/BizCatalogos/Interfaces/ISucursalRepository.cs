@@ -25,6 +25,9 @@ public interface ISucursalRepository
     /// <summary>true si el punto de venta existe, está activo y no está dado de baja.</summary>
     Task<bool> ExistePuntoVentaAsync(int puntoVentaId, CancellationToken ct);
 
+    /// <summary>true si el cliente existe, está activo y está marcado como consumidor final.</summary>
+    Task<bool> ExisteConsumidorFinalAsync(int clienteId, CancellationToken ct);
+
     /// <summary>true si le queda stock de artículos o de envases.</summary>
     Task<bool> TieneStockAsync(int id, CancellationToken ct);
 
@@ -32,7 +35,7 @@ public interface ISucursalRepository
     Task<Result<Sucursal>> AddAsync(Sucursal sucursal, CancellationToken ct);
 
     /// <summary>
-    /// Guarda código, descripción, prefijo y punto de venta. Un dato repetido → CAT_SUCURSAL_*_EN_USO; otra versión →
+    /// Guarda código, descripción, prefijo, punto de venta y consumidor final. Un dato repetido → CAT_SUCURSAL_*_EN_USO; otra versión →
     /// GEN_REGISTRO_MODIFICADO.
     /// </summary>
     Task<Result<Sucursal>> UpdateAsync(Sucursal sucursal, CancellationToken ct);

@@ -42,6 +42,8 @@ CREATE TABLE Comprobante
 	ReceptorDocTipo SMALLINT NULL,
 	ReceptorDocNro VARCHAR(20) NULL,
 	ReceptorNombre VARCHAR(150) NULL,
+	/* Condicion de IVA que tenia el cliente al emitir: si despues cambia, el comprobante conserva la suya. */
+	ReceptorCategoriaIVAId INT NULL,
 	CAE VARCHAR(14) NULL,
 	CAEVencimiento DATE NULL,
 
@@ -59,6 +61,8 @@ CREATE TABLE Comprobante
 	FOREIGN KEY (CondicionVentaId) REFERENCES CondicionVenta(Id),
 	CONSTRAINT FK_Comprobante_PlanFinanciacion
 	FOREIGN KEY (PlanFinanciacionId) REFERENCES PlanFinanciacion(Id),
+	CONSTRAINT FK_Comprobante_ReceptorCategoriaIVA
+	FOREIGN KEY (ReceptorCategoriaIVAId) REFERENCES CategoriaIVA(Id),
 
 	CONSTRAINT CK_Comprobante_Cotizacion
 	CHECK (Cotizacion > 0),

@@ -82,8 +82,12 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
   centavos se reparten entre los renglones. Nunca calcules IVA renglón por renglón ni en otro lado.
 - El importe de un pago viene **sin** el interés y se guarda **con** el interés. Los pagos suman el total justo o se rechaza.
 - La misma `ClaveEmision` emite una sola factura (`UX_Comprobante_ClaveEmision`); el pedido repetido devuelve la ya emitida.
-- El cliente consumidor final (`Cliente.EsConsumidorFinal`) es uno solo, de categoría `CF` y **nunca** tiene cuenta corriente ni es
-  autorizado. Su CUIT es el de la empresa: a ARCA no se informa nunca (`ReglasFactura.ResolverReceptor`).
+- Un cliente consumidor final (`Cliente.EsConsumidorFinal`) es de categoría `CF` y **nunca** tiene cuenta corriente ni es
+  autorizado. Su CUIT es el de la empresa, se repite solo entre ellos y a ARCA no se informa nunca (`ReglasFactura.ResolverReceptor`).
+- Puede haber varios: `Sucursal.ClienteConsumidorFinalId` dice cuál usa cada una, propio o compartido. Una venta sin cliente va a ese,
+  y el de otra sucursal se rechaza. Mientras una sucursal vigente lo use, no se da de baja, ni se desactiva, ni se desmarca.
+- La letra sale de `CategoriaIVA.LetraFactura`, nunca de un `switch` por categoría. La factura congela la categoría del cliente
+  (`Comprobante.ReceptorCategoriaIVAId`): para mostrarla se lee esa, no la del cliente.
 - Exento o no gravado lleva siempre la alícuota de 0 %.
 - Por ahora solo pesos, sin cheque ni cuenta corriente.
 
@@ -629,7 +633,8 @@ no coincide con el código, corregilo en el mismo cambio y anotalo en el Changel
 1. Script en `DataBase/Tablas/<Tabla>.sql` (el esquema completo, para una base nueva) y, si cambia una tabla que ya existe,
    `DataBase/Cambios/<fecha>_<tema>.sql`, que actualiza una base existente sin borrar datos, todo o nada. A la base de
    desarrollo lo aplica el usuario.
-2. Regenerar con el comando de `Documentacion/DbFirst_Scaffold.txt`.
+2. Regenerar con el comando de `Documentacion/DbFirst_Scaffold.txt`, **antes** de escribir el código que usa las columnas nuevas: el
+   scaffold arranca `ApiWeb`, y una compilación fallida deja en `bin/` ensamblados nuevos mezclados con viejos y ya no arranca.
 3. Actualizar la entidad Biz espejo (§5) y los `Select` que la usan.
 4. Correr los tests: la base `MIGASOFT_Tests` se recrea sola con el script nuevo. Si una tabla nueva referencia a otra
    con `FOREIGN KEY`, el orden de creación sale de esas referencias.

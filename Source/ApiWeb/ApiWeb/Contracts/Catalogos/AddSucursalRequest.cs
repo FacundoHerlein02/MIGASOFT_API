@@ -12,4 +12,10 @@ public sealed record AddSucursalRequest : IDatosSucursalRequest
 
     /// <summary>Id del punto de venta con el que factura, activo. Opcional: sin él no emite comprobantes fiscales.</summary>
     public int? PuntoVentaId { get; init; }
+
+    /// <summary>
+    /// Id del cliente al que se cargan sus ventas a quien no da sus datos: marcado como consumidor final y activo. Varias
+    /// sucursales pueden compartirlo. Opcional: sin él, toda venta lleva un cliente.
+    /// </summary>
+    public int? ClienteConsumidorFinalId { get; init; }
 }

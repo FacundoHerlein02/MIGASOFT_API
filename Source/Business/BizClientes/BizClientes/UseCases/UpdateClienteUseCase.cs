@@ -39,9 +39,13 @@ public class UpdateClienteUseCase(
         cliente.Codigo = cliente.Codigo.Trim();
         cliente.CUIT = Cuit.Normalizar(cliente.CUIT);
 
+        // Quien no manda la marca no la cambia: si no, una edición cualquiera la quitaría y no se podría vender sin datos.
+        var eraConsumidorFinal = actual.Value!.Cliente.EsConsumidorFinal;
+        cliente.EsConsumidorFinal = comando.EsConsumidorFinal ?? eraConsumidorFinal;
+
         var notificacion = new Notificacion();
 
-        notificacion.Agregar(ReglasCliente.ValidarPertenencia(actual.Value!,
+        notificacion.Agregar(ReglasCliente.ValidarPertenencia(actual.Value,
             comando.Direcciones.Select(d => d.Id),
             comando.Contactos.Select(c => c.Id),
             comando.CuentasCorrientes.Select(cc => cc.Id)));
@@ -52,7 +56,7 @@ public class UpdateClienteUseCase(
 
         notificacion.Agregar(ReglasCliente.PrepararDetalle(comando.Direcciones, comando.Contactos, tiposContacto));
 
-        if (await referencias.ExisteCuitAsync(cliente.CUIT, cliente.Id, ct))
+        if (await referencias.ExisteCuitAsync(cliente.CUIT, cliente.EsConsumidorFinal, cliente.Id, ct))
             notificacion.Agregar(Errors.Clientes.CuitDuplicado);
 
         if (await referencias.ExisteCodigoAsync(cliente.Codigo, cliente.Id, ct))
@@ -63,13 +67,14 @@ public class UpdateClienteUseCase(
                      cliente.CategoriaIVAId, comando.Direcciones, null, ct))
             notificacion.Agregar(Errors.Clientes.ReferenciaInexistente(referencia.Campo, referencia.Id));
 
-        // Quien no manda la marca no la cambia: si no, una edición cualquiera la quitaría y no se podría vender sin datos.
-        cliente.EsConsumidorFinal = comando.EsConsumidorFinal ?? actual.Value!.Cliente.EsConsumidorFinal;
         if (cliente.EsConsumidorFinal)
             notificacion.Agregar(ReglasCliente.ValidarConsumidorFinal(
                 await referencias.GetCodigoCategoriaIvaAsync(cliente.CategoriaIVAId, ct),
-                conCuenta: await referencias.TieneCuentaCorrienteAsync(cliente.Id, ct),
-                hayOtro: await referencias.ExisteConsumidorFinalAsync(cliente.Id, ct)));
+                conCuenta: await referencias.TieneCuentaCorrienteAsync(cliente.Id, ct)));
+
+        if (eraConsumidorFinal && !(cliente.EsConsumidorFinal && cliente.Activo)
+            && await referencias.EsConsumidorFinalDeSucursalAsync(cliente.Id, ct))
+            notificacion.Agregar(Errors.Clientes.ConsumidorFinalDeSucursal);
 
         if (notificacion.TieneErrores)
             return notificacion.ToFailure<ClienteDetalle>();

@@ -11,6 +11,9 @@ public sealed record SucursalDTO
     /// <summary>Punto de venta con el que factura, o null si todavía no tiene.</summary>
     public required int? PuntoVentaId { get; init; }
 
+    /// <summary>Cliente al que se cargan sus ventas a quien no da sus datos, o null si no tiene.</summary>
+    public required int? ClienteConsumidorFinalId { get; init; }
+
     /// <summary>Se devuelve tal cual al modificarla o darla de baja.</summary>
     public required byte[] RowVersion { get; init; }
 }

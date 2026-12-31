@@ -8,7 +8,8 @@ namespace BizFacturacion.Interfaces;
 /// </summary>
 public interface IReferenciasFactura
 {
-    Task<bool> ExisteSucursalAsync(int sucursalId, CancellationToken ct);
+    /// <summary>La sucursal. null si no existe.</summary>
+    Task<SucursalVenta?> GetSucursalAsync(int sucursalId, CancellationToken ct);
 
     /// <summary>El cliente, activo o no. null si no existe.</summary>
     Task<ClienteVenta?> GetClienteAsync(int clienteId, CancellationToken ct);

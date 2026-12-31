@@ -17,6 +17,7 @@ public class AddSucursalUseCase(ISucursalRepository sucursalRepository, Validado
             Descripcion = comando.Descripcion.Trim(),
             Prefijo = comando.Prefijo.Trim(),
             PuntoVentaId = comando.PuntoVentaId,
+            ClienteConsumidorFinalId = comando.ClienteConsumidorFinalId,
             CreateUserId = comando.UserId
         };
 

@@ -22,12 +22,30 @@ Antes de armar el ABM de un catálogo, verificá que el código no dependa de su
 |---|---|---|
 | `BizCatalogos` | Moneda, Provincia | ARS y USD; las 24 provincias |
 | `BizCatalogos` | Sucursal, PuntoVenta, Localidad | Ninguno: se cargan desde la API |
-| `BizImpuestos` | AlicuotaIVA, CategoriaIVA | 0, 10,5, 21 y 27 %; `RI`, `MO`, `EX` y `CF` |
+| `BizImpuestos` | AlicuotaIVA, CategoriaIVA | 0, 10,5, 21 y 27 %; las 11 [categorías de IVA](#categorías-de-iva) de ARCA |
 | `BizArticulos` | ArticuloTipo, UnidadMedida | Sí |
 | `BizClientes` | TipoDireccion, TipoContacto | Sí |
 
-Los códigos de moneda son ISO 4217 y los de categoría de IVA son internos. Los de ARCA se agregan con la factura
-electrónica.
+Los códigos de moneda son ISO 4217; los de ARCA se agregan con la factura electrónica.
+
+### Categorías de IVA
+
+Son las condiciones que ARCA admite para quien recibe un comprobante. La letra es la que corresponde cuando la empresa que vende es
+responsable inscripta.
+
+| Código | Condición | Código de ARCA | Letra |
+|---|---|---|---|
+| `RI` | Responsable Inscripto | 1 | A |
+| `EX` | Exento | 4 | B |
+| `CF` | Consumidor Final | 5 | B |
+| `MO` | Monotributo | 6 | A |
+| `NC` | No Categorizado | 7 | B |
+| `PE` | Proveedor del Exterior | 8 | B |
+| `CE` | Cliente del Exterior | 9 | B |
+| `IL` | IVA Liberado Ley 19.640 | 10 | B |
+| `MS` | Monotributista Social | 13 | A |
+| `NA` | IVA No Alcanzado | 15 | B |
+| `MP` | Monotributo Trabajador Independiente Promovido | 16 | A |
 
 ## Reglas
 
@@ -41,11 +59,13 @@ electrónica.
 | El prefijo lleva de 1 a 10 números o mayúsculas, sin guiones ni espacios | `GEN_SOLICITUD_INVALIDA` |
 | No se da de baja con stock de artículos o de envases: quedaría trabado | `CAT_SUCURSAL_CON_STOCK` |
 | El punto de venta (`puntoVentaId`) es opcional; al asignarlo tiene que estar activo. Sin él no emite comprobantes fiscales | `CAT_REFERENCIA_INEXISTENTE` |
+| El [cliente consumidor final](Clientes.md#el-cliente-consumidor-final) (`clienteConsumidorFinalId`) es opcional; al asignarlo tiene que estar activo y marcado como tal. Varias sucursales pueden compartirlo | `CAT_REFERENCIA_INEXISTENTE` |
 
 Los datos repetidos se informan todos juntos. Las series de numeración no se cargan: se crean solas con el primer
 documento (ver [Documentos](Documentos.md)).
 
-El `PUT` lleva el estado final: sin `puntoVentaId`, la sucursal se queda sin punto de venta.
+El `PUT` lleva el estado final: sin `puntoVentaId` la sucursal se queda sin punto de venta, y sin
+`clienteConsumidorFinalId`, sin consumidor final. Cambiarlo no toca las facturas ya emitidas.
 
 ### Puntos de venta
 
@@ -80,7 +100,7 @@ Los tres usan `rowVersion` en el `PUT` y el `DELETE` (ver
 | Método y ruta | Permiso | Qué hace |
 |---|---|---|
 | `GET MIGASOFT/monedas` | Token | Monedas activas, por código |
-| `GET MIGASOFT/categorias-iva` | Token | Categorías de IVA de los clientes, por descripción |
+| `GET MIGASOFT/categorias-iva` | Token | Categorías de IVA de los clientes con la letra de su factura, por descripción |
 | `GET MIGASOFT/alicuotas-iva` | Token | Alícuotas vigentes, por porcentaje |
 | `GET MIGASOFT/provincias` | Token | Provincias activas, por nombre |
 | `GET MIGASOFT/tipos-direccion` | Token | Tipos de dirección activos, por descripción |
@@ -97,7 +117,7 @@ Los tres usan `rowVersion` en el `PUT` y el `DELETE` (ver
 | `GET MIGASOFT/sucursales` | Token | Sucursales vigentes, por código |
 | `GET MIGASOFT/sucursales/{id}` | Token | Una sucursal |
 | `POST MIGASOFT/sucursales` | `SUCURSALES_ALTA` | Alta |
-| `PUT MIGASOFT/sucursales/{id}` | `SUCURSALES_MODIFICAR` | Modifica código, descripción, punto de venta y, si todavía no se usó, el prefijo |
+| `PUT MIGASOFT/sucursales/{id}` | `SUCURSALES_MODIFICAR` | Modifica código, descripción, punto de venta, consumidor final y, si todavía no se usó, el prefijo |
 | `DELETE MIGASOFT/sucursales/{id}?rowVersion=` | `SUCURSALES_BAJA` | Baja lógica |
 | `GET MIGASOFT/puntos-venta?incluirInactivos=` | Token | Puntos de venta activos, por número; con `true`, también los inactivos |
 | `GET MIGASOFT/puntos-venta/{id}` | Token | Un punto de venta, activo o no |

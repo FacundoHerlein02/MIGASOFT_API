@@ -87,8 +87,10 @@ public static class Errors
             new(ErrorType.Business, "CLI_DEUDA_CUENTA_CORRIENTE",
                 "El cliente tiene deuda pendiente en cuenta corriente. No se puede dar de baja.");
 
-        public static readonly AppError ConsumidorFinalEnUso =
-            new(ErrorType.Conflict, "CLI_CONSUMIDOR_FINAL_EN_USO", "Ya hay otro cliente marcado como consumidor final. Tiene que haber uno solo.");
+        // Sin él, la sucursal no podría venderle a quien no da sus datos.
+        public static readonly AppError ConsumidorFinalDeSucursal =
+            new(ErrorType.Business, "CLI_CONSUMIDOR_FINAL_DE_SUCURSAL",
+                "Es el consumidor final de una sucursal: no se puede dar de baja, desactivar ni desmarcar. Asignale otro a la sucursal antes.");
 
         public static readonly AppError ConsumidorFinalCategoria =
             new(ErrorType.Business, "CLI_CONSUMIDOR_FINAL_CATEGORIA",
@@ -294,6 +296,14 @@ public static class Errors
 
         public static readonly AppError ClienteInactivo =
             new(ErrorType.Business, "FAC_CLIENTE_INACTIVO", "El cliente está inactivo: no se le puede vender.");
+
+        public static readonly AppError SucursalSinConsumidorFinal =
+            new(ErrorType.Business, "FAC_SUCURSAL_SIN_CONSUMIDOR_FINAL",
+                "La sucursal no tiene un cliente consumidor final asignado: elegí un cliente o asignale uno.");
+
+        public static readonly AppError ConsumidorFinalNoCorresponde =
+            new(ErrorType.Business, "FAC_CONSUMIDOR_FINAL_NO_CORRESPONDE",
+                "Ese consumidor final no es el que tiene asignado la sucursal.");
 
         public static readonly AppError CuentaCorrienteNoDisponible =
             new(ErrorType.Business, "FAC_CUENTA_CORRIENTE_NO_DISPONIBLE", "Todavía no se puede facturar a cuenta corriente.");

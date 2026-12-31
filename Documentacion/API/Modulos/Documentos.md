@@ -34,8 +34,8 @@ Kardex, caja y asientos apuntan a `Documento` con **una sola FK**. Un documento 
 ## Numeración fiscal
 
 Facturas y notas (objeto `COMPROBANTE`) se numeran con el punto de venta de la sucursal que emite
-(`Sucursal.PuntoVentaId`, ver [Catálogos](Catalogos.md#puntos-de-venta)). Todavía ningún endpoint las emite: es la base
-de Facturación. ARCA autoriza solo el número siguiente al último, así que un error acá traba a todos los comprobantes que
+(`Sucursal.PuntoVentaId`, ver [Catálogos](Catalogos.md#puntos-de-venta)). Las facturas las emite
+[Facturación](Facturacion.md#cómo-se-emite-una-factura); las notas, todavía ningún endpoint. ARCA autoriza solo el número siguiente al último, así que un error acá traba a todos los comprobantes que
 vienen después. Por eso, además de las reglas de arriba:
 
 | Regla | Error |

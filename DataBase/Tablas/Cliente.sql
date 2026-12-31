@@ -9,8 +9,9 @@ CREATE TABLE Cliente
 	RazonSocial VARCHAR(150) NOT NULL,
 	NombreFantasia VARCHAR(150) NULL,	
 	CategoriaIVAId INT NOT NULL,	
-	/* 1 = el cliente fijo para vender a quien no da sus datos. Su CUIT es solo interno: a ARCA se
-	   informa sin identificar, porque rechaza un receptor con el documento del emisor. */
+	/* 1 = cliente fijo para vender a quien no da sus datos. Puede haber varios, y cada sucursal dice cual usa
+	   (Sucursal.ClienteConsumidorFinalId). Su CUIT, el de la empresa, es solo interno: a ARCA se informa
+	   sin identificar, porque rechaza un receptor con el documento del emisor. */
 	EsConsumidorFinal BIT NOT NULL CONSTRAINT DF_Cliente_EsConsumidorFinal DEFAULT 0,
 	FechaNacimiento DATE NULL,
 	Observaciones VARCHAR(500) NULL,
@@ -45,14 +46,11 @@ CREATE UNIQUE INDEX UX_Cliente_Codigo
 ON Cliente(Codigo)
 WHERE IsDeleted = 0;
 
+/* Los consumidores finales pueden repetir el CUIT entre ellos: todos llevan el de la empresa. Que no
+   repitan el de un cliente comun lo valida el caso de uso: un indice filtrado no compara los dos grupos. */
 CREATE UNIQUE INDEX UX_Cliente_CUIT
 ON Cliente(CUIT)
-WHERE IsDeleted = 0;
-
-/* Hay uno solo: la venta sin datos no puede dudar a quien cargarse. */
-CREATE UNIQUE INDEX UX_Cliente_EsConsumidorFinal
-ON Cliente(EsConsumidorFinal)
-WHERE EsConsumidorFinal = 1 AND IsDeleted = 0;
+WHERE IsDeleted = 0 AND EsConsumidorFinal = 0;
 
 CREATE INDEX IX_Cliente_CategoriaIVAId
 ON Cliente(CategoriaIVAId)

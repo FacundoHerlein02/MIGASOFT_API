@@ -8,12 +8,13 @@ namespace BizClientes.UseCases;
 
 /// <summary>
 /// Baja lógica del cliente y de todo su agregado (direcciones, contactos, cuentas corrientes y autorizados).
-/// No se permite si el cliente le debe algo a la empresa (envases o cuenta corriente).
+/// No se permite si el cliente le debe algo a la empresa (envases o cuenta corriente) ni si es el consumidor final de una sucursal.
 /// </summary>
 public class DeleteClienteUseCase(
     IUnitOfWork unitOfWork,
     IClienteRepository clienteRepository,
     IRestriccionesBajaCliente restricciones,
+    IReferenciasCliente referencias,
     IClienteCuentaCorrienteRepository cuentaCorrienteRepository)
 {
     public async Task<Result> ExecuteAsync(BajaClienteCommand comando, CancellationToken ct)
@@ -36,6 +37,9 @@ public class DeleteClienteUseCase(
 
         if (await restricciones.TieneDeudaPendienteAsync(comando.ClienteId, ct))
             notificacion.Agregar(Errors.Clientes.DeudaCuentaCorriente);
+
+        if (await referencias.EsConsumidorFinalDeSucursalAsync(comando.ClienteId, ct))
+            notificacion.Agregar(Errors.Clientes.ConsumidorFinalDeSucursal);
 
         if (notificacion.TieneErrores)
             return notificacion.ToFailure();

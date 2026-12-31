@@ -17,3 +17,8 @@ dotnet ef dbcontext scaffold Name=DefaultConnection Microsoft.EntityFrameworkCor
 
 La ultima linea NO lleva backtick: en PowerShell el backtick final deja el comando esperando otra linea (prompt >>).
 --no-build usa la ultima compilacion exitosa: sirve cuando el codigo no compila porque el scaffold anterior quedo desactualizado.
+
+Correrlo apenas se aplica el script, antes de cambiar el codigo y sin compilar en el medio.
+Si dice "does not have an implementation" y "DefaultConnection was not found", no falta la conexion: una compilacion fallida
+mezclo ensamblados nuevos y viejos en bin/ y ApiWeb no arranca. Se resuelve corriendo el scaffold desde otra copia del repo
+que compile (por ejemplo, el ultimo commit) y trayendo de ahi la carpeta Persistence/Generated.

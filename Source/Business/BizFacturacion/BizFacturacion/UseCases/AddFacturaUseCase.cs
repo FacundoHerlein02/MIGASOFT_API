@@ -83,15 +83,11 @@ public class AddFacturaUseCase(
         // Validaciones independientes: se acumulan para devolver todos los errores juntos.
         var notificacion = new Notificacion();
 
-        if (!await referencias.ExisteSucursalAsync(comando.SucursalId, ct))
+        var sucursal = await referencias.GetSucursalAsync(comando.SucursalId, ct);
+        if (sucursal is null)
             notificacion.Agregar(Errors.Facturacion.ReferenciaInexistente("la sucursal", comando.SucursalId));
 
-        var cliente = await referencias.GetClienteAsync(comando.ClienteId, ct);
-        if (cliente is null)
-            notificacion.Agregar(Errors.Facturacion.ReferenciaInexistente("el cliente", comando.ClienteId));
-        else if (!cliente.Activo)
-            notificacion.Agregar(Errors.Facturacion.ClienteInactivo);
-
+        var cliente = await ResolverClienteAsync(comando.ClienteId, sucursal, notificacion, ct);
         var condicion = await ValidarCondicionAsync(comando.CondicionVentaId, notificacion, ct);
         var pagos = await ResolverPagosAsync(comando.Pagos, notificacion, ct);
         if (condicion is not null && pagos is not null)
@@ -105,7 +101,7 @@ public class AddFacturaUseCase(
         if (cliente is not null && articulos is not null)
         {
             var resueltos = await resolvedorPrecios.ExecuteAsync(new ConsultaPreciosCliente(
-                comando.ClienteId, monedaId, comando.ListaPrecioId, [.. articulos.Keys]), ct);
+                cliente.Id, monedaId, comando.ListaPrecioId, [.. articulos.Keys]), ct);
             notificacion.Agregar(resueltos);
             precios = resueltos.IsSuccess ? resueltos.Value!.ToDictionary(p => p.ArticuloId) : null;
         }
@@ -119,6 +115,42 @@ public class AddFacturaUseCase(
             return Result<Venta>.Failure(Errors.Facturacion.CambioPrecioSinPermiso);
 
         return await CalcularAsync(comando, cliente!, condicion!, pagos!, articulos!, precios!, monedaId, ct);
+    }
+
+    /// <summary>El cliente elegido o, si no vino, el consumidor final de la sucursal. null si no se sabe a quién se le vende.</summary>
+    private async Task<ClienteVenta?> ResolverClienteAsync(
+        int? clienteElegido, SucursalVenta? sucursal, Notificacion notificacion, CancellationToken ct)
+    {
+        if ((clienteElegido ?? sucursal?.ClienteConsumidorFinalId) is not { } clienteId)
+        {
+            // Si la sucursal no existe, ese ya es el error.
+            if (sucursal is not null)
+                notificacion.Agregar(Errors.Facturacion.SucursalSinConsumidorFinal);
+            return null;
+        }
+
+        var cliente = await referencias.GetClienteAsync(clienteId, ct);
+        if (cliente is null)
+        {
+            notificacion.Agregar(Errors.Facturacion.ReferenciaInexistente("el cliente", clienteId));
+            return null;
+        }
+
+        // Si al asignado le sacaron la marca mientras se lo elegía, la venta sin datos saldría a su CUIT.
+        if (clienteElegido is null && !cliente.EsConsumidorFinal)
+        {
+            notificacion.Agregar(Errors.Facturacion.SucursalSinConsumidorFinal);
+            return null;
+        }
+
+        if (!cliente.Activo)
+            notificacion.Agregar(Errors.Facturacion.ClienteInactivo);
+
+        // El de otra sucursal mezclaría las ventas de las dos.
+        if (cliente.EsConsumidorFinal && sucursal is not null && sucursal.ClienteConsumidorFinalId != cliente.Id)
+            notificacion.Agregar(Errors.Facturacion.ConsumidorFinalNoCorresponde);
+
+        return cliente;
     }
 
     private async Task<CondicionVenta?> ValidarCondicionAsync(int condicionVentaId, Notificacion notificacion, CancellationToken ct)
@@ -212,9 +244,9 @@ public class AddFacturaUseCase(
         if (!receptor.IsSuccess)
             return receptor.ToFailure<Venta>();
 
-        // Categoría o tipo sin contemplar: falta una regla o una semilla, no es un error de quien vende.
-        var tipo = ReglasFactura.TipoFactura(cliente.CategoriaIVA)
-            ?? throw new InvalidOperationException($"No hay tipo de factura para la categoría de IVA '{cliente.CategoriaIVA}'.");
+        // Letra o tipo sin contemplar: falta una regla o una semilla, no es un error de quien vende.
+        var tipo = ReglasFactura.TipoFactura(cliente.LetraFactura)
+            ?? throw new InvalidOperationException($"No hay tipo de factura para la letra '{cliente.LetraFactura}'.");
         var tipoId = await referencias.GetTipoComprobanteIdAsync(tipo, ct)
             ?? throw new InvalidOperationException($"Falta el tipo de comprobante '{tipo}'.");
 
@@ -223,7 +255,7 @@ public class AddFacturaUseCase(
             .Where(r => r.ArticuloId is { } id && articulos[id].ControlaStock)
             .Select(r => new LineaStock(r.ArticuloId!.Value, r.Cantidad, r.Orden))];
 
-        return Result<Venta>.Success(new Venta(tipoId, monedaId, receptor.Value!, totales, renglones, pagos, stock));
+        return Result<Venta>.Success(new Venta(cliente, tipoId, monedaId, receptor.Value!, totales, renglones, pagos, stock));
     }
 
     private static ComprobanteDetalle NuevoRenglon(RenglonCalculado calculado, int orden, string descripcion, ArticuloVenta? articulo) => new()
@@ -275,7 +307,7 @@ public class AddFacturaUseCase(
     private static Comprobante NuevoComprobante(int id, AltaFacturaCommand comando, Venta venta) => new()
     {
         Id = id,
-        ClienteId = comando.ClienteId,
+        ClienteId = venta.Cliente.Id,
         MonedaId = venta.MonedaId,
         Cotizacion = 1,
         CondicionVentaId = comando.CondicionVentaId,
@@ -291,7 +323,8 @@ public class AddFacturaUseCase(
         AfectaStock = true,
         ReceptorDocTipo = venta.Receptor.DocTipo,
         ReceptorDocNro = venta.Receptor.DocNro,
-        ReceptorNombre = venta.Receptor.Nombre
+        ReceptorNombre = venta.Receptor.Nombre,
+        ReceptorCategoriaIVAId = venta.Cliente.CategoriaIVAId
     };
 
     private static ComprobanteMedioPago NuevoPago(PagoResuelto resuelto) => new()
@@ -309,6 +342,6 @@ public class AddFacturaUseCase(
 
     /// <summary>La venta ya validada y calculada, lista para grabar.</summary>
     private sealed record Venta(
-        int TipoComprobanteId, int MonedaId, Receptor Receptor, TotalesFactura Totales, IReadOnlyList<ComprobanteDetalle> Renglones,
-        IReadOnlyList<PagoResuelto> Pagos, IReadOnlyList<LineaStock> Stock);
+        ClienteVenta Cliente, int TipoComprobanteId, int MonedaId, Receptor Receptor, TotalesFactura Totales,
+        IReadOnlyList<ComprobanteDetalle> Renglones, IReadOnlyList<PagoResuelto> Pagos, IReadOnlyList<LineaStock> Stock);
 }

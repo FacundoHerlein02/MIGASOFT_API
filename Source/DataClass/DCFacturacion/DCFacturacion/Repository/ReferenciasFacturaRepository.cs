@@ -7,13 +7,17 @@ namespace DCFacturacion.Repository;
 
 public class ReferenciasFacturaRepository(AppDbContext dbContext) : IReferenciasFactura
 {
-    public Task<bool> ExisteSucursalAsync(int sucursalId, CancellationToken ct) =>
-        dbContext.Sucursal.AnyAsync(s => s.Id == sucursalId && !s.IsDeleted, ct);
+    public Task<SucursalVenta?> GetSucursalAsync(int sucursalId, CancellationToken ct) =>
+        dbContext.Sucursal
+            .Where(s => s.Id == sucursalId && !s.IsDeleted)
+            .Select(s => new SucursalVenta(s.Id, s.ClienteConsumidorFinalId))
+            .FirstOrDefaultAsync(ct);
 
     public Task<ClienteVenta?> GetClienteAsync(int clienteId, CancellationToken ct) =>
         dbContext.Cliente
             .Where(c => c.Id == clienteId && !c.IsDeleted)
-            .Select(c => new ClienteVenta(c.Id, c.RazonSocial, c.CUIT, c.CategoriaIVA.Codigo, c.EsConsumidorFinal, c.Activo))
+            .Select(c => new ClienteVenta(
+                c.Id, c.RazonSocial, c.CUIT, c.CategoriaIVAId, c.CategoriaIVA.LetraFactura, c.EsConsumidorFinal, c.Activo))
             .FirstOrDefaultAsync(ct);
 
     public async Task<IReadOnlyList<ArticuloVenta>> GetArticulosAsync(IReadOnlyCollection<int> articuloIds, CancellationToken ct) =>

@@ -54,6 +54,9 @@ public sealed record ReceptorDTO
     public required short DocTipo { get; init; }
     public required string? DocNro { get; init; }
     public required string? Nombre { get; init; }
+
+    /// <summary>Categoría de IVA que tenía al emitirse. No cambia aunque después cambie la del cliente.</summary>
+    public required string? CategoriaIVA { get; init; }
 }
 
 /// <summary>Un renglón. Sin artículo es un concepto, por ejemplo el interés de la tarjeta.</summary>

@@ -15,7 +15,8 @@ public class Cliente
     public int CategoriaIVAId { get; set; }
 
     /// <summary>
-    /// El cliente fijo para vender a quien no da sus datos: hay uno solo. Su CUIT es interno, a ARCA se informa sin identificar.
+    /// Cliente fijo para vender a quien no da sus datos. Puede haber varios: cada sucursal dice cuál usa. Su CUIT es el de la
+    /// empresa y es interno: a ARCA se informa sin identificar.
     /// </summary>
     public bool EsConsumidorFinal { get; set; }
 

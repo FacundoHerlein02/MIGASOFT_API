@@ -16,13 +16,14 @@ public class DeleteClienteUseCaseTests
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly IClienteRepository _clientes = Substitute.For<IClienteRepository>();
     private readonly IRestriccionesBajaCliente _restricciones = Substitute.For<IRestriccionesBajaCliente>();
+    private readonly IReferenciasCliente _referencias = Substitute.For<IReferenciasCliente>();
     private readonly IClienteCuentaCorrienteRepository _cuentas = Substitute.For<IClienteCuentaCorrienteRepository>();
     private readonly DeleteClienteUseCase _casoDeUso;
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     public DeleteClienteUseCaseTests()
     {
-        _casoDeUso = new DeleteClienteUseCase(_unitOfWork, _clientes, _restricciones, _cuentas);
+        _casoDeUso = new DeleteClienteUseCase(_unitOfWork, _clientes, _restricciones, _referencias, _cuentas);
 
         _unitOfWork.ExecuteInTransactionAsync(Arg.Any<Func<CancellationToken, Task<Result>>>(), Arg.Any<CancellationToken>())
             .Returns(llamada => llamada.Arg<Func<CancellationToken, Task<Result>>>()(llamada.Arg<CancellationToken>()));
@@ -51,14 +52,15 @@ public class DeleteClienteUseCaseTests
     }
 
     [Fact]
-    public async Task Si_adeuda_envases_y_cuenta_corriente_devuelve_los_dos_motivos_y_no_borra()
+    public async Task Si_adeuda_y_es_el_consumidor_final_de_una_sucursal_devuelve_todos_los_motivos_y_no_borra()
     {
         _restricciones.TieneEnvasesAdeudadosAsync(ClienteId, Arg.Any<CancellationToken>()).Returns(true);
         _restricciones.TieneDeudaPendienteAsync(ClienteId, Arg.Any<CancellationToken>()).Returns(true);
+        _referencias.EsConsumidorFinalDeSucursalAsync(ClienteId, Arg.Any<CancellationToken>()).Returns(true);
 
         var resultado = await _casoDeUso.ExecuteAsync(Baja(), _ct);
 
-        resultado.Errors.Select(e => e.Code).ShouldBe(["CLI_ADEUDA_ENVASES", "CLI_DEUDA_CUENTA_CORRIENTE"]);
+        resultado.Errors.Select(e => e.Code).ShouldBe(["CLI_ADEUDA_ENVASES", "CLI_DEUDA_CUENTA_CORRIENTE", "CLI_CONSUMIDOR_FINAL_DE_SUCURSAL"]);
         _unitOfWork.ReceivedCalls().ShouldBeEmpty();
     }
 

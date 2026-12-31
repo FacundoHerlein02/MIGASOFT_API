@@ -3695,7 +3695,7 @@
           },
           "esConsumidorFinal": {
             "type": "boolean",
-            "description": "true = el cliente fijo para vender a quien no da sus datos. Hay uno solo, de categor\u00EDa Consumidor Final y sin cuenta\r\ncorriente. Se carga con el CUIT de la empresa, que es solo interno."
+            "description": "true = cliente fijo para vender a quien no da sus datos, de categor\u00EDa Consumidor Final y sin cuenta corriente. Se carga\r\ncon el CUIT de la empresa, que es solo interno y se puede repetir entre ellos. Cada sucursal dice cu\u00E1l usa."
           },
           "fechaNacimiento": {
             "type": "string",
@@ -3785,7 +3785,9 @@
           },
           "clienteId": {
             "type": "integer",
-            "format": "int32"
+            "description": "Qui\u00E9n compra. Sin \u00E9l, la venta va al cliente consumidor final de la sucursal.",
+            "format": "int32",
+            "nullable": true
           },
           "listaPrecioId": {
             "type": "integer",
@@ -4039,6 +4041,12 @@
           "puntoVentaId": {
             "type": "integer",
             "description": "Id del punto de venta con el que factura, activo. Opcional: sin \u00E9l no emite comprobantes fiscales.",
+            "format": "int32",
+            "nullable": true
+          },
+          "clienteConsumidorFinalId": {
+            "type": "integer",
+            "description": "Id del cliente al que se cargan sus ventas a quien no da sus datos: marcado como consumidor final y activo. Varias\r\nsucursales pueden compartirlo. Opcional: sin \u00E9l, toda venta lleva un cliente.",
             "format": "int32",
             "nullable": true
           }
@@ -4581,7 +4589,7 @@
           },
           "esConsumidorFinal": {
             "type": "boolean",
-            "description": "Marca al cliente fijo para vender a quien no da sus datos. Sin \u00E9l, queda como estaba.",
+            "description": "Marca a un cliente fijo para vender a quien no da sus datos. Sin \u00E9l, queda como estaba.",
             "nullable": true
           },
           "fechaNacimiento": {
@@ -4887,6 +4895,12 @@
           "puntoVentaId": {
             "type": "integer",
             "description": "Id del punto de venta con el que factura. Es el estado final: sin \u00E9l, la sucursal deja de tener uno.",
+            "format": "int32",
+            "nullable": true
+          },
+          "clienteConsumidorFinalId": {
+            "type": "integer",
+            "description": "Id de su cliente consumidor final. Es el estado final: sin \u00E9l, la sucursal deja de tener uno.",
             "format": "int32",
             "nullable": true
           }

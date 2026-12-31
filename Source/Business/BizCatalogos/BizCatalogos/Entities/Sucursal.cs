@@ -17,6 +17,9 @@ public class Sucursal
     /// <summary>Punto de venta con el que factura. Null = no puede emitir comprobantes fiscales.</summary>
     public int? PuntoVentaId { get; init; }
 
+    /// <summary>Cliente al que se cargan sus ventas a quien no da sus datos. Null = solo vende eligiendo un cliente.</summary>
+    public int? ClienteConsumidorFinalId { get; init; }
+
     /// <summary>Versión de la fila: cambia sola con cada modificación.</summary>
     public byte[] RowVersion { get; init; } = [];
 

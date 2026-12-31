@@ -31,9 +31,13 @@ public partial class Sucursal
 
     public byte[] RowVersion { get; set; } = null!;
 
+    public int? ClienteConsumidorFinalId { get; set; }
+
     public virtual ICollection<ArticuloKardex> ArticuloKardex { get; set; } = new List<ArticuloKardex>();
 
     public virtual ICollection<ArticuloStock> ArticuloStock { get; set; } = new List<ArticuloStock>();
+
+    public virtual Cliente? ClienteConsumidorFinal { get; set; }
 
     public virtual Usuario CreateUser { get; set; } = null!;
 

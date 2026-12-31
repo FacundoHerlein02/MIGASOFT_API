@@ -14,6 +14,7 @@ public class SucursalUseCaseTests
     private const int Actor = 7;
     private const int SucursalId = 4;
     private const int PuntoActual = 6;
+    private const int ConsumidorFinalActual = 30;
     private static readonly byte[] Version = [1, 2, 3];
 
     private readonly ISucursalRepository _sucursales = Substitute.For<ISucursalRepository>();
@@ -30,7 +31,7 @@ public class SucursalUseCaseTests
         _baja = new DeleteSucursalUseCase(_sucursales);
 
         _sucursales.GetByIdAsync(SucursalId, Arg.Any<CancellationToken>()).Returns(Result<Sucursal>.Success(
-            new Sucursal { Id = SucursalId, Codigo = "S1", Descripcion = "Centro", Prefijo = "0001", PuntoVentaId = PuntoActual }));
+            new Sucursal { Id = SucursalId, Codigo = "S1", Descripcion = "Centro", Prefijo = "0001", PuntoVentaId = PuntoActual, ClienteConsumidorFinalId = ConsumidorFinalActual }));
         EnUso(false, false, false);
         _sucursales.AddAsync(Arg.Any<Sucursal>(), Arg.Any<CancellationToken>()).Returns(l => Result<Sucursal>.Success(l.Arg<Sucursal>()));
         _sucursales.UpdateAsync(Arg.Any<Sucursal>(), Arg.Any<CancellationToken>()).Returns(l => Result<Sucursal>.Success(l.Arg<Sucursal>()));
@@ -44,7 +45,7 @@ public class SucursalUseCaseTests
     [Fact]
     public async Task Alta_busca_repetidos_y_guarda_con_los_datos_ya_recortados()
     {
-        (await _alta.ExecuteAsync(new AltaSucursalCommand(Actor, " N ", " Norte ", " 0002 ", null), _ct)).IsSuccess.ShouldBeTrue();
+        (await _alta.ExecuteAsync(new AltaSucursalCommand(Actor, " N ", " Norte ", " 0002 ", null, null), _ct)).IsSuccess.ShouldBeTrue();
 
         await _sucursales.Received(1).BuscarEnUsoAsync("N", "Norte", "0002", null, Arg.Any<CancellationToken>());
         await _sucursales.Received(1).AddAsync(
@@ -60,8 +61,8 @@ public class SucursalUseCaseTests
     {
         EnUso(codigo, descripcion, prefijo);
 
-        var alta = await _alta.ExecuteAsync(new AltaSucursalCommand(Actor, "N", "Norte", "0002", null), _ct);
-        var modificacion = await _modificacion.ExecuteAsync(new ModificacionSucursalCommand(Actor, SucursalId, "N", "Norte", "0001", null, Version), _ct);
+        var alta = await _alta.ExecuteAsync(new AltaSucursalCommand(Actor, "N", "Norte", "0002", null, null), _ct);
+        var modificacion = await _modificacion.ExecuteAsync(new ModificacionSucursalCommand(Actor, SucursalId, "N", "Norte", "0001", null, null, Version), _ct);
 
         alta.Errors.Single().Code.ShouldBe(error);
         modificacion.Errors.Single().Code.ShouldBe(error);
@@ -77,7 +78,7 @@ public class SucursalUseCaseTests
     {
         _sucursales.TieneNumeracionAsync(SucursalId, Arg.Any<CancellationToken>()).Returns(numero);
 
-        var resultado = await _modificacion.ExecuteAsync(new ModificacionSucursalCommand(Actor, SucursalId, "S1", "Centro", prefijo, null, Version), _ct);
+        var resultado = await _modificacion.ExecuteAsync(new ModificacionSucursalCommand(Actor, SucursalId, "S1", "Centro", prefijo, null, null, Version), _ct);
 
         resultado.Errors.Select(e => e.Code).ShouldBe(guarda ? [] : ["CAT_SUCURSAL_PREFIJO_USADO"]);
         await _sucursales.Received(guarda ? 1 : 0).UpdateAsync(
@@ -107,9 +108,26 @@ public class SucursalUseCaseTests
         _sucursales.ExistePuntoVentaAsync(8, Arg.Any<CancellationToken>()).Returns(true);
 
         var resultado = await _modificacion.ExecuteAsync(
-            new ModificacionSucursalCommand(Actor, SucursalId, "S1", "Centro", "0001", puntoVentaId, Version), _ct);
+            new ModificacionSucursalCommand(Actor, SucursalId, "S1", "Centro", "0001", puntoVentaId, null, Version), _ct);
 
         resultado.Errors.Select(e => e.Code).ShouldBe(guarda ? [] : ["CAT_REFERENCIA_INEXISTENTE"]);
         await _sucursales.Received(guarda ? 1 : 0).UpdateAsync(Arg.Is<Sucursal>(s => s.PuntoVentaId == puntoVentaId), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(ConsumidorFinalActual, true)]
+    [InlineData(31, true)]
+    [InlineData(32, false)]
+    public async Task El_consumidor_final_tiene_que_ser_valido_solo_si_cambia(int? clienteId, bool guarda)
+    {
+        _sucursales.ExisteConsumidorFinalAsync(31, Arg.Any<CancellationToken>()).Returns(true);
+
+        var resultado = await _modificacion.ExecuteAsync(
+            new ModificacionSucursalCommand(Actor, SucursalId, "S1", "Centro", "0001", null, clienteId, Version), _ct);
+
+        resultado.Errors.Select(e => e.Code).ShouldBe(guarda ? [] : ["CAT_REFERENCIA_INEXISTENTE"]);
+        await _sucursales.Received(guarda ? 1 : 0).UpdateAsync(
+            Arg.Is<Sucursal>(s => s.ClienteConsumidorFinalId == clienteId), Arg.Any<CancellationToken>());
     }
 }

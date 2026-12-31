@@ -12,6 +12,13 @@ public class CategoriaIvaRepository(AppDbContext dbContext) : ICategoriaIvaRepos
         await dbContext.CategoriaIVA
             .Where(c => !c.IsDeleted)
             .OrderBy(c => c.Descripcion)
-            .Select(c => new CategoriaIVA { Id = c.Id, Codigo = c.Codigo, Descripcion = c.Descripcion })
+            .Select(c => new CategoriaIVA
+            {
+                Id = c.Id,
+                Codigo = c.Codigo,
+                Descripcion = c.Descripcion,
+                CodigoArca = c.CodigoArca,
+                LetraFactura = c.LetraFactura
+            })
             .ToListAsync(ct);
 }

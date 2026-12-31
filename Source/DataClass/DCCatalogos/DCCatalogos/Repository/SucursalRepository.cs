@@ -26,6 +26,7 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
         Descripcion = s.Descripcion,
         Prefijo = s.Prefijo,
         PuntoVentaId = s.PuntoVentaId,
+        ClienteConsumidorFinalId = s.ClienteConsumidorFinalId,
         RowVersion = s.RowVersion
     };
 
@@ -70,6 +71,9 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
     public Task<bool> ExistePuntoVentaAsync(int puntoVentaId, CancellationToken ct) =>
         dbContext.PuntoVenta.AnyAsync(p => p.Id == puntoVentaId && p.Activo && !p.IsDeleted, ct);
 
+    public Task<bool> ExisteConsumidorFinalAsync(int clienteId, CancellationToken ct) =>
+        dbContext.Cliente.AnyAsync(c => c.Id == clienteId && c.EsConsumidorFinal && c.Activo && !c.IsDeleted, ct);
+
     public async Task<bool> TieneStockAsync(int id, CancellationToken ct) =>
         await dbContext.ArticuloStock.AnyAsync(s => s.SucursalId == id && s.Stock > 0, ct)
         || await dbContext.EnvaseStock.AnyAsync(s => s.SucursalId == id && s.Stock > 0, ct);
@@ -82,6 +86,7 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
             Descripcion = sucursal.Descripcion,
             Prefijo = sucursal.Prefijo,
             PuntoVentaId = sucursal.PuntoVentaId,
+            ClienteConsumidorFinalId = sucursal.ClienteConsumidorFinalId,
             CreateUserId = sucursal.CreateUserId,
             CreatedDateUtc = AhoraUtc
         };
@@ -103,6 +108,7 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
         row.Descripcion = sucursal.Descripcion;
         row.Prefijo = sucursal.Prefijo;
         row.PuntoVentaId = sucursal.PuntoVentaId;
+        row.ClienteConsumidorFinalId = sucursal.ClienteConsumidorFinalId;
         row.UpdatedUserId = sucursal.UpdatedUserId;
         row.UpdatedDateUtc = AhoraUtc;
         return await GuardarAsync(row, ct);
@@ -132,6 +138,7 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
                 Descripcion = row.Descripcion,
                 Prefijo = row.Prefijo,
                 PuntoVentaId = row.PuntoVentaId,
+                ClienteConsumidorFinalId = row.ClienteConsumidorFinalId,
                 RowVersion = row.RowVersion
             });
 }

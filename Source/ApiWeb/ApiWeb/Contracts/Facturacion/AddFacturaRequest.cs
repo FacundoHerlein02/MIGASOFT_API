@@ -11,7 +11,8 @@ public sealed record AddFacturaRequest
     /// <summary>Sucursal que vende: de ahí salen el stock y el punto de venta.</summary>
     public int SucursalId { get; init; }
 
-    public int ClienteId { get; init; }
+    /// <summary>Quién compra. Sin él, la venta va al cliente consumidor final de la sucursal.</summary>
+    public int? ClienteId { get; init; }
 
     /// <summary>Solo hace falta si el cliente tiene varias listas de precio.</summary>
     public int? ListaPrecioId { get; init; }
@@ -21,7 +22,7 @@ public sealed record AddFacturaRequest
 
     public string? Observaciones { get; init; }
 
-    /// <summary>Quién compra, solo si el cliente es el consumidor final. Obligatorio desde el importe que fija ARCA.</summary>
+    /// <summary>Quién compra, solo en una venta a consumidor final. Obligatorio desde el importe que fija ARCA.</summary>
     public ReceptorRequest? Receptor { get; init; }
 
     /// <summary>Hasta 200. Un artículo se puede repetir, por ejemplo con otro precio.</summary>

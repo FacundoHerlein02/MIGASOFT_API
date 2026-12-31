@@ -95,15 +95,12 @@ public static class ReglasCliente
     }
 
     /// <summary>
-    /// El cliente marcado como consumidor final es uno solo, de esa categoría de IVA y sin cuenta corriente.
+    /// Un cliente marcado como consumidor final es de esa categoría de IVA y no tiene cuenta corriente.
     /// codigoCategoria null = la categoría no existe, que se informa aparte.
     /// </summary>
-    public static Result ValidarConsumidorFinal(string? codigoCategoria, bool conCuenta, bool hayOtro)
+    public static Result ValidarConsumidorFinal(string? codigoCategoria, bool conCuenta)
     {
         var notificacion = new Notificacion();
-
-        if (hayOtro)
-            notificacion.Agregar(Errors.Clientes.ConsumidorFinalEnUso);
 
         if (codigoCategoria is not (null or CodigosCategoriaIVA.ConsumidorFinal))
             notificacion.Agregar(Errors.Clientes.ConsumidorFinalCategoria);

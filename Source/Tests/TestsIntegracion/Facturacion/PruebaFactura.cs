@@ -73,10 +73,20 @@ public abstract class PruebaFactura(ApiFixture api) : PruebaListaPrecio(api)
     protected Task DescuentoContadoAsync(int porcentaje) =>
         Api.EjecutarSqlAsync($"UPDATE CondicionVenta SET DescuentoPorcentaje = {porcentaje} WHERE Id = {Contado}", Ct);
 
-    /// <summary>El cliente fijo para vender sin datos, marcado por la API.</summary>
-    protected async Task<int> CrearConsumidorFinalAsync() => (await Api.PostAsync("MIGASOFT/clientes", new
+    /// <summary>Un cliente fijo para vender sin datos, marcado por la API y asignado a la sucursal.</summary>
+    protected async Task<int> CrearConsumidorFinalAsync(string codigo = "CF", int? sucursal = null)
     {
-        codigo = "CF",
+        var id = await AltaConsumidorFinalAsync(codigo);
+        await AsignarConsumidorFinalAsync(id, sucursal ?? Catalogos.SucursalId);
+        return id;
+    }
+
+    protected Task AsignarConsumidorFinalAsync(int clienteId, int sucursalId) =>
+        Api.EjecutarSqlAsync($"UPDATE Sucursal SET ClienteConsumidorFinalId = {clienteId} WHERE Id = {sucursalId}", Ct);
+
+    private async Task<int> AltaConsumidorFinalAsync(string codigo) => (await Api.PostAsync("MIGASOFT/clientes", new
+    {
+        codigo,
         cuit = Cuit.Valido("3099999999"),
         razonSocial = "Consumidor Final",
         categoriaIVAId = await Api.EscalarAsync<int>("SELECT Id FROM CategoriaIVA WHERE Codigo = 'CF'", Ct),
@@ -97,11 +107,11 @@ public abstract class PruebaFactura(ApiFixture api) : PruebaListaPrecio(api)
     };
 
     protected object Venta(object[] lineas, object[] pagos, int? condicion = null, int? cliente = null, Guid? clave = null,
-        object? receptor = null, int? sucursal = null, int? lista = null) => new
+        object? receptor = null, int? sucursal = null, int? lista = null, bool sinCliente = false) => new
     {
         claveEmision = clave ?? Guid.NewGuid(),
         sucursalId = sucursal ?? Catalogos.SucursalId,
-        clienteId = cliente ?? ClienteId,
+        clienteId = sinCliente ? (int?)null : cliente ?? ClienteId,
         listaPrecioId = lista,
         condicionVentaId = condicion ?? Contado,
         observaciones = "Entrega a la tarde",

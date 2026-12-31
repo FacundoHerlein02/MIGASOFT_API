@@ -12,16 +12,14 @@ public class ReglasFacturaTests
     private static readonly DatosReceptor Ana = new(" Ana Pérez ", "30111222");
 
     private static ClienteVenta Cliente(bool consumidorFinal) =>
-        new(3, "Panadería Sur", "30712345678", consumidorFinal ? "CF" : "RI", consumidorFinal, Activo: true);
+        new(3, "Panadería Sur", "30712345678", 1, consumidorFinal ? "B" : "A", consumidorFinal, Activo: true);
 
     [Theory]
-    [InlineData("RI", "FACTA")]
-    [InlineData("MO", "FACTA")]
-    [InlineData("CF", "FACTB")]
-    [InlineData("EX", "FACTB")]
-    [InlineData("XX", null)]
-    public void La_letra_sale_de_la_categoria_de_IVA_del_cliente(string categoria, string? tipo) =>
-        ReglasFactura.TipoFactura(categoria).ShouldBe(tipo);
+    [InlineData("A", "FACTA")]
+    [InlineData("B", "FACTB")]
+    [InlineData("C", null)]
+    public void Cada_letra_tiene_su_tipo_de_factura(string letra, string? tipo) =>
+        ReglasFactura.TipoFactura(letra).ShouldBe(tipo);
 
     [Fact]
     public void Un_cliente_se_declara_con_su_CUIT_aunque_la_venta_sea_grande() =>
@@ -82,6 +80,14 @@ public class ReglasFacturaTests
                 Emitida with { Receptor = new Receptor(96, "30111222", "Ana") },
                 Pedido with { Receptor = nombre is null ? null : new DatosReceptor(nombre, dni!) })
             .ShouldBeFalse();
+
+    /// <summary>El consumidor final de la sucursal pudo cambiar entre los dos pedidos: alcanza con que haya ido a uno.</summary>
+    [Theory]
+    [InlineData(99, true)]
+    [InlineData(80, false)]
+    public void Sin_cliente_es_la_misma_venta_solo_si_fue_a_consumidor_final(short docTipo, bool esLaMisma) =>
+        ReglasFactura.EsLaMisma(Emitida with { Receptor = new Receptor(docTipo, "0", "CF") }, Pedido with { ClienteId = null })
+            .ShouldBe(esLaMisma);
 
     public static TheoryData<string, AltaFacturaCommand> PedidosDistintos => new()
     {

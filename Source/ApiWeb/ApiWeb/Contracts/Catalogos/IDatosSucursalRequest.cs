@@ -7,4 +7,5 @@ public interface IDatosSucursalRequest
     string Descripcion { get; }
     string Prefijo { get; }
     int? PuntoVentaId { get; }
+    int? ClienteConsumidorFinalId { get; }
 }

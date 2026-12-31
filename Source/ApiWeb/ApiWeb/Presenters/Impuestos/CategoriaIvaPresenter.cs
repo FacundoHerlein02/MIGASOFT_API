@@ -7,5 +7,11 @@ namespace ApiWeb.Presenters.Impuestos;
 public static class CategoriaIvaPresenter
 {
     public static IReadOnlyList<CategoriaIvaDTO> PresentLista(IReadOnlyList<CategoriaIVA> categorias) =>
-        [.. categorias.Select(c => new CategoriaIvaDTO { Id = c.Id, Codigo = c.Codigo, Descripcion = c.Descripcion })];
+        [.. categorias.Select(c => new CategoriaIvaDTO
+        {
+            Id = c.Id,
+            Codigo = c.Codigo,
+            Descripcion = c.Descripcion,
+            LetraFactura = c.LetraFactura
+        })];
 }

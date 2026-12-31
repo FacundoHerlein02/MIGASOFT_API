@@ -24,6 +24,7 @@ public class UpdateSucursalUseCase(ISucursalRepository sucursalRepository, Valid
             Descripcion = comando.Descripcion.Trim(),
             Prefijo = comando.Prefijo.Trim(),
             PuntoVentaId = comando.PuntoVentaId,
+            ClienteConsumidorFinalId = comando.ClienteConsumidorFinalId,
             UpdatedUserId = comando.UserId,
             RowVersion = comando.RowVersion
         };

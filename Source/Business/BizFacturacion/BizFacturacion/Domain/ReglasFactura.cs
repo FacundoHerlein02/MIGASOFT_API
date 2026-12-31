@@ -2,7 +2,6 @@ using BizCore.Results;
 using BizDocumentos.Domain;
 using BizFacturacion.Commands;
 using BizFacturacion.QueryResults;
-using BizImpuestos.Domain;
 
 namespace BizFacturacion.Domain;
 
@@ -19,13 +18,13 @@ public static class ReglasFactura
     private const string DocNroSinIdentificar = "0";
 
     /// <summary>
-    /// Código del tipo de factura para una empresa responsable inscripta: A a quien es responsable inscripto o
-    /// monotributista, B a consumidores finales y exentos. null = categoría que ninguna regla contempla.
+    /// Código del tipo de factura para una letra. Cuál le toca a cada cliente lo dice su categoría de IVA
+    /// (CategoriaIVA.LetraFactura). null = letra que la empresa no emite.
     /// </summary>
-    public static string? TipoFactura(string codigoCategoriaIva) => codigoCategoriaIva switch
+    public static string? TipoFactura(string letra) => letra switch
     {
-        CodigosCategoriaIVA.ResponsableInscripto or CodigosCategoriaIVA.Monotributo => CodigosTipoComprobante.FacturaA,
-        CodigosCategoriaIVA.ConsumidorFinal or CodigosCategoriaIVA.Exento => CodigosTipoComprobante.FacturaB,
+        "A" => CodigosTipoComprobante.FacturaA,
+        "B" => CodigosTipoComprobante.FacturaB,
         _ => null
     };
 
@@ -57,11 +56,15 @@ public static class ReglasFactura
     public static bool EsLaMisma(FacturaEmitida emitida, AltaFacturaCommand pedido) =>
         emitida.UserId == pedido.UserId
         && emitida.SucursalId == pedido.SucursalId
-        && emitida.ClienteId == pedido.ClienteId
+        && MismoCliente(emitida, pedido.ClienteId)
         && emitida.CondicionVentaId == pedido.CondicionVentaId
         && MismoReceptor(emitida.Receptor, pedido.Receptor)
         && MismasLineas(emitida.Lineas, pedido.Lineas)
         && MismosPagos(emitida.Pagos, pedido.Pagos);
+
+    // Sin cliente en el pedido fue al consumidor final de la sucursal, que pudo cambiar: alcanza con que la factura sea a uno.
+    private static bool MismoCliente(FacturaEmitida emitida, int? pedido) =>
+        pedido is { } clienteId ? emitida.ClienteId == clienteId : emitida.Receptor.DocTipo != DocTipoCuit;
 
     // Solo los datos cargados en la venta dejan un receptor con DNI.
     private static bool MismoReceptor(Receptor emitido, DatosReceptor? pedido) =>

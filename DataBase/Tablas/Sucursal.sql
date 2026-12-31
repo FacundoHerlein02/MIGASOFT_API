@@ -12,6 +12,9 @@ CREATE TABLE Sucursal
 	/* Punto de venta de ARCA con el que factura. Varias sucursales pueden usar el mismo y compartir su
 	   numeracion. NULL = la sucursal no factura. */
 	PuntoVentaId INT NULL,
+	/* Cliente al que se cargan sus ventas a quien no da sus datos. Varias sucursales pueden compartirlo. Que
+	   este marcado como consumidor final y activo lo valida el caso de uso. NULL = no vende sin cliente. */
+	ClienteConsumidorFinalId INT NULL,
 	RowVersion ROWVERSION NOT NULL,
 	CreateUserId INT NOT NULL,
     CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_Sucursal_CreatedDate DEFAULT SYSUTCDATETIME(),
@@ -34,6 +37,9 @@ CREATE TABLE Sucursal
 
     CONSTRAINT FK_Sucursal_PuntoVenta
     FOREIGN KEY (PuntoVentaId) REFERENCES PuntoVenta(Id),
+
+    CONSTRAINT FK_Sucursal_ClienteConsumidorFinal
+    FOREIGN KEY (ClienteConsumidorFinalId) REFERENCES Cliente(Id),
 
     CONSTRAINT CK_Sucursal_Codigo
     CHECK (LEN(LTRIM(RTRIM(Codigo))) > 0),

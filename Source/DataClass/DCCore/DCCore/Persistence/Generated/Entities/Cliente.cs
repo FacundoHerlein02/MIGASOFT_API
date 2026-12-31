@@ -67,5 +67,7 @@ public partial class Cliente
 
     public virtual ICollection<EnvaseKardex> EnvaseKardex { get; set; } = new List<EnvaseKardex>();
 
+    public virtual ICollection<Sucursal> Sucursal { get; set; } = new List<Sucursal>();
+
     public virtual Usuario? UpdatedUser { get; set; }
 }

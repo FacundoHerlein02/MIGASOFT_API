@@ -53,14 +53,14 @@ public class AddClienteUseCaseTests
     {
         await _casoDeUso.ExecuteAsync(Alta(), _ct);
 
-        await _referencias.Received(1).ExisteCuitAsync("20123456786", null, Arg.Any<CancellationToken>());
+        await _referencias.Received(1).ExisteCuitAsync("20123456786", false, null, Arg.Any<CancellationToken>());
         await _referencias.Received(1).ExisteCodigoAsync("C01", null, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task Acumula_duplicados_y_referencias_inexistentes_y_no_escribe()
     {
-        _referencias.ExisteCuitAsync(Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<CancellationToken>()).Returns(true);
+        _referencias.ExisteCuitAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<int?>(), Arg.Any<CancellationToken>()).Returns(true);
         _referencias.ExisteCodigoAsync(Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<CancellationToken>()).Returns(true);
         _referencias.BuscarInexistentesAsync(Arg.Any<int>(), Arg.Any<IReadOnlyList<ClienteDireccion>>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns([new ReferenciaInexistente("la categoría de IVA", 1)]);
