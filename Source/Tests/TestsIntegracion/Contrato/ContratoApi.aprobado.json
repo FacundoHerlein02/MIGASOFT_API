@@ -570,6 +570,89 @@
         }
       }
     },
+    "/MIGASOFT/condiciones-venta/{id}": {
+      "get": {
+        "tags": [
+          "CondicionesVenta"
+        ],
+        "summary": "Devuelve una condici\u00F3n de venta.",
+        "operationId": "GetCondicionVenta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la condici\u00F3n de venta.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "CondicionesVenta"
+        ],
+        "summary": "Cambia el descuento de una condici\u00F3n de venta. Vale para las ventas nuevas.",
+        "operationId": "UpdateCondicionVenta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la condici\u00F3n de venta.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCondicionVentaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCondicionVentaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCondicionVentaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/condiciones-venta": {
+      "get": {
+        "tags": [
+          "CondicionesVenta"
+        ],
+        "summary": "Devuelve las condiciones de venta activas, ordenadas por descripci\u00F3n.",
+        "operationId": "ListCondicionesVenta",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/MIGASOFT/cuentas-corrientes/{id}": {
       "get": {
         "tags": [
@@ -1554,6 +1637,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "El rowVersion que vino en el GET, codificado para URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
           }
         ],
         "responses": {
@@ -1624,6 +1716,178 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/marcas-tarjeta/{id}": {
+      "get": {
+        "tags": [
+          "MarcasTarjeta"
+        ],
+        "summary": "Devuelve una marca de tarjeta, activa o no.",
+        "operationId": "GetMarcaTarjeta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la marca.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "MarcasTarjeta"
+        ],
+        "summary": "Modifica una marca de tarjeta. Al desactivarla dejan de ofrecerse tambi\u00E9n sus planes.",
+        "operationId": "UpdateMarcaTarjeta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la marca.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMarcaTarjetaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMarcaTarjetaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMarcaTarjetaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "MarcasTarjeta"
+        ],
+        "summary": "Da de baja (l\u00F3gica) una marca de tarjeta. No se puede si tiene planes vigentes.",
+        "operationId": "DeleteMarcaTarjeta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la marca.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "El rowVersion que vino en el GET, codificado para URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/marcas-tarjeta": {
+      "get": {
+        "tags": [
+          "MarcasTarjeta"
+        ],
+        "summary": "Devuelve las marcas de tarjeta, ordenadas por descripci\u00F3n.",
+        "operationId": "ListMarcasTarjeta",
+        "parameters": [
+          {
+            "name": "incluirInactivas",
+            "in": "query",
+            "description": "true para traer tambi\u00E9n las inactivas (para administrarlas). false por defecto.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "MarcasTarjeta"
+        ],
+        "summary": "Da de alta una marca de tarjeta.",
+        "operationId": "AddMarcaTarjeta",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMarcaTarjetaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMarcaTarjetaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMarcaTarjetaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/medios-pago": {
+      "get": {
+        "tags": [
+          "MediosPago"
+        ],
+        "summary": "Devuelve los medios de pago activos, ordenados por descripci\u00F3n.",
+        "operationId": "ListMediosPago",
         "responses": {
           "200": {
             "description": "OK"
@@ -1725,6 +1989,164 @@
         ],
         "summary": "Devuelve los permisos vigentes, ordenados por m\u00F3dulo y c\u00F3digo.",
         "operationId": "ListPermisos",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/planes-financiacion/{id}": {
+      "get": {
+        "tags": [
+          "PlanesFinanciacion"
+        ],
+        "summary": "Devuelve un plan de financiaci\u00F3n, activo o no.",
+        "operationId": "GetPlanFinanciacion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del plan.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "PlanesFinanciacion"
+        ],
+        "summary": "Modifica la descripci\u00F3n de un plan y si est\u00E1 activo. Para otro inter\u00E9s se carga otro plan.",
+        "operationId": "UpdatePlanFinanciacion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del plan.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlanFinanciacionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlanFinanciacionRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlanFinanciacionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "PlanesFinanciacion"
+        ],
+        "summary": "Da de baja (l\u00F3gica) un plan. Las ventas que lo usaron lo conservan.",
+        "operationId": "DeletePlanFinanciacion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del plan.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "El rowVersion que vino en el GET, codificado para URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/planes-financiacion": {
+      "get": {
+        "tags": [
+          "PlanesFinanciacion"
+        ],
+        "summary": "Devuelve los planes que se pueden usar: primero los propios y despu\u00E9s los de cada tarjeta, por cuotas.",
+        "operationId": "ListPlanesFinanciacion",
+        "parameters": [
+          {
+            "name": "incluirInactivos",
+            "in": "query",
+            "description": "true para traer tambi\u00E9n los inactivos y los de tarjetas inactivas (para administrarlos). false por defecto.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PlanesFinanciacion"
+        ],
+        "summary": "Da de alta un plan. Sin marcaTarjetaId es propio, y propio hay uno solo por cantidad de cuotas.",
+        "operationId": "AddPlanFinanciacion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPlanFinanciacionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPlanFinanciacionRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPlanFinanciacionRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -2101,6 +2523,164 @@
         }
       }
     },
+    "/MIGASOFT/puntos-venta/{id}": {
+      "get": {
+        "tags": [
+          "PuntosVenta"
+        ],
+        "summary": "Devuelve un punto de venta, activo o no.",
+        "operationId": "GetPuntoVenta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del punto de venta (no es su n\u00FAmero).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "PuntosVenta"
+        ],
+        "summary": "Modifica un punto de venta. El n\u00FAmero solo se puede cambiar si todav\u00EDa no numer\u00F3 ning\u00FAn comprobante.",
+        "operationId": "UpdatePuntoVenta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del punto de venta (no es su n\u00FAmero).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePuntoVentaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePuntoVentaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePuntoVentaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "PuntosVenta"
+        ],
+        "summary": "Da de baja (l\u00F3gica) un punto de venta. No se puede si lo usa alguna sucursal.",
+        "operationId": "DeletePuntoVenta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del punto de venta (no es su n\u00FAmero).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "El rowVersion que vino en el GET, codificado para URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/puntos-venta": {
+      "get": {
+        "tags": [
+          "PuntosVenta"
+        ],
+        "summary": "Devuelve los puntos de venta, ordenados por n\u00FAmero.",
+        "operationId": "ListPuntosVenta",
+        "parameters": [
+          {
+            "name": "incluirInactivos",
+            "in": "query",
+            "description": "true para traer tambi\u00E9n los inactivos (para administrarlos). false por defecto.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PuntosVenta"
+        ],
+        "summary": "Da de alta un punto de venta con el n\u00FAmero que tiene en ARCA, que no se repite nunca.",
+        "operationId": "AddPuntoVenta",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPuntoVentaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPuntoVentaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPuntoVentaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/MIGASOFT/sesiones": {
       "post": {
         "tags": [
@@ -2413,6 +2993,15 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "description": "El rowVersion que vino en el GET, codificado para URL.",
+            "schema": {
+              "type": "string",
+              "format": "byte"
             }
           }
         ],
@@ -3112,6 +3701,18 @@
         "additionalProperties": false,
         "description": "Alta de una localidad. Nace activa."
       },
+      "AddMarcaTarjetaRequest": {
+        "type": "object",
+        "properties": {
+          "descripcion": {
+            "type": "string",
+            "description": "\u00DAnica entre las vigentes, sin distinguir may\u00FAsculas.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de una marca de tarjeta. Nace activa."
+      },
       "AddMovimientosKardexRequest": {
         "type": "object",
         "properties": {
@@ -3126,6 +3727,35 @@
         "additionalProperties": false,
         "description": "Lote de movimientos de envases. Se registra entero o no se registra nada."
       },
+      "AddPlanFinanciacionRequest": {
+        "type": "object",
+        "properties": {
+          "descripcion": {
+            "type": "string",
+            "description": "\u00DAnica entre los planes vigentes, sin distinguir may\u00FAsculas.",
+            "nullable": true
+          },
+          "marcaTarjetaId": {
+            "type": "integer",
+            "description": "La tarjeta del plan. Sin \u00E9l, es un plan propio para cuenta corriente.",
+            "format": "int32",
+            "nullable": true
+          },
+          "cantidadCuotas": {
+            "type": "integer",
+            "description": "De 1 a 60. Propio hay un solo plan por cantidad de cuotas.",
+            "format": "int32"
+          },
+          "coeficiente": {
+            "type": "number",
+            "description": "Obligatorio, de 1 a 10 con hasta 6 decimales: 1 = sin inter\u00E9s, 1.15 = 15 % m\u00E1s.",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de un plan de financiaci\u00F3n. Nace activo, y la tarjeta, las cuotas y el inter\u00E9s no cambian despu\u00E9s."
+      },
       "AddPreciosRequest": {
         "type": "object",
         "properties": {
@@ -3139,6 +3769,22 @@
         },
         "additionalProperties": false,
         "description": "Carga de precios de art\u00EDculos que todav\u00EDa no est\u00E1n en la lista. Todo o nada, hasta 200 por pedido."
+      },
+      "AddPuntoVentaRequest": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "description": "El n\u00FAmero dado de alta en ARCA, de 1 a 9999. \u00DAnico para siempre: no se reutiliza ni despu\u00E9s de una baja.",
+            "format": "int32"
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Alta de un punto de venta. Nace activo."
       },
       "AddRenovacionSesionRequest": {
         "type": "object",
@@ -3185,6 +3831,12 @@
           "prefijo": {
             "type": "string",
             "description": "Prefijo de su numeraci\u00F3n interna (p. ej. 0001). \u00DAnico para siempre: no se reutiliza ni despu\u00E9s de una baja.",
+            "nullable": true
+          },
+          "puntoVentaId": {
+            "type": "integer",
+            "description": "Id del punto de venta con el que factura, activo. Opcional: sin \u00E9l no emite comprobantes fiscales.",
+            "format": "int32",
             "nullable": true
           }
         },
@@ -3680,6 +4332,25 @@
         "additionalProperties": false,
         "description": "JSON del PUT: el estado FINAL del cliente completo, con la misma forma que ApiWeb.Contracts.Clientes.ClienteDetalleDTO.\r\nDirecciones y contactos: con Id = modificar, sin Id = nueva, la que no viene = se da de baja.\r\nCuentas corrientes: solo se modifican las que vienen; las que no vienen no se tocan."
       },
+      "UpdateCondicionVentaRequest": {
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "descuentoPorcentaje": {
+            "type": "number",
+            "description": "Obligatorio. Desde 0 y menor a 100, con hasta 2 decimales: 15 = 15 % menos que el precio de lista.",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cambio del descuento de una condici\u00F3n de venta: es lo \u00FAnico que se edita."
+      },
       "UpdateCuentaCorrienteRequest": {
         "type": "object",
         "properties": {
@@ -3795,6 +4466,12 @@
       "UpdateLocalidadRequest": {
         "type": "object",
         "properties": {
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
           "nombre": {
             "type": "string",
             "nullable": true
@@ -3807,6 +4484,52 @@
         },
         "additionalProperties": false,
         "description": "Estado final de una localidad. La provincia no cambia."
+      },
+      "UpdateMarcaTarjetaRequest": {
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "description": "\u00DAnica entre las vigentes, sin distinguir may\u00FAsculas.",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "Obligatorio. false = no se ofrece para cobrar, y sus planes tampoco.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Estado final de una marca de tarjeta."
+      },
+      "UpdatePlanFinanciacionRequest": {
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "description": "\u00DAnica entre los planes vigentes, sin distinguir may\u00FAsculas.",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "Obligatorio. false = no se ofrece en ventas nuevas.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Lo \u00FAnico que cambia de un plan despu\u00E9s del alta. Para otro inter\u00E9s se carga otro plan."
       },
       "UpdatePreciosRequest": {
         "type": "object",
@@ -3822,9 +4545,42 @@
         "additionalProperties": false,
         "description": "Cambio de precios ya cargados: solo las filas que cambiaron. Todo o nada, hasta 200 por pedido."
       },
+      "UpdatePuntoVentaRequest": {
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
+          "numero": {
+            "type": "integer",
+            "description": "El n\u00FAmero dado de alta en ARCA. Solo cambia si todav\u00EDa no numer\u00F3 ning\u00FAn comprobante.",
+            "format": "int32"
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "description": "Obligatorio. false = las sucursales que lo usan no pueden facturar.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Estado final de un punto de venta."
+      },
       "UpdateSucursalRequest": {
         "type": "object",
         "properties": {
+          "rowVersion": {
+            "type": "string",
+            "description": "El rowVersion que vino en el GET, sin tocar.",
+            "format": "byte",
+            "nullable": true
+          },
           "codigo": {
             "type": "string",
             "nullable": true
@@ -3836,6 +4592,12 @@
           "prefijo": {
             "type": "string",
             "description": "Prefijo de su numeraci\u00F3n interna. Solo cambia si la sucursal todav\u00EDa no emiti\u00F3 ning\u00FAn documento.",
+            "nullable": true
+          },
+          "puntoVentaId": {
+            "type": "integer",
+            "description": "Id del punto de venta con el que factura. Es el estado final: sin \u00E9l, la sucursal deja de tener uno.",
+            "format": "int32",
             "nullable": true
           }
         },
@@ -3928,6 +4690,10 @@
       "description": "Ficha del cliente: alta, consulta, b\u00FAsqueda, modificaci\u00F3n y baja."
     },
     {
+      "name": "CondicionesVenta",
+      "description": "Condiciones de venta. Son fijas (se cargan por script): desde la API solo cambia el descuento."
+    },
+    {
       "name": "CuentasCorrientes",
       "description": "ABM de las cuentas corrientes de clientes. Solo orquesta: las reglas est\u00E1n en los casos de uso."
     },
@@ -3956,6 +4722,14 @@
       "description": "ABM de localidades. Consultarlas pide solo el token: llenan el combo de las direcciones."
     },
     {
+      "name": "MarcasTarjeta",
+      "description": "ABM de marcas de tarjeta. Consultarlas pide solo el token."
+    },
+    {
+      "name": "MediosPago",
+      "description": "Medios de pago. Es un cat\u00E1logo de sistema: solo lectura."
+    },
+    {
       "name": "Monedas",
       "description": "Cat\u00E1logo de monedas."
     },
@@ -3968,6 +4742,10 @@
       "description": "Cat\u00E1logo de permisos. Solo lectura: los permisos se cargan por script porque cada uno viene con c\u00F3digo."
     },
     {
+      "name": "PlanesFinanciacion",
+      "description": "ABM de planes de financiaci\u00F3n, propios y de tarjetas. Consultarlos pide solo el token."
+    },
+    {
       "name": "PreciosCliente",
       "description": "Las listas de precio de un cliente y el precio que paga por cada art\u00EDculo."
     },
@@ -3978,6 +4756,10 @@
     {
       "name": "Provincias",
       "description": "Cat\u00E1logo de provincias."
+    },
+    {
+      "name": "PuntosVenta",
+      "description": "ABM de puntos de venta, con los permisos de las sucursales. Consultarlos pide solo el token."
     },
     {
       "name": "Sesiones",

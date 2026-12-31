@@ -27,6 +27,7 @@
 		<ProjectReference Include="..\..\DataClass\DCCuentasCorrientes\DCCuentasCorrientes\DCCuentasCorrientes.csproj" />
 		<ProjectReference Include="..\..\DataClass\DCDocumentos\DCDocumentos\DCDocumentos.csproj" />
 		<ProjectReference Include="..\..\DataClass\DCEnvases\DCEnvases\DCEnvases.csproj" />
+		<ProjectReference Include="..\..\DataClass\DCFacturacion\DCFacturacion\DCFacturacion.csproj" />
 		<ProjectReference Include="..\..\DataClass\DCImpuestos\DCImpuestos\DCImpuestos.csproj" />
 		<ProjectReference Include="..\..\DataClass\DCListaPrecio\DCListaPrecio\DCListaPrecio.csproj" />
 		<ProjectReference Include="..\..\DataClass\DCSeguridad\DCSeguridad\DCSeguridad.csproj" />

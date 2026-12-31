@@ -14,6 +14,12 @@ public class Sucursal
     /// </summary>
     public required string Prefijo { get; init; }
 
+    /// <summary>Punto de venta con el que factura. Null = no puede emitir comprobantes fiscales.</summary>
+    public int? PuntoVentaId { get; init; }
+
+    /// <summary>Versión de la fila: cambia sola con cada modificación.</summary>
+    public byte[] RowVersion { get; init; } = [];
+
     public int CreateUserId { get; init; }
 
     public DateTime CreatedDateUtc { get; init; }

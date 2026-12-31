@@ -13,6 +13,7 @@ public class LocalidadUseCaseTests
     private const int Actor = 7;
     private const int LocalidadId = 4;
     private const int ProvinciaId = 3;
+    private static readonly byte[] Version = [1, 2, 3];
 
     private readonly ILocalidadRepository _localidades = Substitute.For<ILocalidadRepository>();
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
@@ -24,7 +25,7 @@ public class LocalidadUseCaseTests
         _localidades.ExisteProvinciaAsync(ProvinciaId, Arg.Any<CancellationToken>()).Returns(true);
         _localidades.AddAsync(Arg.Any<Localidad>(), Arg.Any<CancellationToken>()).Returns(l => Result<Localidad>.Success(l.Arg<Localidad>()));
         _localidades.UpdateAsync(Arg.Any<Localidad>(), Arg.Any<CancellationToken>()).Returns(l => Result<Localidad>.Success(l.Arg<Localidad>()));
-        _localidades.SoftDeleteAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(Result.Success());
+        _localidades.SoftDeleteAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(Result.Success());
     }
 
     [Fact]
@@ -54,12 +55,12 @@ public class LocalidadUseCaseTests
     [Fact]
     public async Task Modificar_conserva_la_provincia_y_no_se_compara_consigo_misma()
     {
-        (await new UpdateLocalidadUseCase(_localidades).ExecuteAsync(new ModificacionLocalidadCommand(Actor, LocalidadId, " Otra ", false), _ct))
+        (await new UpdateLocalidadUseCase(_localidades).ExecuteAsync(new ModificacionLocalidadCommand(Actor, LocalidadId, " Otra ", false, Version), _ct))
             .IsSuccess.ShouldBeTrue();
 
         await _localidades.Received(1).ExisteNombreAsync(ProvinciaId, "Otra", LocalidadId, Arg.Any<CancellationToken>());
         await _localidades.Received(1).UpdateAsync(
-            Arg.Is<Localidad>(l => l.Id == LocalidadId && l.ProvinciaId == ProvinciaId && l.Nombre == "Otra" && !l.Activo && l.UpdatedUserId == Actor),
+            Arg.Is<Localidad>(l => l.Id == LocalidadId && l.ProvinciaId == ProvinciaId && l.Nombre == "Otra" && !l.Activo && l.UpdatedUserId == Actor && l.RowVersion == Version),
             Arg.Any<CancellationToken>());
     }
 
@@ -70,9 +71,9 @@ public class LocalidadUseCaseTests
     {
         _localidades.LaUsanClientesAsync(LocalidadId, Arg.Any<CancellationToken>()).Returns(enUso);
 
-        var resultado = await new DeleteLocalidadUseCase(_localidades).ExecuteAsync(new BajaLocalidadCommand(Actor, LocalidadId), _ct);
+        var resultado = await new DeleteLocalidadUseCase(_localidades).ExecuteAsync(new BajaLocalidadCommand(Actor, LocalidadId, Version), _ct);
 
         resultado.Errors.Select(e => e.Code).ShouldBe(enUso ? ["CAT_LOCALIDAD_EN_USO"] : []);
-        await _localidades.Received(enUso ? 0 : 1).SoftDeleteAsync(Actor, LocalidadId, Arg.Any<CancellationToken>());
+        await _localidades.Received(enUso ? 0 : 1).SoftDeleteAsync(Actor, LocalidadId, Version, Arg.Any<CancellationToken>());
     }
 }

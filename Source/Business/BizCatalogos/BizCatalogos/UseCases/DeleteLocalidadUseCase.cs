@@ -12,6 +12,10 @@ public class DeleteLocalidadUseCase(ILocalidadRepository localidadRepository)
 {
     public async Task<Result> ExecuteAsync(BajaLocalidadCommand comando, CancellationToken ct)
     {
+        // Llega por la query string, sin FluentValidation: se valida acá.
+        if (comando.RowVersion.Length == 0)
+            return Result.Failure(Errors.Generales.VersionRequerida);
+
         // Se chequea antes del uso para distinguir 404 (no existe) de 422 (existe y no se puede).
         var actual = await localidadRepository.GetByIdAsync(comando.Id, ct);
         if (!actual.IsSuccess)
@@ -19,6 +23,6 @@ public class DeleteLocalidadUseCase(ILocalidadRepository localidadRepository)
 
         return await localidadRepository.LaUsanClientesAsync(comando.Id, ct)
             ? Result.Failure(Errors.Catalogos.LocalidadEnUso)
-            : await localidadRepository.SoftDeleteAsync(comando.UserId, comando.Id, ct);
+            : await localidadRepository.SoftDeleteAsync(comando.UserId, comando.Id, comando.RowVersion, ct);
     }
 }

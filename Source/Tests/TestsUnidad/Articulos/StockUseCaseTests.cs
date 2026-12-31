@@ -37,7 +37,7 @@ public class StockUseCaseTests
     public StockUseCaseTests()
     {
         _ajuste = new AddAjusteStockUseCase(_unitOfWork, _referencias, _movimientos,
-            new EmisorDocumentos(_documentos), new RegistradorStock(_stock), new RelojFijo(Ahora));
+            new EmisorDocumentos(_documentos, new RelojFijo(Ahora)), new RegistradorStock(_stock), new RelojFijo(Ahora));
 
         _unitOfWork.ExecuteInTransactionAsync(Arg.Any<Func<CancellationToken, Task<Result<int>>>>(), Arg.Any<CancellationToken>())
             .Returns(llamada => llamada.Arg<Func<CancellationToken, Task<Result<int>>>>()(llamada.Arg<CancellationToken>()));
@@ -50,7 +50,7 @@ public class StockUseCaseTests
         _documentos.GetObjetoAsync("MOVIMIENTO_STOCK", Arg.Any<CancellationToken>())
             .Returns(new SecuenciaObjeto { Id = 2, Codigo = "MOVIMIENTO_STOCK", Descripcion = "Movimientos de stock" });
         _documentos.GetPrefijoSucursalAsync(Sucursal, Arg.Any<CancellationToken>()).Returns("0003");
-        _documentos.TomarNumeroAsync(Arg.Any<int>(), Arg.Any<SerieInterna>(), Arg.Any<CancellationToken>()).Returns(new NumeroTomado(40, 1));
+        _documentos.TomarNumeroAsync(Arg.Any<int>(), Arg.Any<SerieNumeracion>(), Arg.Any<CancellationToken>()).Returns(new NumeroTomado(40, 1));
         _documentos.InsertarAsync(Arg.Any<int>(), Arg.Any<Documento>(), Arg.Any<CancellationToken>()).Returns(900);
         _movimientos.GetDetalleAsync(900, Arg.Any<CancellationToken>()).Returns(new MovimientoStockDetalle(
             900, TipoAje, "AJE", "Ajuste de egreso", "R", Sucursal, "Central", "0003", 1, new DateOnly(2026, 12, 5), null, false, []));

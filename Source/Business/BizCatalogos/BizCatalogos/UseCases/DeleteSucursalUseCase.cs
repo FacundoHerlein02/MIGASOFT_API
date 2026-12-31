@@ -12,6 +12,10 @@ public class DeleteSucursalUseCase(ISucursalRepository sucursalRepository)
 {
     public async Task<Result> ExecuteAsync(BajaSucursalCommand comando, CancellationToken ct)
     {
+        // Llega por la query string, sin FluentValidation: se valida acá.
+        if (comando.RowVersion.Length == 0)
+            return Result.Failure(Errors.Generales.VersionRequerida);
+
         // Se chequea antes del stock para distinguir 404 (no existe) de 422 (existe y no se puede).
         var actual = await sucursalRepository.GetByIdAsync(comando.Id, ct);
         if (!actual.IsSuccess)
@@ -19,6 +23,6 @@ public class DeleteSucursalUseCase(ISucursalRepository sucursalRepository)
 
         return await sucursalRepository.TieneStockAsync(comando.Id, ct)
             ? Result.Failure(Errors.Catalogos.SucursalConStock)
-            : await sucursalRepository.SoftDeleteAsync(comando.UserId, comando.Id, ct);
+            : await sucursalRepository.SoftDeleteAsync(comando.UserId, comando.Id, comando.RowVersion, ct);
     }
 }

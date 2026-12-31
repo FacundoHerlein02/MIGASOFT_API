@@ -124,7 +124,8 @@ Parámetros fuera de rango (o `desde` posterior a `hasta`): 400 `GEN_PARAMETROS_
 ## Concurrencia optimista (`rowVersion`)
 
 Las entidades que se editan desde una pantalla (cliente, envase, artículo, cuenta corriente, autorizado, lista
-de precios, usuario, grupo) traen `rowVersion` en el GET. Para no pisar el cambio de otro usuario:
+de precios, usuario, grupo, sucursal, punto de venta, localidad,
+condición de venta, marca de tarjeta, plan de financiación) traen `rowVersion` en el GET. Para no pisar el cambio de otro usuario:
 
 1. El GET devuelve `rowVersion` (un `byte[]`, que en JSON viaja como texto Base64).
 2. El PUT la manda en el body; el DELETE, en la query (`?rowVersion=`, **URL-encoded**: Base64 lleva `+`, `/` y `=`).
@@ -133,8 +134,6 @@ de precios, usuario, grupo) traen `rowVersion` en el GET. Para no pisar el cambi
 
 Los precios de una lista tienen cada uno su versión y se modifican por lote: si alguno cambió, 409
 `LPR_PRECIO_MODIFICADO` por cada artículo en conflicto (ver [Listas de precio](Modulos/ListasPrecio.md)).
-
-Sucursales y localidades no la usan: sus tablas no tienen la columna y queda el último cambio.
 
 ## Modificación de un agregado (PUT con estado final)
 

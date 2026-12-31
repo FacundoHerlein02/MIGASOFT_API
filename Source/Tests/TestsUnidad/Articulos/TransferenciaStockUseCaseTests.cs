@@ -39,7 +39,7 @@ public class TransferenciaStockUseCaseTests
     public TransferenciaStockUseCaseTests()
     {
         _transferencia = new AddTransferenciaStockUseCase(_unitOfWork, _referencias, _movimientos,
-            new EmisorDocumentos(_documentos), new RegistradorStock(_stock), new RelojFijo(Ahora));
+            new EmisorDocumentos(_documentos, new RelojFijo(Ahora)), new RegistradorStock(_stock), new RelojFijo(Ahora));
 
         _unitOfWork.ExecuteInTransactionAsync(Arg.Any<Func<CancellationToken, Task<Result<(int, int)>>>>(), Arg.Any<CancellationToken>())
             .Returns(llamada => llamada.Arg<Func<CancellationToken, Task<Result<(int, int)>>>>()(llamada.Arg<CancellationToken>()));
@@ -55,7 +55,7 @@ public class TransferenciaStockUseCaseTests
             .Returns(new SecuenciaObjeto { Id = 2, Codigo = "MOVIMIENTO_STOCK", Descripcion = "Movimientos de stock" });
         _documentos.GetPrefijoSucursalAsync(Origen, Arg.Any<CancellationToken>()).Returns("0005");
         _documentos.GetPrefijoSucursalAsync(Destino, Arg.Any<CancellationToken>()).Returns("0003");
-        _documentos.TomarNumeroAsync(Arg.Any<int>(), Arg.Any<SerieInterna>(), Arg.Any<CancellationToken>()).Returns(new NumeroTomado(40, 1));
+        _documentos.TomarNumeroAsync(Arg.Any<int>(), Arg.Any<SerieNumeracion>(), Arg.Any<CancellationToken>()).Returns(new NumeroTomado(40, 1));
         _documentos.InsertarAsync(Arg.Any<int>(), Arg.Is<Documento>(d => d.TipoComprobanteId == TipoTrs), Arg.Any<CancellationToken>())
             .Returns(SalidaId);
         _documentos.InsertarAsync(Arg.Any<int>(), Arg.Is<Documento>(d => d.TipoComprobanteId == TipoTre), Arg.Any<CancellationToken>())

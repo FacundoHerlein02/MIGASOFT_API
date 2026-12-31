@@ -79,6 +79,10 @@ public partial class Usuario
 
     public virtual ICollection<Articulo> ArticuloUpdatedUser { get; set; } = new List<Articulo>();
 
+    public virtual ICollection<AutorizacionVenta> AutorizacionVentaCreateUser { get; set; } = new List<AutorizacionVenta>();
+
+    public virtual ICollection<AutorizacionVenta> AutorizacionVentaUsadoUser { get; set; } = new List<AutorizacionVenta>();
+
     public virtual ICollection<Banco> BancoCreateUser { get; set; } = new List<Banco>();
 
     public virtual ICollection<Banco> BancoDeletedUser { get; set; } = new List<Banco>();
@@ -256,6 +260,12 @@ public partial class Usuario
     public virtual ICollection<Provincia> ProvinciaDeletedUser { get; set; } = new List<Provincia>();
 
     public virtual ICollection<Provincia> ProvinciaUpdatedUser { get; set; } = new List<Provincia>();
+
+    public virtual ICollection<PuntoVenta> PuntoVentaCreateUser { get; set; } = new List<PuntoVenta>();
+
+    public virtual ICollection<PuntoVenta> PuntoVentaDeletedUser { get; set; } = new List<PuntoVenta>();
+
+    public virtual ICollection<PuntoVenta> PuntoVentaUpdatedUser { get; set; } = new List<PuntoVenta>();
 
     public virtual ICollection<SecuenciaNumerica> SecuenciaNumericaCreateUser { get; set; } = new List<SecuenciaNumerica>();
 

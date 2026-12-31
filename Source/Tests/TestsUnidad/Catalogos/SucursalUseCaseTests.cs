@@ -13,6 +13,8 @@ public class SucursalUseCaseTests
 {
     private const int Actor = 7;
     private const int SucursalId = 4;
+    private const int PuntoActual = 6;
+    private static readonly byte[] Version = [1, 2, 3];
 
     private readonly ISucursalRepository _sucursales = Substitute.For<ISucursalRepository>();
     private readonly AddSucursalUseCase _alta;
@@ -28,11 +30,11 @@ public class SucursalUseCaseTests
         _baja = new DeleteSucursalUseCase(_sucursales);
 
         _sucursales.GetByIdAsync(SucursalId, Arg.Any<CancellationToken>()).Returns(Result<Sucursal>.Success(
-            new Sucursal { Id = SucursalId, Codigo = "S1", Descripcion = "Centro", Prefijo = "0001" }));
+            new Sucursal { Id = SucursalId, Codigo = "S1", Descripcion = "Centro", Prefijo = "0001", PuntoVentaId = PuntoActual }));
         EnUso(false, false, false);
         _sucursales.AddAsync(Arg.Any<Sucursal>(), Arg.Any<CancellationToken>()).Returns(l => Result<Sucursal>.Success(l.Arg<Sucursal>()));
         _sucursales.UpdateAsync(Arg.Any<Sucursal>(), Arg.Any<CancellationToken>()).Returns(l => Result<Sucursal>.Success(l.Arg<Sucursal>()));
-        _sucursales.SoftDeleteAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(Result.Success());
+        _sucursales.SoftDeleteAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(Result.Success());
     }
 
     private void EnUso(bool codigo, bool descripcion, bool prefijo) =>
@@ -42,7 +44,7 @@ public class SucursalUseCaseTests
     [Fact]
     public async Task Alta_busca_repetidos_y_guarda_con_los_datos_ya_recortados()
     {
-        (await _alta.ExecuteAsync(new AltaSucursalCommand(Actor, " N ", " Norte ", " 0002 "), _ct)).IsSuccess.ShouldBeTrue();
+        (await _alta.ExecuteAsync(new AltaSucursalCommand(Actor, " N ", " Norte ", " 0002 ", null), _ct)).IsSuccess.ShouldBeTrue();
 
         await _sucursales.Received(1).BuscarEnUsoAsync("N", "Norte", "0002", null, Arg.Any<CancellationToken>());
         await _sucursales.Received(1).AddAsync(
@@ -58,8 +60,8 @@ public class SucursalUseCaseTests
     {
         EnUso(codigo, descripcion, prefijo);
 
-        var alta = await _alta.ExecuteAsync(new AltaSucursalCommand(Actor, "N", "Norte", "0002"), _ct);
-        var modificacion = await _modificacion.ExecuteAsync(new ModificacionSucursalCommand(Actor, SucursalId, "N", "Norte", "0001"), _ct);
+        var alta = await _alta.ExecuteAsync(new AltaSucursalCommand(Actor, "N", "Norte", "0002", null), _ct);
+        var modificacion = await _modificacion.ExecuteAsync(new ModificacionSucursalCommand(Actor, SucursalId, "N", "Norte", "0001", null, Version), _ct);
 
         alta.Errors.Single().Code.ShouldBe(error);
         modificacion.Errors.Single().Code.ShouldBe(error);
@@ -75,11 +77,11 @@ public class SucursalUseCaseTests
     {
         _sucursales.TieneNumeracionAsync(SucursalId, Arg.Any<CancellationToken>()).Returns(numero);
 
-        var resultado = await _modificacion.ExecuteAsync(new ModificacionSucursalCommand(Actor, SucursalId, "S1", "Centro", prefijo), _ct);
+        var resultado = await _modificacion.ExecuteAsync(new ModificacionSucursalCommand(Actor, SucursalId, "S1", "Centro", prefijo, null, Version), _ct);
 
         resultado.Errors.Select(e => e.Code).ShouldBe(guarda ? [] : ["CAT_SUCURSAL_PREFIJO_USADO"]);
         await _sucursales.Received(guarda ? 1 : 0).UpdateAsync(
-            Arg.Is<Sucursal>(s => s.Id == SucursalId && s.Prefijo == prefijo && s.UpdatedUserId == Actor), Arg.Any<CancellationToken>());
+            Arg.Is<Sucursal>(s => s.Id == SucursalId && s.Prefijo == prefijo && s.UpdatedUserId == Actor && s.RowVersion == Version), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -89,9 +91,25 @@ public class SucursalUseCaseTests
     {
         _sucursales.TieneStockAsync(SucursalId, Arg.Any<CancellationToken>()).Returns(conStock);
 
-        var resultado = await _baja.ExecuteAsync(new BajaSucursalCommand(Actor, SucursalId), _ct);
+        var resultado = await _baja.ExecuteAsync(new BajaSucursalCommand(Actor, SucursalId, Version), _ct);
 
         resultado.Errors.Select(e => e.Code).ShouldBe(conStock ? ["CAT_SUCURSAL_CON_STOCK"] : []);
-        await _sucursales.Received(conStock ? 0 : 1).SoftDeleteAsync(Actor, SucursalId, Arg.Any<CancellationToken>());
+        await _sucursales.Received(conStock ? 0 : 1).SoftDeleteAsync(Actor, SucursalId, Version, Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(PuntoActual, true)]
+    [InlineData(8, true)]
+    [InlineData(9, false)]
+    public async Task El_punto_de_venta_tiene_que_estar_vigente_solo_si_cambia(int? puntoVentaId, bool guarda)
+    {
+        _sucursales.ExistePuntoVentaAsync(8, Arg.Any<CancellationToken>()).Returns(true);
+
+        var resultado = await _modificacion.ExecuteAsync(
+            new ModificacionSucursalCommand(Actor, SucursalId, "S1", "Centro", "0001", puntoVentaId, Version), _ct);
+
+        resultado.Errors.Select(e => e.Code).ShouldBe(guarda ? [] : ["CAT_REFERENCIA_INEXISTENTE"]);
+        await _sucursales.Received(guarda ? 1 : 0).UpdateAsync(Arg.Is<Sucursal>(s => s.PuntoVentaId == puntoVentaId), Arg.Any<CancellationToken>());
     }
 }

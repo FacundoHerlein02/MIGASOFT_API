@@ -25,6 +25,8 @@ public partial class MarcaTarjeta
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual ICollection<ComprobanteMedioPago> ComprobanteMedioPago { get; set; } = new List<ComprobanteMedioPago>();
 
     public virtual Usuario CreateUser { get; set; } = null!;

@@ -9,8 +9,6 @@ public partial class CondicionVenta
 
     public string Descripcion { get; set; } = null!;
 
-    public short DiasVencimiento { get; set; }
-
     public bool RequiereCuentaCorriente { get; set; }
 
     public bool Activo { get; set; }
@@ -28,6 +26,12 @@ public partial class CondicionVenta
     public int? DeletedUserId { get; set; }
 
     public DateTime? DeletedDateUtc { get; set; }
+
+    public string Codigo { get; set; } = null!;
+
+    public decimal DescuentoPorcentaje { get; set; }
+
+    public byte[] RowVersion { get; set; } = null!;
 
     public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
 

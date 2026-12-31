@@ -63,11 +63,13 @@ public class SucursalesController(
 
     /// <summary>Da de baja (lógica) una sucursal. No se puede si tiene stock de artículos o de envases.</summary>
     /// <param name="id">Id de la sucursal.</param>
+    /// <param name="rowVersion">El rowVersion que vino en el GET, codificado para URL.</param>
     [HttpDelete("{id:int}", Name = "DeleteSucursal")]
     [RequierePermiso(CodigosPermiso.SucursalesBaja)]
-    public async Task<ActionResult> Delete([FromRoute] int id, CancellationToken ct)
+    public async Task<ActionResult> Delete([FromRoute] int id, [FromQuery] byte[]? rowVersion, CancellationToken ct)
     {
-        var resultado = await deleteSucursalUseCase.ExecuteAsync(new BajaSucursalCommand(sesionActual.UsuarioId, id), ct);
+        var resultado = await deleteSucursalUseCase.ExecuteAsync(
+            new BajaSucursalCommand(sesionActual.UsuarioId, id, rowVersion ?? []), ct);
         return resultado.ToActionResult("Sucursal dada de baja.");
     }
 }

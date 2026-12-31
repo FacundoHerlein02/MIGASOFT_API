@@ -22,15 +22,21 @@ public interface ISucursalRepository
     /// <summary>true si la sucursal ya tiene alguna serie de numeración: desde ahí su prefijo es parte de sus documentos.</summary>
     Task<bool> TieneNumeracionAsync(int id, CancellationToken ct);
 
+    /// <summary>true si el punto de venta existe, está activo y no está dado de baja.</summary>
+    Task<bool> ExistePuntoVentaAsync(int puntoVentaId, CancellationToken ct);
+
     /// <summary>true si le queda stock de artículos o de envases.</summary>
     Task<bool> TieneStockAsync(int id, CancellationToken ct);
 
     /// <summary>Inserta y devuelve la sucursal con su Id. Un dato repetido → CAT_SUCURSAL_*_EN_USO.</summary>
     Task<Result<Sucursal>> AddAsync(Sucursal sucursal, CancellationToken ct);
 
-    /// <summary>Guarda código, descripción y prefijo. Un dato repetido → CAT_SUCURSAL_*_EN_USO.</summary>
+    /// <summary>
+    /// Guarda código, descripción, prefijo y punto de venta. Un dato repetido → CAT_SUCURSAL_*_EN_USO; otra versión →
+    /// GEN_REGISTRO_MODIFICADO.
+    /// </summary>
     Task<Result<Sucursal>> UpdateAsync(Sucursal sucursal, CancellationToken ct);
 
-    /// <summary>Baja lógica. Si ya no está vigente → CAT_SUCURSAL_NO_ENCONTRADA.</summary>
-    Task<Result> SoftDeleteAsync(int userId, int id, CancellationToken ct);
+    /// <summary>Baja lógica. Si cambió la versión → GEN_REGISTRO_MODIFICADO.</summary>
+    Task<Result> SoftDeleteAsync(int userId, int id, byte[] rowVersion, CancellationToken ct);
 }

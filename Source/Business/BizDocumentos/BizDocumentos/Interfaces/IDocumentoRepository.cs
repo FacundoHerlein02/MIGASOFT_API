@@ -13,11 +13,23 @@ public interface IDocumentoRepository
     Task<string?> GetPrefijoSucursalAsync(int sucursalId, CancellationToken ct);
 
     /// <summary>
+    /// Punto de venta con el que factura la sucursal, o null si no tiene. Queda compartido hasta el fin de la transacción:
+    /// otras emisiones lo usan a la vez, pero nadie puede cambiarle el número ni darlo de baja en el medio.
+    /// </summary>
+    Task<PuntoVentaSucursal?> GetPuntoVentaCompartidoAsync(int sucursalId, CancellationToken ct);
+
+    /// <summary>
+    /// El último documento de un tipo en un punto de venta, o null si no hay ninguno. Solo es confiable con el número ya
+    /// tomado: antes, otra emisión puede estar agregando uno.
+    /// </summary>
+    Task<UltimoEmitido?> GetUltimoFiscalAsync(int tipoComprobanteId, short puntoVenta, CancellationToken ct);
+
+    /// <summary>
     /// Busca la serie (o la crea con UltimoNumero 0) y le suma 1 con un UPDATE atómico. La fila queda bloqueada hasta
     /// el fin de la transacción: dos emisiones a la vez nunca toman el mismo número, y si la transacción se deshace
-    /// el número vuelve a estar libre.
+    /// el número vuelve a estar libre. Sin una transacción abierta lanza una excepción: el número se perdería.
     /// </summary>
-    Task<NumeroTomado> TomarNumeroAsync(int userId, SerieInterna serie, CancellationToken ct);
+    Task<NumeroTomado> TomarNumeroAsync(int userId, SerieNumeracion serie, CancellationToken ct);
 
     /// <summary>
     /// Inserta la cabecera del documento y devuelve su Id, o null si su número ya está usado (la serie está

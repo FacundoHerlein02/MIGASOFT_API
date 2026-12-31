@@ -7,7 +7,14 @@ CREATE TABLE ComprobanteDetalle
 	ComprobanteId INT NOT NULL,
 	/* Orden de carga y de impresion de la linea dentro del comprobante. */
 	Orden SMALLINT NOT NULL,
-	ArticuloId INT NOT NULL,
+	/* NULL = renglon de concepto: una nota de credito o de debito por importe no lleva articulo. */
+	ArticuloId INT NULL,
+	/* Simbolo de la unidad base del articulo, congelado al emitir. NULL en un renglon de concepto. */
+	UnidadSimbolo VARCHAR(10) NULL,
+	/* Solo en una devolucion: el renglon de la factura que se devuelve. De ahi salen el precio, el
+	   descuento y la alicuota, y contra ese renglon se controla cuanto queda por devolver.
+	   Que sea de la factura de origen y no supere lo vendido lo valida el caso de uso. */
+	DetalleOrigenId INT NULL,
 	/* Descripcion congelada: un reprint debe mostrar el texto de la epoca. */
 	Descripcion VARCHAR(200) NOT NULL,
 	Cantidad DECIMAL(18,4) NOT NULL,
@@ -32,6 +39,20 @@ CREATE TABLE ComprobanteDetalle
 	FOREIGN KEY (ArticuloId) REFERENCES Articulo(Id),
 	CONSTRAINT FK_ComprobanteDetalle_AlicuotaIVA
 	FOREIGN KEY (AlicuotaIVAId) REFERENCES AlicuotaIVA(Id),
+	CONSTRAINT FK_ComprobanteDetalle_DetalleOrigen
+	FOREIGN KEY (DetalleOrigenId) REFERENCES ComprobanteDetalle(Id),
+
+	/* Un articulo siempre lleva su unidad; un concepto, ninguna de las dos. */
+	CONSTRAINT CK_ComprobanteDetalle_ArticuloUnidad
+	CHECK (
+		(ArticuloId IS NULL AND UnidadSimbolo IS NULL)
+		OR
+		(ArticuloId IS NOT NULL AND UnidadSimbolo IS NOT NULL)
+	),
+
+	/* Solo se devuelve un articulo, y un renglon no se devuelve a si mismo. */
+	CONSTRAINT CK_ComprobanteDetalle_DetalleOrigen
+	CHECK (DetalleOrigenId IS NULL OR (ArticuloId IS NOT NULL AND DetalleOrigenId <> Id)),
 
 	CONSTRAINT CK_ComprobanteDetalle_Orden
 	CHECK (Orden > 0),
@@ -58,3 +79,9 @@ ON ComprobanteDetalle(ComprobanteId, Orden);
 /* Ventas por articulo. */
 CREATE INDEX IX_ComprobanteDetalle_ArticuloId
 ON ComprobanteDetalle(ArticuloId);
+
+/* Cuanto se devolvio de cada renglon de una factura. */
+CREATE INDEX IX_ComprobanteDetalle_DetalleOrigenId
+ON ComprobanteDetalle(DetalleOrigenId)
+INCLUDE (ComprobanteId, Cantidad)
+WHERE DetalleOrigenId IS NOT NULL;

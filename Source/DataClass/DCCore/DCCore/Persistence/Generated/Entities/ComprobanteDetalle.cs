@@ -11,7 +11,7 @@ public partial class ComprobanteDetalle
 
     public short Orden { get; set; }
 
-    public int ArticuloId { get; set; }
+    public int? ArticuloId { get; set; }
 
     public string Descripcion { get; set; } = null!;
 
@@ -33,11 +33,19 @@ public partial class ComprobanteDetalle
 
     public DateTime CreatedDateUtc { get; set; }
 
+    public string? UnidadSimbolo { get; set; }
+
+    public int? DetalleOrigenId { get; set; }
+
     public virtual AlicuotaIVA AlicuotaIVANavigation { get; set; } = null!;
 
-    public virtual Articulo Articulo { get; set; } = null!;
+    public virtual Articulo? Articulo { get; set; }
 
     public virtual Comprobante Comprobante { get; set; } = null!;
 
     public virtual Usuario CreateUser { get; set; } = null!;
+
+    public virtual ComprobanteDetalle? DetalleOrigen { get; set; }
+
+    public virtual ICollection<ComprobanteDetalle> InverseDetalleOrigen { get; set; } = new List<ComprobanteDetalle>();
 }

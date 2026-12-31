@@ -1,5 +1,3 @@
-using System.Net;
-using Microsoft.Data.SqlClient;
 using TestsIntegracion.Infraestructura;
 
 namespace TestsIntegracion.CatalogosGenerales;
@@ -33,21 +31,5 @@ public class ConcurrenciaCatalogosTests(ApiFixture api) : PruebaIntegracion(api)
             "MIGASOFT/localidades", new { provinciaId, nombre = "Villa María" }, "CAT_LOCALIDAD_DUPLICADA");
 
         (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM Localidad WHERE ProvinciaId = {provinciaId}", Ct)).ShouldBe(1);
-    }
-
-    private async Task ChocarConUnAltaEnCursoAsync(string insert, string ruta, object cuerpo, string error)
-    {
-        await using var conexion = new SqlConnection(Api.Cadena);
-        await conexion.OpenAsync(Ct);
-        await using var enCurso = (SqlTransaction)await conexion.BeginTransactionAsync(Ct);
-        await using (var comando = new SqlCommand(insert, conexion, enCurso))
-            await comando.ExecuteNonQueryAsync(Ct);
-
-        // Pasó la validación y espera en el índice único: si no esperara, el test no estaría probando el choque.
-        var alta = Api.PostAsync(ruta, cuerpo, Ct);
-        (await Task.WhenAny(alta, Task.Delay(TimeSpan.FromSeconds(2), Ct))).ShouldNotBe(alta);
-        await enCurso.CommitAsync(Ct);
-
-        (await alta.WaitAsync(TimeSpan.FromSeconds(10), Ct)).Debe(HttpStatusCode.Conflict, error);
     }
 }

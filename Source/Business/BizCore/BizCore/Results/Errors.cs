@@ -237,6 +237,36 @@ public static class Errors
                 "La sucursal de origen y la de destino tienen que ser distintas.");
     }
 
+    public static class Facturacion
+    {
+        public static readonly AppError CondicionVentaNoEncontrada =
+            new(ErrorType.NotFound, "FAC_CONDICION_VENTA_NO_ENCONTRADA", "Condición de venta no encontrada.");
+
+        public static readonly AppError MarcaTarjetaNoEncontrada =
+            new(ErrorType.NotFound, "FAC_MARCA_TARJETA_NO_ENCONTRADA", "Marca de tarjeta no encontrada.");
+
+        public static readonly AppError MarcaTarjetaEnUso =
+            new(ErrorType.Conflict, "FAC_MARCA_TARJETA_EN_USO", "Ya existe una marca de tarjeta con esa descripción.");
+
+        public static readonly AppError MarcaTarjetaConPlanes =
+            new(ErrorType.Business, "FAC_MARCA_TARJETA_CON_PLANES",
+                "La marca tiene planes de financiación. Dalos de baja primero, o desactivá la marca para que no se ofrezca más.");
+
+        public static readonly AppError PlanNoEncontrado =
+            new(ErrorType.NotFound, "FAC_PLAN_NO_ENCONTRADO", "Plan de financiación no encontrado.");
+
+        public static readonly AppError PlanDescripcionEnUso =
+            new(ErrorType.Conflict, "FAC_PLAN_DESCRIPCION_EN_USO", "Ya existe un plan de financiación con esa descripción.");
+
+        // Cuenta también el inactivo: con dos no se sabría qué interés va al elegir las cuotas.
+        public static readonly AppError PlanCuotasEnUso =
+            new(ErrorType.Conflict, "FAC_PLAN_CUOTAS_EN_USO",
+                "Ya hay un plan propio con esa cantidad de cuotas. Dalo de baja para cargar otro.");
+
+        public static AppError ReferenciaInexistente(string campo, int id) =>
+            new(ErrorType.Validation, "FAC_REFERENCIA_INEXISTENTE", $"No existe {campo} vigente con id {id}.");
+    }
+
     public static class ListasPrecio
     {
         public static readonly AppError NoEncontrada =
@@ -320,6 +350,22 @@ public static class Errors
             new(ErrorType.Business, "CAT_SUCURSAL_CON_STOCK",
                 "La sucursal todavía tiene stock de artículos o de envases. Movelo antes de darla de baja.");
 
+        public static readonly AppError PuntoVentaNoEncontrado =
+            new(ErrorType.NotFound, "CAT_PUNTO_VENTA_NO_ENCONTRADO", "Punto de venta no encontrado.");
+
+        // También cuentan los dados de baja: ARCA no deja volver a usar su número.
+        public static readonly AppError PuntoVentaNumeroEnUso =
+            new(ErrorType.Conflict, "CAT_PUNTO_VENTA_NUMERO_EN_USO",
+                "Ese número ya lo tiene o lo tuvo otro punto de venta, y no se puede reutilizar.");
+
+        public static readonly AppError PuntoVentaNumeroUsado =
+            new(ErrorType.Business, "CAT_PUNTO_VENTA_NUMERO_USADO",
+                "El punto de venta ya numeró comprobantes: su número no se puede cambiar.");
+
+        public static readonly AppError PuntoVentaEnUso =
+            new(ErrorType.Business, "CAT_PUNTO_VENTA_EN_USO",
+                "Hay sucursales que facturan con ese punto de venta. Asignales otro antes de darlo de baja.");
+
         public static readonly AppError LocalidadNoEncontrada =
             new(ErrorType.NotFound, "CAT_LOCALIDAD_NO_ENCONTRADA", "Localidad no encontrada.");
 
@@ -338,9 +384,30 @@ public static class Errors
     {
         // El contador de la serie quedó por detrás de los documentos grabados (por ejemplo, lo cambiaron a mano).
         // No se saltea el número solo: un hueco o un salto en la numeración tiene que revisarlo una persona.
-        public static AppError NumeroEnUso(string prefijo, long numero) =>
+        public static AppError NumeroEnUso(string encabezado, long numero) =>
             new(ErrorType.Conflict, "DOC_NUMERO_EN_USO",
-                $"El número {prefijo}-{numero} ya está usado por otro documento del mismo tipo: la numeración está desincronizada. Avisá al administrador.");
+                $"El número {encabezado}-{numero} ya está usado por otro documento del mismo tipo: la numeración está desincronizada. Avisá al administrador.");
+
+        // Lo mismo en la numeración fiscal, pero también si el contador quedó adelantado: ARCA no admite huecos.
+        public static AppError NumeracionDesincronizada(string encabezado, long numero, long ultimo) =>
+            new(ErrorType.Conflict, "DOC_NUMERACION_DESINCRONIZADA",
+                $"El próximo comprobante sería el {encabezado}-{numero}, pero el último emitido de ese tipo es el {encabezado}-{ultimo}: la numeración está desincronizada. Avisá al administrador.");
+
+        public static AppError FechaAnterior(string encabezado, long ultimo, DateOnly fecha) =>
+            new(ErrorType.Business, "DOC_FECHA_ANTERIOR",
+                $"La fecha no puede ser anterior a la del último comprobante emitido de ese tipo ({encabezado}-{ultimo}, del {fecha:dd/MM/yyyy}).");
+
+        public static readonly AppError FechaFutura =
+            new(ErrorType.Business, "DOC_FECHA_FUTURA",
+                "La fecha de un comprobante fiscal no puede ser posterior a la de hoy.");
+
+        public static readonly AppError SucursalSinPuntoVenta =
+            new(ErrorType.Business, "DOC_SUCURSAL_SIN_PUNTO_VENTA",
+                "La sucursal no tiene un punto de venta asignado: no puede emitir comprobantes fiscales.");
+
+        public static AppError PuntoVentaInactivo(short numero) =>
+            new(ErrorType.Business, "DOC_PUNTO_VENTA_INACTIVO",
+                $"El punto de venta {numero:0000} está inactivo: no puede emitir comprobantes fiscales.");
     }
 
     public static class Seguridad

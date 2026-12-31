@@ -1,24 +1,29 @@
-﻿namespace BizFacturacion.Entities;
+namespace BizFacturacion.Entities;
 
+/// <summary>Marca de tarjeta con la que se puede cobrar. Agrupa los planes de cuotas que ofrece.</summary>
 public class MarcaTarjeta
 {
-    public int Id { get; set; }
+    public int Id { get; init; }
 
-    public string Descripcion { get; set; } = null!;
+    public required string Descripcion { get; init; }
 
-    public bool Activo { get; set; }
+    /// <summary>Inactiva no se ofrece para cobrar, y sus planes tampoco.</summary>
+    public bool Activo { get; init; }
 
-    public int CreateUserId { get; set; }
+    /// <summary>Versión de la fila: cambia sola con cada modificación.</summary>
+    public byte[] RowVersion { get; init; } = [];
 
-    public DateTime CreatedDateUtc { get; set; }
+    public int CreateUserId { get; init; }
 
-    public int? UpdatedUserId { get; set; }
+    public DateTime CreatedDateUtc { get; init; }
 
-    public DateTime? UpdatedDateUtc { get; set; }
+    public int? UpdatedUserId { get; init; }
 
-    public bool IsDeleted { get; set; }
+    public DateTime? UpdatedDateUtc { get; init; }
 
-    public int? DeletedUserId { get; set; }
+    public bool IsDeleted { get; init; }
 
-    public DateTime? DeletedDateUtc { get; set; }
+    public int? DeletedUserId { get; init; }
+
+    public DateTime? DeletedDateUtc { get; init; }
 }

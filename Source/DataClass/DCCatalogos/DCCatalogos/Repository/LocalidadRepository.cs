@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using BizCatalogos.Entities;
 using BizCatalogos.Interfaces;
 using BizCore.Results;
@@ -15,6 +16,15 @@ public class LocalidadRepository(AppDbContext dbContext, TimeProvider timeProvid
         ["UX_Localidad_Provincia_Nombre"] = Errors.Catalogos.LocalidadDuplicada
     };
 
+    private static readonly Expression<Func<Models.Localidad, Localidad>> AEntidad = l => new Localidad
+    {
+        Id = l.Id,
+        ProvinciaId = l.ProvinciaId,
+        Nombre = l.Nombre,
+        Activo = l.Activo,
+        RowVersion = l.RowVersion
+    };
+
     private DateTime AhoraUtc => timeProvider.GetUtcNow().UtcDateTime;
 
     private IQueryable<Models.Localidad> SinBaja => dbContext.Localidad.Where(l => !l.IsDeleted);
@@ -24,14 +34,14 @@ public class LocalidadRepository(AppDbContext dbContext, TimeProvider timeProvid
         await SinBaja
             .Where(l => l.ProvinciaId == provinciaId && (l.Activo || incluirInactivas))
             .OrderBy(l => l.Nombre)
-            .Select(l => new Localidad { Id = l.Id, ProvinciaId = l.ProvinciaId, Nombre = l.Nombre, Activo = l.Activo })
+            .Select(AEntidad)
             .ToListAsync(ct);
 
     public async Task<Result<Localidad>> GetByIdAsync(int id, CancellationToken ct)
     {
         var localidad = await SinBaja
             .Where(l => l.Id == id)
-            .Select(l => new Localidad { Id = l.Id, ProvinciaId = l.ProvinciaId, Nombre = l.Nombre, Activo = l.Activo })
+            .Select(AEntidad)
             .FirstOrDefaultAsync(ct);
 
         return localidad is null
@@ -70,6 +80,9 @@ public class LocalidadRepository(AppDbContext dbContext, TimeProvider timeProvid
         if (row is null)
             return Result<Localidad>.Failure(Errors.Catalogos.LocalidadNoEncontrada);
 
+        // La fila se leyó recién: EF tiene que comparar contra la versión que vio quien edita.
+        dbContext.Entry(row).Property(l => l.RowVersion).OriginalValue = localidad.RowVersion;
+
         row.Nombre = localidad.Nombre;
         row.Activo = localidad.Activo;
         row.UpdatedUserId = localidad.UpdatedUserId;
@@ -77,17 +90,18 @@ public class LocalidadRepository(AppDbContext dbContext, TimeProvider timeProvid
         return await GuardarAsync(row, ct);
     }
 
-    public async Task<Result> SoftDeleteAsync(int userId, int id, CancellationToken ct)
+    // ExecuteUpdate no chequea la versión: va a mano en el Where, y 0 filas significa que otro usuario la modificó.
+    public async Task<Result> SoftDeleteAsync(int userId, int id, byte[] rowVersion, CancellationToken ct)
     {
         var ahoraUtc = AhoraUtc;
         var filas = await SinBaja
-            .Where(l => l.Id == id)
+            .Where(l => l.Id == id && l.RowVersion == rowVersion)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.IsDeleted, true)
                 .SetProperty(x => x.DeletedUserId, userId)
                 .SetProperty(x => x.DeletedDateUtc, ahoraUtc), ct);
 
-        return filas == 0 ? Result.Failure(Errors.Catalogos.LocalidadNoEncontrada) : Result.Success();
+        return filas == 0 ? Result.Failure(Errors.Generales.RegistroModificado) : Result.Success();
     }
 
     private async Task<Result<Localidad>> GuardarAsync(Models.Localidad row, CancellationToken ct) =>
@@ -98,6 +112,7 @@ public class LocalidadRepository(AppDbContext dbContext, TimeProvider timeProvid
                 Id = row.Id,
                 ProvinciaId = row.ProvinciaId,
                 Nombre = row.Nombre,
-                Activo = row.Activo
+                Activo = row.Activo,
+                RowVersion = row.RowVersion
             });
 }

@@ -26,10 +26,11 @@ public class LocalidadesTests(ApiFixture api) : PruebaIntegracion(api)
     private async Task<int> CrearAsync(int provinciaId, string nombre) =>
         (await AltaAsync(provinciaId, nombre)).Debe(HttpStatusCode.Created).Id;
 
-    private Task<RespuestaApi> ModificarAsync(int id, string nombre, bool activo = true) =>
-        Api.PutAsync($"{Ruta}/{id}", new { nombre, activo }, Ct);
+    private async Task<RespuestaApi> ModificarAsync(int id, string nombre, bool activo = true, string? rowVersion = null) =>
+        await Api.PutAsync($"{Ruta}/{id}", new { rowVersion = rowVersion ?? await VersionAsync("Localidad", id), nombre, activo }, Ct);
 
-    private Task<RespuestaApi> BajaAsync(int id) => Api.DeleteAsync($"{Ruta}/{id}", Ct);
+    private async Task<RespuestaApi> BajaAsync(int id, string? rowVersion = null) => await Api.DeleteAsync(
+        $"{Ruta}/{id}?rowVersion={Uri.EscapeDataString(rowVersion ?? await VersionAsync("Localidad", id))}", Ct);
 
     private async Task<string?[]> NombresAsync(int provinciaId, string filtro = "") =>
         [.. (await Api.GetAsync($"MIGASOFT/provincias/{provinciaId}/localidades{filtro}", Ct)).Debe(HttpStatusCode.OK).Data
@@ -96,7 +97,24 @@ public class LocalidadesTests(ApiFixture api) : PruebaIntegracion(api)
         (await ModificarAsync(Catalogos.LocalidadId, "")).Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
         (await ModificarAsync(Catalogos.LocalidadId, new string('x', 81))).Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
         // Sin "activo" no se adivina: tomarlo como false la sacaría de las listas sin que nadie lo pida.
-        (await Api.PutAsync($"{Ruta}/{Catalogos.LocalidadId}", new { nombre = "X" }, Ct)).Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
+        (await Api.PutAsync($"{Ruta}/{Catalogos.LocalidadId}",
+            new { rowVersion = await VersionAsync("Localidad", Catalogos.LocalidadId), nombre = "X" }, Ct)).Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
+    }
+
+    [Fact]
+    public async Task Con_una_version_vieja_o_sin_ella_no_se_modifica_ni_se_da_de_baja()
+    {
+        var id = Catalogos.LocalidadId;
+        var vieja = (await Api.GetAsync($"{Ruta}/{id}", Ct)).Debe(HttpStatusCode.OK).Data.GetProperty("rowVersion").GetString()!;
+        var nueva = (await ModificarAsync(id, "Nueva", rowVersion: vieja)).Debe(HttpStatusCode.OK).Data.GetProperty("rowVersion").GetString();
+        nueva.ShouldBe(await VersionAsync("Localidad", id));
+
+        (await ModificarAsync(id, "Vieja", rowVersion: vieja)).Debe(HttpStatusCode.Conflict, "GEN_REGISTRO_MODIFICADO");
+        (await BajaAsync(id, vieja)).Debe(HttpStatusCode.Conflict, "GEN_REGISTRO_MODIFICADO");
+        (await Api.PutAsync($"{Ruta}/{id}", new { nombre = "Sin", activo = true }, Ct)).Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
+        (await Api.DeleteAsync($"{Ruta}/{id}", Ct)).Debe(HttpStatusCode.BadRequest, "GEN_VERSION_REQUERIDA");
+
+        (await Api.EscalarAsync<string>($"SELECT Nombre FROM Localidad WHERE Id = {id} AND IsDeleted = 0", Ct)).ShouldBe("Nueva");
     }
 
     [Fact]

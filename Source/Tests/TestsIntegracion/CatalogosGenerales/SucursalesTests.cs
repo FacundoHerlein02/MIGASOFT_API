@@ -16,10 +16,12 @@ public class SucursalesTests(ApiFixture api) : PruebaArticulo(api)
     private Task<RespuestaApi> AltaSucursalAsync(string codigo, string descripcion, string prefijo) =>
         Api.PostAsync(RutaSucursales, new { codigo, descripcion, prefijo }, Ct);
 
-    private Task<RespuestaApi> ModificarSucursalAsync(int id, string codigo, string descripcion, string prefijo) =>
-        Api.PutAsync($"{RutaSucursales}/{id}", new { codigo, descripcion, prefijo }, Ct);
+    private async Task<RespuestaApi> ModificarSucursalAsync(int id, string codigo, string descripcion, string prefijo, string? rowVersion = null) =>
+        await Api.PutAsync($"{RutaSucursales}/{id}",
+            new { rowVersion = rowVersion ?? await VersionAsync("Sucursal", id), codigo, descripcion, prefijo }, Ct);
 
-    private Task<RespuestaApi> BajaSucursalAsync(int id) => Api.DeleteAsync($"{RutaSucursales}/{id}", Ct);
+    private async Task<RespuestaApi> BajaSucursalAsync(int id, string? rowVersion = null) => await Api.DeleteAsync(
+        $"{RutaSucursales}/{id}?rowVersion={Uri.EscapeDataString(rowVersion ?? await VersionAsync("Sucursal", id))}", Ct);
 
     private async Task<string> GuardadaAsync(int id) => await Api.EscalarAsync<string>(
         $"SELECT Codigo + '|' + Descripcion + '|' + Prefijo + '|' + CAST(IsDeleted AS varchar) FROM Sucursal WHERE Id = {id}", Ct);
@@ -141,6 +143,24 @@ public class SucursalesTests(ApiFixture api) : PruebaArticulo(api)
             "CAT_SUCURSAL_CODIGO_EN_USO", "CAT_SUCURSAL_DESCRIPCION_EN_USO", "CAT_SUCURSAL_PREFIJO_EN_USO");
         (await GuardadaAsync(norte)).ShouldBe("N|Sucursal N|0002|0");
         (await ModificarSucursalAsync(norte, "N", "Sucursal N", "0002")).Debe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Con_una_version_vieja_o_sin_ella_no_se_modifica_ni_se_da_de_baja()
+    {
+        var vieja = (await Api.GetAsync($"{RutaSucursales}/{Catalogos.SucursalId}", Ct)).Debe(HttpStatusCode.OK).Data
+            .GetProperty("rowVersion").GetString()!;
+        var nueva = (await ModificarSucursalAsync(Catalogos.SucursalId, "CEN", "Central", "0001", vieja)).Debe(HttpStatusCode.OK).Data
+            .GetProperty("rowVersion").GetString();
+        nueva.ShouldBe(await VersionAsync("Sucursal", Catalogos.SucursalId));
+
+        (await ModificarSucursalAsync(Catalogos.SucursalId, "VIE", "Vieja", "0001", vieja)).Debe(HttpStatusCode.Conflict, "GEN_REGISTRO_MODIFICADO");
+        (await BajaSucursalAsync(Catalogos.SucursalId, vieja)).Debe(HttpStatusCode.Conflict, "GEN_REGISTRO_MODIFICADO");
+        (await Api.PutAsync($"{RutaSucursales}/{Catalogos.SucursalId}", new { codigo = "X", descripcion = "X", prefijo = "0001" }, Ct))
+            .Debe(HttpStatusCode.BadRequest, "GEN_SOLICITUD_INVALIDA");
+        (await Api.DeleteAsync($"{RutaSucursales}/{Catalogos.SucursalId}", Ct)).Debe(HttpStatusCode.BadRequest, "GEN_VERSION_REQUERIDA");
+
+        (await GuardadaAsync(Catalogos.SucursalId)).ShouldBe("CEN|Central|0001|0");
     }
 
     [Fact]

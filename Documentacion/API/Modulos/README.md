@@ -15,10 +15,10 @@ Cada módulo de negocio es un proyecto `Business/Biz<Área>` (reglas y casos de 
 | Envases | `BizEnvases` | Sí | [Envases.md](Envases.md) |
 | Catálogos e impuestos | `BizCatalogos`, `BizImpuestos` | Sí | [Catalogos.md](Catalogos.md) |
 | Listas de precio | `BizListaPrecio` | Sí | [ListasPrecio.md](ListasPrecio.md) |
-| Facturación | `BizFacturacion` | Todavía no | — |
+| Facturación | `BizFacturacion` | Solo sus catálogos: condiciones, medios de pago, marcas y planes | [Facturacion.md](Facturacion.md) |
 | Tesorería | `BizTesoreria` | Todavía no | — |
 
-Los dos últimos tienen tablas y entidades pero ningún endpoint: se documentan cuando se construyan.
+Tesorería tiene tablas y entidades pero ningún endpoint: se documenta cuando se construya.
 
 ## Quién depende de quién
 
@@ -30,7 +30,7 @@ BizArticulos ─────────► BizDocumentos             (ajustes y
 Todos ────────────────► BizCore                    (Result, errores, puertos genéricos)
 ```
 
-Decidido para cuando se construya: `BizFacturacion` → `BizArticulos` y `BizDocumentos` (el detalle referencia
+Decidido para cuando se construya la emisión: `BizFacturacion` → `BizArticulos` y `BizDocumentos` (el detalle referencia
 artículos y la venta mueve stock), nunca al revés.
 
 `BizCuentasCorrientes` conoce al cliente solo por su `ClienteId`; `BizDocumentos` no referencia a ningún otro `Biz`.

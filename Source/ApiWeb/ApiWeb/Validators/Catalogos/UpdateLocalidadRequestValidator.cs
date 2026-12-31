@@ -8,6 +8,9 @@ public class UpdateLocalidadRequestValidator : AbstractValidator<UpdateLocalidad
 {
     public UpdateLocalidadRequestValidator()
     {
+        RuleFor(r => r.RowVersion)
+            .NotEmpty().WithMessage("Falta la versión de la localidad. Recargá los datos e intentá de nuevo.");
+
         RuleFor(r => r.Nombre)
             .NotEmpty().WithMessage("El nombre de la localidad es obligatorio.")
             .MaximumLength(80).WithMessage("El nombre de la localidad no debe superar los 80 caracteres.");

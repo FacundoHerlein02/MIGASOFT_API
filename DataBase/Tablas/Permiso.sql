@@ -86,6 +86,10 @@ FROM (VALUES
 	('SUCURSALES_ALTA',             'Dar de alta sucursales',                      'Sucursales'),
 	('SUCURSALES_MODIFICAR',        'Modificar sucursales',                        'Sucursales'),
 	('SUCURSALES_BAJA',             'Dar de baja sucursales',                      'Sucursales'),
+	/* Consultarlos no pide permiso. El ABM si, y propio: definen el precio de venta y el interes. */
+	('FINANCIACION_ALTA',           'Dar de alta planes y marcas de tarjeta',      'Financiacion'),
+	('FINANCIACION_MODIFICAR',      'Modificar planes, marcas y el descuento de cada condicion de venta', 'Financiacion'),
+	('FINANCIACION_BAJA',           'Dar de baja planes y marcas de tarjeta',      'Financiacion'),
 	/* Solo para los catalogos de negocio (localidades, tipos de articulo, unidades de medida, etc.). Los de sistema
 	   (monedas, categorias y alicuotas de IVA, tipos de movimiento y de ajuste) no tienen ABM: van solo por script. */
 	('CATALOGOS_ALTA',              'Dar de alta valores de los catalogos',        'Catalogos'),

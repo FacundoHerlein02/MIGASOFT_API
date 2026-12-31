@@ -27,6 +27,10 @@ public partial class Sucursal
 
     public string Prefijo { get; set; } = null!;
 
+    public int? PuntoVentaId { get; set; }
+
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual ICollection<ArticuloKardex> ArticuloKardex { get; set; } = new List<ArticuloKardex>();
 
     public virtual ICollection<ArticuloStock> ArticuloStock { get; set; } = new List<ArticuloStock>();
@@ -40,6 +44,8 @@ public partial class Sucursal
     public virtual ICollection<EnvaseKardex> EnvaseKardex { get; set; } = new List<EnvaseKardex>();
 
     public virtual ICollection<EnvaseStock> EnvaseStock { get; set; } = new List<EnvaseStock>();
+
+    public virtual PuntoVenta? PuntoVenta { get; set; }
 
     public virtual ICollection<SecuenciaNumerica> SecuenciaNumerica { get; set; } = new List<SecuenciaNumerica>();
 

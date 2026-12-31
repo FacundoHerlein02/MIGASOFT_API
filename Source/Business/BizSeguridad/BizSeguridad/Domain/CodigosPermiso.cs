@@ -42,6 +42,11 @@ public static class CodigosPermiso
     public const string SucursalesModificar = "SUCURSALES_MODIFICAR";
     public const string SucursalesBaja = "SUCURSALES_BAJA";
 
+    /// <summary>Planes de financiación, marcas de tarjeta y el descuento de cada condición de venta. Consultarlos no pide permiso.</summary>
+    public const string FinanciacionAlta = "FINANCIACION_ALTA";
+    public const string FinanciacionModificar = "FINANCIACION_MODIFICAR";
+    public const string FinanciacionBaja = "FINANCIACION_BAJA";
+
     /// <summary>ABM de los catálogos de negocio (hoy, localidades). Los de sistema se cargan solo por script.</summary>
     public const string CatalogosAlta = "CATALOGOS_ALTA";
     public const string CatalogosModificar = "CATALOGOS_MODIFICAR";

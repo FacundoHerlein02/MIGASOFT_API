@@ -9,6 +9,10 @@ CREATE TABLE Sucursal
 	/* Prefijo de la numeracion interna: lo usan todos los tipos de documento de la sucursal,
 	   cada tipo con su propio contador. Se carga una vez y no se cambia despues de usarlo. */
 	Prefijo VARCHAR(10) NOT NULL,
+	/* Punto de venta de ARCA con el que factura. Varias sucursales pueden usar el mismo y compartir su
+	   numeracion. NULL = la sucursal no factura. */
+	PuntoVentaId INT NULL,
+	RowVersion ROWVERSION NOT NULL,
 	CreateUserId INT NOT NULL,
     CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_Sucursal_CreatedDate DEFAULT SYSUTCDATETIME(),
     UpdatedUserId INT NULL,
@@ -27,6 +31,9 @@ CREATE TABLE Sucursal
 
     CONSTRAINT FK_Sucursal_DeletedUser
     FOREIGN KEY (DeletedUserId) REFERENCES Usuario(Id),
+
+    CONSTRAINT FK_Sucursal_PuntoVenta
+    FOREIGN KEY (PuntoVentaId) REFERENCES PuntoVenta(Id),
 
     CONSTRAINT CK_Sucursal_Codigo
     CHECK (LEN(LTRIM(RTRIM(Codigo))) > 0),

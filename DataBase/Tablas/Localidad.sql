@@ -9,6 +9,7 @@ CREATE TABLE Localidad
 	   el mismo nombre tipeado con y sin acento. */
 	Nombre VARCHAR(80) COLLATE Modern_Spanish_CI_AI NOT NULL,
 	Activo BIT NOT NULL CONSTRAINT DF_Localidad_Activo DEFAULT 1,
+	RowVersion ROWVERSION NOT NULL,
 	CreateUserId INT NOT NULL,
 	CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_Localidad_CreatedDate DEFAULT SYSUTCDATETIME(),
 	UpdatedUserId INT NULL,

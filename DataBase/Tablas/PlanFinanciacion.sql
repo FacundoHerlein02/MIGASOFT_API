@@ -1,6 +1,8 @@
 USE MIGASOFT;
 GO
 
+/* Cuantas cuotas, con que interes y cuando vence cada una. Despues del alta solo cambian la descripcion y si esta
+   activo: el pago con tarjeta guarda que plan se uso, no sus cuotas. Otro interes es otro plan. */
 CREATE TABLE PlanFinanciacion
 (
 	Id INT IDENTITY(1,1) NOT NULL,
@@ -15,6 +17,7 @@ CREATE TABLE PlanFinanciacion
 	--cuantos meses entre un vencimiento y el siguiente.
 	MesesEntreVencimientos SMALLINT NOT NULL CONSTRAINT DF_PlanFinanciacion_MesesEntreVencimientos DEFAULT 1,
 	Activo BIT NOT NULL CONSTRAINT DF_PlanFinanciacion_Activo DEFAULT 1,
+	RowVersion ROWVERSION NOT NULL,
 	CreateUserId INT NOT NULL,
 	CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_PlanFinanciacion_CreatedDate DEFAULT SYSUTCDATETIME(),
 	UpdatedUserId INT NULL,
@@ -74,12 +77,12 @@ GO
    Solo el plan base sin interes: sin el, ninguna venta de cuenta corriente opera.
    Los planes con interes los carga el usuario.
    ---------------------------------------------------------------------------- */
---DECLARE @AuditUserId INT = 1;  -- usuario de auditoria del sistema
+DECLARE @AuditUserId INT = 1;  -- usuario de auditoria del sistema
 
---IF NOT EXISTS (SELECT 1 FROM PlanFinanciacion)
---BEGIN
---	INSERT INTO PlanFinanciacion
---		(Descripcion, MarcaTarjetaId, CantidadCuotas, Coeficiente, MesesPrimerVencimiento, MesesEntreVencimientos, Activo, CreateUserId)
---	VALUES
---		('Cuenta Corriente 1 cuota sin interes', NULL, 1, 1.000000, 1, 1, 1, @AuditUserId);
---END
+IF NOT EXISTS (SELECT 1 FROM PlanFinanciacion WHERE MarcaTarjetaId IS NULL AND CantidadCuotas = 1 AND IsDeleted = 0)
+BEGIN
+	INSERT INTO PlanFinanciacion
+		(Descripcion, MarcaTarjetaId, CantidadCuotas, Coeficiente, MesesPrimerVencimiento, MesesEntreVencimientos, Activo, CreateUserId)
+	VALUES
+		('Cuenta Corriente 1 cuota sin interes', NULL, 1, 1.000000, 1, 1, 1, @AuditUserId);
+END

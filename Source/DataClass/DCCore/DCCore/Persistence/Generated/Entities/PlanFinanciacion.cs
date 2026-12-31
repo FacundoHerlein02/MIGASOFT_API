@@ -35,6 +35,8 @@ public partial class PlanFinanciacion
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
 
     public virtual ICollection<ComprobanteMedioPago> ComprobanteMedioPago { get; set; } = new List<ComprobanteMedioPago>();

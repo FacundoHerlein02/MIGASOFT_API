@@ -64,11 +64,13 @@ public class LocalidadesController(
 
     /// <summary>Da de baja (lógica) una localidad. No se puede si la usa algún cliente: en ese caso, desactivarla.</summary>
     /// <param name="id">Id de la localidad.</param>
+    /// <param name="rowVersion">El rowVersion que vino en el GET, codificado para URL.</param>
     [HttpDelete("{id:int}", Name = "DeleteLocalidad")]
     [RequierePermiso(CodigosPermiso.CatalogosBaja)]
-    public async Task<ActionResult> Delete([FromRoute] int id, CancellationToken ct)
+    public async Task<ActionResult> Delete([FromRoute] int id, [FromQuery] byte[]? rowVersion, CancellationToken ct)
     {
-        var resultado = await deleteLocalidadUseCase.ExecuteAsync(new BajaLocalidadCommand(sesionActual.UsuarioId, id), ct);
+        var resultado = await deleteLocalidadUseCase.ExecuteAsync(
+            new BajaLocalidadCommand(sesionActual.UsuarioId, id, rowVersion ?? []), ct);
         return resultado.ToActionResult("Localidad dada de baja.");
     }
 }

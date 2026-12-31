@@ -17,7 +17,8 @@ public static class CatalogosPresenter
         Id = localidad.Id,
         ProvinciaId = localidad.ProvinciaId,
         Nombre = localidad.Nombre,
-        Activo = localidad.Activo
+        Activo = localidad.Activo,
+        RowVersion = localidad.RowVersion
     };
 
     public static IReadOnlyList<LocalidadDTO> PresentLocalidades(IReadOnlyList<Localidad> localidades) =>
@@ -28,9 +29,23 @@ public static class CatalogosPresenter
         Id = sucursal.Id,
         Codigo = sucursal.Codigo,
         Descripcion = sucursal.Descripcion,
-        Prefijo = sucursal.Prefijo
+        Prefijo = sucursal.Prefijo,
+        PuntoVentaId = sucursal.PuntoVentaId,
+        RowVersion = sucursal.RowVersion
     };
 
     public static IReadOnlyList<SucursalDTO> PresentSucursales(IReadOnlyList<Sucursal> sucursales) =>
         [.. sucursales.Select(PresentSucursal)];
+
+    public static PuntoVentaDTO PresentPuntoVenta(PuntoVenta puntoVenta) => new()
+    {
+        Id = puntoVenta.Id,
+        Numero = puntoVenta.Numero,
+        Descripcion = puntoVenta.Descripcion,
+        Activo = puntoVenta.Activo,
+        RowVersion = puntoVenta.RowVersion
+    };
+
+    public static IReadOnlyList<PuntoVentaDTO> PresentPuntosVenta(IReadOnlyList<PuntoVenta> puntosVenta) =>
+        [.. puntosVenta.Select(PresentPuntoVenta)];
 }

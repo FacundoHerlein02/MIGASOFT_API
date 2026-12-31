@@ -45,12 +45,13 @@ public partial class SesionesTests(ApiFixture api) : PruebaSeguridad(api)
         // El denegar individual le gana al grupo.
         Permisos(usuario).ShouldBe(["CLIENTES_VER"]);
 
-        // Del refresh token solo queda su SHA-256, y la sesión dura 12 horas desde el login.
+        // Del refresh token solo queda su SHA-256, y la sesión dura 12 horas desde el login. Las dos fechas se toman con
+        // milisegundos de diferencia: se comparan en segundos, porque DATEDIFF en minutos cuenta cambios de minuto.
         var refresh = data.GetProperty("refreshToken").GetString()!;
         (await Api.EscalarAsync<int>($"""
             SELECT COUNT(*) FROM UsuarioSesion
             WHERE UsuarioId = {id} AND RefreshTokenHash = HASHBYTES('SHA2_256', CAST('{refresh}' AS VARCHAR(100)))
-              AND DATEDIFF(MINUTE, CreatedDateUtc, ExpiraDateUtc) = 720 AND Cliente = '{ClienteApp}'
+              AND DATEDIFF(SECOND, CreatedDateUtc, ExpiraDateUtc) BETWEEN 43195 AND 43200 AND Cliente = '{ClienteApp}'
             """, Ct)).ShouldBe(1);
         (await DatoAsync<int>("IntentosFallidos", id)).ShouldBe(0);
         (await DatoAsync<DateTime>("UltimoIngresoDateUtc", id)).ShouldBeGreaterThan(DateTime.UtcNow.AddMinutes(-1));

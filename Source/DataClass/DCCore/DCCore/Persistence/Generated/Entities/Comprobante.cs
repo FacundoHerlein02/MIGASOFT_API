@@ -15,7 +15,7 @@ public partial class Comprobante
 
     public decimal Cotizacion { get; set; }
 
-    public int CondicionVentaId { get; set; }
+    public int? CondicionVentaId { get; set; }
 
     public int? PlanFinanciacionId { get; set; }
 
@@ -45,6 +45,8 @@ public partial class Comprobante
 
     public DateOnly? CAEVencimiento { get; set; }
 
+    public virtual ICollection<AutorizacionVenta> AutorizacionVenta { get; set; } = new List<AutorizacionVenta>();
+
     public virtual Cliente Cliente { get; set; } = null!;
 
     public virtual ClienteCuentaCorriente? ClienteCuentaCorriente { get; set; }
@@ -57,7 +59,7 @@ public partial class Comprobante
 
     public virtual ICollection<ComprobanteVencimiento> ComprobanteVencimiento { get; set; } = new List<ComprobanteVencimiento>();
 
-    public virtual CondicionVenta CondicionVenta { get; set; } = null!;
+    public virtual CondicionVenta? CondicionVenta { get; set; }
 
     public virtual Documento IdNavigation { get; set; } = null!;
 

@@ -23,7 +23,8 @@ public class UpdateLocalidadUseCase(ILocalidadRepository localidadRepository)
             ProvinciaId = actual.Value!.ProvinciaId,
             Nombre = comando.Nombre.Trim(),
             Activo = comando.Activo,
-            UpdatedUserId = comando.UserId
+            UpdatedUserId = comando.UserId,
+            RowVersion = comando.RowVersion
         };
 
         return await localidadRepository.ExisteNombreAsync(localidad.ProvinciaId, localidad.Nombre, localidad.Id, ct)

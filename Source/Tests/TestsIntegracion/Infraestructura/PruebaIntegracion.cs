@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Data.SqlClient;
 
 namespace TestsIntegracion.Infraestructura;
 
@@ -50,7 +51,8 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
         return _tokenOperador = await Api.EmitirTokenAsync(Operador, Ct);
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    /// <summary>Una clase que modifica tablas sembradas (Respawn no las limpia) la extiende para dejarlas como estaban.</summary>
+    public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     /// <summary>
     /// Para tablas sembradas, que Respawn no limpia: lo que el test agrega se borra antes (por si una corrida
@@ -70,6 +72,23 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
         }
     }
 
+    /// <summary>Pide un alta mientras otra igual (el insert) está sin confirmar: la validación no la ve y la frena el índice único.</summary>
+    protected async Task ChocarConUnAltaEnCursoAsync(string insert, string ruta, object cuerpo, string error)
+    {
+        await using var conexion = new SqlConnection(Api.Cadena);
+        await conexion.OpenAsync(Ct);
+        await using var enCurso = (SqlTransaction)await conexion.BeginTransactionAsync(Ct);
+        await using (var comando = new SqlCommand(insert, conexion, enCurso))
+            await comando.ExecuteNonQueryAsync(Ct);
+
+        // Pasó la validación y espera en el índice único: si no esperara, el test no estaría probando el choque.
+        var alta = Api.PostAsync(ruta, cuerpo, Ct);
+        (await Task.WhenAny(alta, Task.Delay(TimeSpan.FromSeconds(2), Ct))).ShouldNotBe(alta);
+        await enCurso.CommitAsync(Ct);
+
+        (await alta.WaitAsync(TimeSpan.FromSeconds(10), Ct)).Debe(HttpStatusCode.Conflict, error);
+    }
+
     /// <summary>Alta de un cliente por la API, con una dirección fiscal principal. Devuelve su Id.</summary>
     protected async Task<int> CrearClienteAsync(string codigo, string cuitBase)
     {
@@ -86,6 +105,10 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
 
         return respuesta.Debe(HttpStatusCode.Created).Id;
     }
+
+    /// <summary>La versión guardada de una fila, como la devuelve el GET. De un Id inexistente, una cualquiera.</summary>
+    protected async Task<string> VersionAsync(string tabla, int id) => Convert.ToBase64String(await Api.EscalarAsync<byte[]>(
+        $"SELECT ISNULL((SELECT CAST(RowVersion AS binary(8)) FROM {tabla} WHERE Id = {id}), CAST(1 AS binary(8)))", Ct));
 
     protected async Task BorrarClienteEnLaBaseAsync(int clienteId) =>
         await Api.EjecutarSqlAsync($"UPDATE Cliente SET IsDeleted = 1, DeletedUserId = {Usuario}, DeletedDateUtc = SYSUTCDATETIME() WHERE Id = {clienteId}", Ct);
@@ -106,24 +129,17 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
     /// <summary>
     /// Deja la cuenta corriente con deuda: un comprobante vigente con una cuota sin imputar. Arma con datos reales toda la
     /// cadena que exigen las FK (serie, tipo, documento); la sucursal es la de los catálogos.
-    /// SecuenciaObjeto y TipoComprobante tienen semillas, así que la limpieza no las vacía: sus filas de prueba se
-    /// insertan solo si todavía no existen.
+    /// Es una factura B del punto de venta 1: la serie fiscal es global, sin sucursal ni prefijo.
     /// </summary>
     protected async Task AgregarDeudaAsync(int cuentaId, int clienteId, int monedaId) =>
         await Api.EjecutarSqlAsync($"""
-            DECLARE @objeto smallint, @tipo int, @serie int, @documento int;
-            IF NOT EXISTS (SELECT 1 FROM SecuenciaObjeto WHERE Codigo = 'COMPROBANTE')
-                INSERT SecuenciaObjeto(Codigo, Descripcion, CreateUserId) VALUES ('COMPROBANTE', 'Comprobantes', {Usuario});
-            SELECT @objeto = Id FROM SecuenciaObjeto WHERE Codigo = 'COMPROBANTE';
-            IF NOT EXISTS (SELECT 1 FROM TipoComprobante WHERE Codigo = 'FCPRB')
-                INSERT TipoComprobante(TipoComprobanteGrupoId, Codigo, Descripcion, CreateUserId)
-                VALUES ((SELECT TOP 1 Id FROM TipoComprobanteGrupo ORDER BY Id), 'FCPRB', 'Factura de prueba', {Usuario});
-            SELECT @tipo = Id FROM TipoComprobante WHERE Codigo = 'FCPRB';
-            INSERT SecuenciaNumerica(ObjetoId, TipoComprobanteId, SucursalId, Prefijo, CreateUserId)
-            VALUES (@objeto, @tipo, {Catalogos.SucursalId}, 'PRB', {Usuario});
+            DECLARE @tipo int, @serie int, @documento int;
+            SELECT @tipo = Id FROM TipoComprobante WHERE Codigo = 'FACTB';
+            INSERT SecuenciaNumerica(ObjetoId, TipoComprobanteId, PuntoVenta, CreateUserId)
+            SELECT Id, @tipo, 1, {Usuario} FROM SecuenciaObjeto WHERE Codigo = 'COMPROBANTE';
             SET @serie = SCOPE_IDENTITY();
-            INSERT Documento(TipoComprobanteId, SecuenciaNumericaId, SucursalId, Prefijo, Numero, Fecha, CreateUserId)
-            VALUES (@tipo, @serie, {Catalogos.SucursalId}, 'PRB', 1, '2026-11-01', {Usuario});
+            INSERT Documento(TipoComprobanteId, SecuenciaNumericaId, SucursalId, PuntoVenta, Numero, Fecha, CreateUserId)
+            VALUES (@tipo, @serie, {Catalogos.SucursalId}, 1, 1, '2026-11-01', {Usuario});
             SET @documento = SCOPE_IDENTITY();
             INSERT Comprobante(Id, ClienteId, ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, Total)
             VALUES (@documento, {clienteId}, {cuentaId}, {monedaId}, (SELECT TOP 1 Id FROM CondicionVenta ORDER BY Id), 100);
@@ -149,8 +165,8 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
     protected async Task PagarDeudaAsync(int cuentaId, int clienteQuePagaId) =>
         await Api.EjecutarSqlAsync($"""
             DECLARE @recibo int;
-            INSERT Documento(TipoComprobanteId, SecuenciaNumericaId, SucursalId, Prefijo, Numero, Fecha, CreateUserId)
-            SELECT TOP 1 d.TipoComprobanteId, d.SecuenciaNumericaId, d.SucursalId, d.Prefijo,
+            INSERT Documento(TipoComprobanteId, SecuenciaNumericaId, SucursalId, PuntoVenta, Numero, Fecha, CreateUserId)
+            SELECT TOP 1 d.TipoComprobanteId, d.SecuenciaNumericaId, d.SucursalId, d.PuntoVenta,
                    (SELECT MAX(Numero) + 1 FROM Documento), '2026-11-15', {Usuario}
             FROM Documento d JOIN Comprobante c ON c.Id = d.Id
             WHERE c.ClienteCuentaCorrienteId = {cuentaId};

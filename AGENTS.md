@@ -79,16 +79,22 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 ### Catálogos de sistema — solo por script
 
 - Un **catálogo de sistema** es uno cuyos valores lee el código o una regla: hoy las monedas, las categorías y
-  alícuotas de IVA, los tipos de movimiento de envase (su `Impacto` `S`/`R`) y los tipos de ajuste de stock (el grupo
-  `AJUSTES_STOCK`). Cambiarle un
+  alícuotas de IVA, los tipos de movimiento de envase (su `Impacto` `S`/`R`), los tipos de ajuste de stock (el grupo
+  `AJUSTES_STOCK`), las condiciones de venta y los medios de pago. Cambiarle un
   valor cambia el stock, las deudas o los comprobantes en silencio, y ningún permiso protege de eso (el administrador lo
   tiene igual).
 - **Nunca tienen ABM ni endpoints de escritura**: se cargan y se cambian solo con un script versionado en `DataBase/`,
-  igual que `Permiso` y `Opcion`. La API solo los lee (con token, sin permiso).
-- Los **catálogos de negocio** (localidades, que ya tiene ABM, tipos de artículo, unidades de medida y los que vengan: bancos, marcas de tarjeta…) sí
+  igual que `Permiso` y `Opcion`. La API solo los lee (con token, sin permiso). Única excepción, decidida por el usuario:
+  `CondicionVenta.DescuentoPorcentaje`, que cambia seguido y se edita con `FINANCIACION_MODIFICAR`.
+- Los **catálogos de negocio** (localidades, que ya tiene ABM, tipos de artículo, unidades de medida y los que vengan, como bancos) sí
   pueden tener ABM, y su escritura pide `CATALOGOS_ALTA` / `CATALOGOS_MODIFICAR` / `CATALOGOS_BAJA` (ya sembrados).
 - **Sucursal** no es un catálogo más: su prefijo numera documentos. Tiene ABM con permisos propios (`SUCURSALES_*`), el
   prefijo no cambia desde que emitió el primer documento y no se da de baja con stock.
+- **PuntoVenta** tampoco: es el número de ARCA que numera los comprobantes fiscales. Usa los permisos `SUCURSALES_*`, su
+  número no se repite nunca y no cambia desde que numeró. Cada sucursal dice cuál usa, y varias pueden compartirlo.
+- **MarcaTarjeta** y **PlanFinanciacion** tienen ABM con permisos propios (`FINANCIACION_*`). Plan propio (sin marca) hay uno
+  solo por cantidad de cuotas. De un plan solo cambian la descripción y si está activo: las ventas apuntan al plan, así que
+  otro interés es otro plan. Nunca agregues la modificación del coeficiente ni de las cuotas.
 - Antes de armar el ABM de un catálogo, verificá que el código no dependa de sus valores. Si depende, es de sistema.
 
 ## 3. Comandos
@@ -104,7 +110,7 @@ dotnet format style Source/MIGASOFT_API/MIGASOFT_API.slnx --verify-no-changes
 
 - Scaffold DB-first (regenera `AppDbContext` y `Generated/Entities`): el comando exacto está en
   `Documentacion/DbFirst_Scaffold.txt`.
-- SDK .NET 10 (verificado con 10.0.402). `global.json` **no** fija el SDK: solo activa Microsoft.Testing.Platform
+- SDK .NET 10 o posterior (verificado con 10.0.402 y 11.0.101); el código compila a `net10.0`. `global.json` **no** fija el SDK: solo activa Microsoft.Testing.Platform
   para `dotnet test` (xUnit v3 lo exige en .NET 10). No le agregues una sección `sdk`.
 - La salida de compilación va a `bin/` en la raíz vía `root.marker`: no la muevas ni la versiones.
 - Swagger solo en Development: `https://localhost:7137/swagger`. Para probar un endpoint: login en `POST MIGASOFT/sesiones`,
@@ -180,13 +186,13 @@ Un repositorio implementa solo los puertos que necesita y se registra una vez, e
 
 | Módulo | Qué posee |
 |---|---|
-| `BizCatalogos` | Catálogos transversales: Moneda, Sucursal, Provincia, Localidad |
+| `BizCatalogos` | Catálogos transversales: Moneda, Sucursal, PuntoVenta, Provincia, Localidad |
 | `BizClientes` | Ficha del cliente: Cliente, ClienteDireccion, ClienteContacto y sus tipos |
 | `BizDocumentos` | La identidad y la numeración de todo documento: Documento (cabecera común), TipoComprobante, TipoComprobanteGrupo, SecuenciaObjeto, SecuenciaNumerica |
 | `BizArticulos` | Articulo, ArticuloCodigo, ArticuloTipo, UnidadMedida, y el stock general: ArticuloStock, ArticuloKardex |
 | `BizImpuestos` | AlicuotaIVA, CategoriaIVA |
 | `BizListaPrecio` | ListaPrecio, ListaPrecioDetalle, ClienteListaPrecio |
-| `BizEnvases` | Envase, EnvaseStock, EnvaseKardex, ClienteEnvaseSaldo |
+| `BizEnvases` | Envase, EnvaseStock, EnvaseKardex, EnvaseKardexTipoMov, ClienteEnvaseSaldo |
 | `BizFacturacion` | El comprobante de clientes y **cómo se cobra**: Comprobante, ComprobanteDetalle, ComprobanteCAE, ComprobanteMedioPago, TipoMedioPago, MarcaTarjeta, PlanFinanciacion, CondicionVenta |
 | `BizCuentasCorrientes` | La deuda: ClienteCuentaCorriente, ClienteCuentaCorrienteAutorizado, ComprobanteVencimiento, Imputacion, TasaMora |
 | `BizTesoreria` | El instrumento físico y su recorrido: Banco, Cheque, ChequeKardex, ChequeKardexTipoMov |
@@ -197,7 +203,8 @@ Prueba: un cheque existe aunque no haya comprobante (Tesorería); un `Comprobant
 comprobante (Facturación).
 
 **Dependencias entre módulos `Biz`:** están permitidas, pero **siempre en un solo sentido**: nunca un ciclo.
-Hoy existe `BizClientes` → `BizCuentasCorrientes` (el alta de cliente crea su cuenta corriente). Por eso
+Hoy existen dos: `BizArticulos` → `BizDocumentos` (ajustes y transferencias emiten documentos) y
+`BizClientes` → `BizCuentasCorrientes` (el alta de cliente crea su cuenta corriente). Por eso
 `BizCuentasCorrientes` **nunca** referencia `BizClientes`: conoce al cliente solo por su `ClienteId`.
 Antes de agregar una referencia nueva entre módulos, verificá que no cierre un ciclo.
 
@@ -215,9 +222,21 @@ compartido por todos sus tipos de documento, y cada tipo tiene su propio contado
 objeto no corta por año (`MOVIMIENTO_STOCK`), y el año del documento si corta (así el contador puede volver a 1 cada año).
 Nadie crea series a mano: `EmisorDocumentos` (`BizDocumentos`) busca o crea la serie, toma el número con un `UPDATE`
 atómico y guarda el `Documento`, dentro de la transacción del caso de uso que emite (si se deshace, el número no se pierde).
-El bloqueo es de una sola fila: solo esperan dos emisiones de la misma serie, nunca dos sucursales. Si el número tomado
+El bloqueo es de una sola fila: solo esperan dos emisiones de la misma serie (en la interna, nunca dos sucursales). Si el número tomado
 ya existe (contador desincronizado), devuelve `DOC_NUMERO_EN_USO` (409) y el que emite deshace todo: el número nunca se
 saltea solo.
+
+**Numeración fiscal** (facturas y notas, objeto `COMPROBANTE`): la emite el mismo `EmisorDocumentos`, con un contador por
+punto de venta y tipo, común a todas las sucursales y sin corte por año. ARCA no admite huecos ni fechas que vuelvan
+atrás, así que con el contador bloqueado se compara con el último documento grabado: si el número no es el siguiente →
+`DOC_NUMERACION_DESINCRONIZADA` (409); si la fecha es anterior → `DOC_FECHA_ANTERIOR`. Una fecha
+futura también se rechaza (`DOC_FECHA_FUTURA`): trabaría la serie hasta ese día. Nunca aflojes esa comparación ni
+"arregles" el contador desde el código. Reglas para no romperla:
+- Un número se toma siempre dentro de una transacción (si no, `TomarNumeroAsync` lanza), y esa transacción es corta: las
+  sucursales que comparten punto de venta se esperan. Nada de llamadas externas adentro.
+- La emisión comparte la fila de `PuntoVenta` hasta el commit (`REPEATABLEREAD`) y cambiarle el número la toma exclusiva
+  (`XLOCK`). La base usa `READ_COMMITTED_SNAPSHOT`: una lectura común, o un `UPDLOCK`, no espera a la emisión en curso.
+- **Una factura emitida nunca se anula ni se borra: se corrige con una nota de crédito**, tenga CAE o no.
 
 **Stock general:** todo lo que mueve mercadería pasa por `RegistradorStock` (`BizArticulos`), dentro de la transacción
 de quien lo llama: escribe el kardex y actualiza `ArticuloStock` (crea la fila si suma y no existe; si resta, solo con
@@ -231,7 +250,7 @@ bloqueo: **toda operación que mueve stock de varias sucursales lo hace en orden
 en orden de `ArticuloId`), nunca de origen a destino. Si no, una 1→2 y una 2→1 simultáneas se esperan una a la otra y
 SQL Server mata una (deadlock, error 1205 → 500). Lo prueban los tests de `ConcurrenciaStockTests`.
 
-**Seguridad** (`BizSeguridad`, en construcción por etapas):
+**Seguridad** (`BizSeguridad`, terminada; falta solo el MFA, ver §9):
 - **Usuario**: el `Id` 1 es `SISTEMA` (`UsuarioSistema.Id`), autor de las semillas y de los comandos de consola;
   nunca tiene clave ni inicia sesión.
   `NombreUsuario` es único entre todas las filas: el de un usuario dado de baja no se reutiliza. Un administrador puede
@@ -380,12 +399,11 @@ SQL Server mata una (deadlock, error 1205 → 500). Lo prueban los tests de `Con
     filtrado de "principal", el repositorio usa **dos** `SaveChanges` dentro de la transacción: primero desmarca y da de baja,
     después modifica e inserta. SQL valida el índice sentencia por sentencia. Ver `ClienteRepository.UpdateAsync`.
 - **Concurrencia optimista (`RowVersion`)**: columna `ROWVERSION` solo en las raíces de agregado que se editan desde una
-  pantalla (`Cliente`, `Envase`, `Articulo`, `ListaPrecio`) y en hijos que se editan de a uno (`ListaPrecioDetalle`,
+  pantalla (`Cliente`, `Envase`, `Articulo`, `ListaPrecio`, `Usuario`, `Grupo`, `Sucursal`, `PuntoVenta`, `Localidad`,
+  `CondicionVenta`, `MarcaTarjeta`, `PlanFinanciacion`) y en hijos que se editan de a uno (`ListaPrecioDetalle`,
   `ClienteCuentaCorriente`, `ClienteCuentaCorrienteAutorizado`). Si un hijo con versión propia también se edita desde el
   PUT de la raíz, el request lleva la versión de cada hijo y el repositorio la compara fila por fila. Nunca en
   tablas de solo inserción (kardex, imputaciones) ni en contadores con `UPDATE` atómico (`EnvaseStock`, `ClienteEnvaseSaldo`).
-  - `Sucursal` y `Localidad` se editan sin versión porque sus tablas no tienen la columna: queda el último cambio. Está
-    anotado como deuda en `HOJA_DE_RUTA.md`.
   - El GET devuelve la versión y el PUT o el DELETE la reciben. Sin versión → `Errors.Generales.VersionRequerida` (400).
   - Como la fila se carga fresca en cada request, antes del `SaveChanges` asigná
     `Entry(row).Property(x => x.RowVersion).OriginalValue = versionDeLaUI`. Si no, EF nunca detecta el choque.
@@ -419,8 +437,8 @@ Es la fuente de verdad. **Nunca** armes un `AppError` suelto en un caso de uso, 
 | `Type` | Define el status HTTP (tabla de abajo) |
 | `Message` | En español, para mostrar al usuario. Puede cambiar sin romper a nadie |
 
-**Prefijos por área**: `GEN_` (generales), `CLI_` (Clientes), `CCT_` (Cuentas corrientes), `ENV_` (Envases), `ART_` (Artículos), `CAT_` (Catálogos), `LPR_` (Listas de precio), `DOC_` (Documentos y numeración), `SEG_` (Seguridad). Un área nueva agrega su clase anidada en
-`Errors` con su prefijo (p. ej. `Errors.Facturacion` → `FAC_`).
+**Prefijos por área**: `GEN_` (generales), `CLI_` (Clientes), `CCT_` (Cuentas corrientes), `ENV_` (Envases), `ART_` (Artículos), `CAT_` (Catálogos), `LPR_` (Listas de precio), `DOC_` (Documentos y numeración), `FAC_` (Facturación), `SEG_` (Seguridad). Un área nueva agrega su clase anidada en
+`Errors` con su prefijo (p. ej. `Errors.Tesoreria` → `TES_`).
 
 **`ErrorType` → HTTP** (lo traduce `ApiWeb/Extensions/ResultExtensions.ToActionResult`):
 
@@ -596,7 +614,9 @@ no coincide con el código, corregilo en el mismo cambio y anotalo en el Changel
 → **documentación**: índice del doc del módulo, códigos de error nuevos y Changelog (§7.1).
 
 **Cambiar el esquema de la base** — DB-first, no hay migraciones EF:
-1. Script en `DataBase/Tablas/<Tabla>.sql` y aplicarlo a la base.
+1. Script en `DataBase/Tablas/<Tabla>.sql` (el esquema completo, para una base nueva) y, si cambia una tabla que ya existe,
+   `DataBase/Cambios/<fecha>_<tema>.sql`, que actualiza una base existente sin borrar datos, todo o nada. A la base de
+   desarrollo lo aplica el usuario.
 2. Regenerar con el comando de `Documentacion/DbFirst_Scaffold.txt`.
 3. Actualizar la entidad Biz espejo (§5) y los `Select` que la usan.
 4. Correr los tests: la base `MIGASOFT_Tests` se recrea sola con el script nuevo. Si una tabla nueva referencia a otra
@@ -644,7 +664,9 @@ no coincide con el código, corregilo en el mismo cambio y anotalo en el Changel
 
 | Deuda | Dónde | Al tocar ese código |
 |---|---|---|
-| Consultas sin tope (el tracking ya está resuelto: proyectan con `Select`) | `EnvaseRepository.GetAllAsync`, `EnvaseKardexRepository.GetAllMovimientosKardexAsync` | Paginar. Los `Include` de `GetAllMovimientosKardexAsync` sobran: con `Select` EF los ignora |
+| Consultas sin tope (el tracking ya está resuelto: proyectan con `Select`) | `EnvaseRepository.GetAllAsync`, `EnvaseKardexRepository.GetAllMovimientosKardexAsync` y `GetByClienteAsync` | Paginar con `Pagina<T>` y `ReglasPaginacion` |
+| `catch` propio para los choques de versión y de índices únicos, en vez de `Guardado` | `ArticuloRepository`, `ClienteRepository`, `EnvaseRepository` y los de `DCCuentasCorrientes` | Pasarlos a `Guardado` |
+| Errores definidos y sin uso | `Errors.Clientes.NoCreado` y `NoActualizado`, `Errors.Generales.NoEncontrado` | No usarlos en código nuevo: hay errores más precisos |
 | Errores `NotFound` de listas, definidos y sin uso (se conservan para uso futuro) | `Errors.Envases.EnvasesNoEncontrados`, `TiposMovimientoNoEncontrados`, `MovimientosClienteNoEncontrados` | No los uses para responder 404 a una búsqueda vacía: eso es lista vacía. Solo si una regla exige que haya resultados |
 | Entidades Biz mutables (`set` + `= null!`) | `Biz*/Entities` | Al escribir su lógica, pasar a `required`/`init` |
 

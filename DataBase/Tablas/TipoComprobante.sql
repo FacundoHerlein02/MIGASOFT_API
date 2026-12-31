@@ -78,8 +78,7 @@ ON TipoComprobante(TipoComprobanteGrupoId);
 GO
 
 --/* ----------------------------------------------------------------------------
---   SEEDS
---   CodigoARCA: verificar contra el padron de ARCA antes de habilitar el WSFE.
+--   SEEDS PENDIENTES - recibos (cobranza) y remitos: activarlos con su etapa, por Codigo.
 --   Sin "Presupuesto": un presupuesto no es un comprobante inmutable.
 --   ---------------------------------------------------------------------------- */
 --DECLARE @AuditUserId INT = 1;  -- usuario de auditoria del sistema
@@ -90,15 +89,6 @@ GO
 --		(TipoComprobanteGrupoId, Codigo, Descripcion, Abreviatura, CodigoARCA, Letra, Signo, ImpactoStock, Activo, CreateUserId)
 --	SELECT g.Id, v.Codigo, v.Descripcion, v.Abreviatura, v.CodigoARCA, v.Letra, v.Signo, v.ImpactoStock, 1, @AuditUserId
 --	FROM (VALUES
---		('FACTA',  'Factura A',          'FA',  1,    'A', 'D', 'R',    'FACTURAS_CLIENTES'),
---		('FACTB',  'Factura B',          'FB',  6,    'B', 'D', 'R',    'FACTURAS_CLIENTES'),
---		('FACTC',  'Factura C',          'FC',  11,   'C', 'D', 'R',    'FACTURAS_CLIENTES'),
---		('NCA',    'Nota de Credito A',  'NCA', 3,    'A', 'C', 'S',    'NOTAS_CREDITO_CLIENTES'),
---		('NCB',    'Nota de Credito B',  'NCB', 8,    'B', 'C', 'S',    'NOTAS_CREDITO_CLIENTES'),
---		('NCC',    'Nota de Credito C',  'NCC', 13,   'C', 'C', 'S',    'NOTAS_CREDITO_CLIENTES'),
---		('NDA',    'Nota de Debito A',   'NDA', 2,    'A', 'D', NULL,   'NOTAS_DEBITO_CLIENTES'),
---		('NDB',    'Nota de Debito B',   'NDB', 7,    'B', 'D', NULL,   'NOTAS_DEBITO_CLIENTES'),
---		('NDC',    'Nota de Debito C',   'NDC', 12,   'C', 'D', NULL,   'NOTAS_DEBITO_CLIENTES'),
 --		('RECA',   'Recibo A',           'RA',  4,    'A', 'C', NULL,   'RECIBOS_CLIENTES'),
 --		('RECB',   'Recibo B',           'RB',  9,    'B', 'C', NULL,   'RECIBOS_CLIENTES'),
 --		('RECC',   'Recibo C',           'RC',  15,   'C', 'C', NULL,   'RECIBOS_CLIENTES'),
@@ -111,9 +101,8 @@ GO
 
 /* ----------------------------------------------------------------------------
    SEEDS - documentos internos de stock. No se declaran a ARCA ni afectan saldos.
-   Se insertan fila por fila (por Codigo) y no con "si la tabla esta vacia": asi el
-   bloque de facturas de arriba se puede activar despues sin chocar con estas filas
-   (al activarlo, cambiar su guarda por la misma condicion por Codigo).
+   Se insertan fila por fila (por Codigo) y no con "si la tabla esta vacia": asi se
+   pueden sumar tipos y volver a correr la semilla.
    ---------------------------------------------------------------------------- */
 DECLARE @AuditUserId INT = 1;  -- usuario de auditoria del sistema
 
@@ -128,4 +117,30 @@ FROM (VALUES
 	('TRE', 'Transferencia entrada', 'TRE', 'S', 'TRANSFERENCIAS_STOCK')
 ) AS v (Codigo, Descripcion, Abreviatura, ImpactoStock, Grupo)
 JOIN TipoComprobanteGrupo g ON g.Codigo = v.Grupo
+WHERE NOT EXISTS (SELECT 1 FROM TipoComprobante t WHERE t.Codigo = v.Codigo AND t.IsDeleted = 0);
+
+GO
+
+/* ----------------------------------------------------------------------------
+   SEEDS - comprobantes fiscales de clientes, con su codigo de ARCA.
+   Una nota de credito por devolucion y una por importe son el mismo tipo: comparten
+   codigo y numeracion. Si devuelve stock lo dice Comprobante.AfectaStock.
+   ---------------------------------------------------------------------------- */
+DECLARE @AuditUserId INT = 1;  -- usuario de auditoria del sistema
+
+INSERT INTO TipoComprobante
+	(TipoComprobanteGrupoId, Codigo, Descripcion, Abreviatura, CodigoARCA, Letra, Signo, ImpactoStock, Activo, CreateUserId)
+SELECT g.Id, v.Codigo, v.Descripcion, v.Abreviatura, v.CodigoARCA, v.Letra, v.Signo, v.ImpactoStock, 1, @AuditUserId
+FROM (VALUES
+	('FACTA', 'Factura A',         'FA',  1,  'A', 'D', 'R',  'FACTURAS_CLIENTES'),
+	('FACTB', 'Factura B',         'FB',  6,  'B', 'D', 'R',  'FACTURAS_CLIENTES'),
+	('FACTC', 'Factura C',         'FC',  11, 'C', 'D', 'R',  'FACTURAS_CLIENTES'),
+	('NCA',   'Nota de Credito A', 'NCA', 3,  'A', 'C', 'S',  'NOTAS_CREDITO_CLIENTES'),
+	('NCB',   'Nota de Credito B', 'NCB', 8,  'B', 'C', 'S',  'NOTAS_CREDITO_CLIENTES'),
+	('NCC',   'Nota de Credito C', 'NCC', 13, 'C', 'C', 'S',  'NOTAS_CREDITO_CLIENTES'),
+	('NDA',   'Nota de Debito A',  'NDA', 2,  'A', 'D', NULL, 'NOTAS_DEBITO_CLIENTES'),
+	('NDB',   'Nota de Debito B',  'NDB', 7,  'B', 'D', NULL, 'NOTAS_DEBITO_CLIENTES'),
+	('NDC',   'Nota de Debito C',  'NDC', 12, 'C', 'D', NULL, 'NOTAS_DEBITO_CLIENTES')
+) AS v (Codigo, Descripcion, Abreviatura, CodigoARCA, Letra, Signo, ImpactoStock, Grupo)
+JOIN TipoComprobanteGrupo g ON g.Codigo = v.Grupo AND g.IsDeleted = 0
 WHERE NOT EXISTS (SELECT 1 FROM TipoComprobante t WHERE t.Codigo = v.Codigo AND t.IsDeleted = 0);

@@ -27,6 +27,8 @@ public partial class Localidad
 
     public DateTime? DeletedDateUtc { get; set; }
 
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual ICollection<ClienteDireccion> ClienteDireccion { get; set; } = new List<ClienteDireccion>();
 
     public virtual Usuario CreateUser { get; set; } = null!;

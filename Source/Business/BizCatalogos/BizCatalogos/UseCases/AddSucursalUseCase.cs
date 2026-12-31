@@ -16,10 +16,11 @@ public class AddSucursalUseCase(ISucursalRepository sucursalRepository, Validado
             Codigo = comando.Codigo.Trim(),
             Descripcion = comando.Descripcion.Trim(),
             Prefijo = comando.Prefijo.Trim(),
+            PuntoVentaId = comando.PuntoVentaId,
             CreateUserId = comando.UserId
         };
 
-        var notificacion = await validador.ValidarUnicosAsync(sucursal, excluirId: null, ct);
+        var notificacion = await validador.ValidarAsync(sucursal, actual: null, ct);
 
         // Si dos altas iguales llegan a la vez, el índice único frena la segunda y el repositorio devuelve 409.
         return notificacion.TieneErrores

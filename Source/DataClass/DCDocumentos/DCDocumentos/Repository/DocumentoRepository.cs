@@ -33,8 +33,31 @@ public class DocumentoRepository(AppDbContext dbContext, TimeProvider timeProvid
     public Task<string?> GetPrefijoSucursalAsync(int sucursalId, CancellationToken ct) =>
         dbContext.Sucursal.Where(s => s.Id == sucursalId).Select(s => s.Prefijo).FirstOrDefaultAsync(ct);
 
-    public async Task<NumeroTomado> TomarNumeroAsync(int userId, SerieInterna serie, CancellationToken ct)
+    // La base usa READ_COMMITTED_SNAPSHOT: sin la marca, esta lectura no bloquearía nada. Con REPEATABLEREAD la fila queda
+    // compartida hasta el commit (ver también PuntoVentaRepository.GetByIdBloqueadoAsync).
+    public Task<PuntoVentaSucursal?> GetPuntoVentaCompartidoAsync(int sucursalId, CancellationToken ct) =>
+        dbContext.PuntoVenta
+            .FromSql($"""
+                SELECT p.* FROM Sucursal s JOIN PuntoVenta p WITH (REPEATABLEREAD, ROWLOCK) ON p.Id = s.PuntoVentaId
+                WHERE s.Id = {sucursalId}
+                """)
+            .Select(p => new PuntoVentaSucursal(p.Numero, p.Activo && !p.IsDeleted))
+            .FirstOrDefaultAsync(ct);
+
+    // Prefijo y Anio van en el filtro para usar entero UX_Documento_Tipo_Serie_Numero.
+    public Task<UltimoEmitido?> GetUltimoFiscalAsync(int tipoComprobanteId, short puntoVenta, CancellationToken ct) =>
+        dbContext.Documento
+            .Where(d => d.TipoComprobanteId == tipoComprobanteId && d.PuntoVenta == puntoVenta && d.Prefijo == null && d.Anio == 0)
+            .OrderByDescending(d => d.Numero)
+            .Select(d => new UltimoEmitido(d.Numero, d.Fecha))
+            .FirstOrDefaultAsync(ct);
+
+    public async Task<NumeroTomado> TomarNumeroAsync(int userId, SerieNumeracion serie, CancellationToken ct)
     {
+        // Sin transacción, el UPDATE se confirmaría solo: un error posterior dejaría un hueco en la numeración.
+        if (dbContext.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Un número se toma siempre dentro de la transacción del que emite.");
+
         var serieId = await BuscarSerieAsync(serie, ct) ?? await CrearSerieAsync(userId, serie, ct);
         var ahoraUtc = timeProvider.GetUtcNow().UtcDateTime;
 
@@ -88,10 +111,10 @@ public class DocumentoRepository(AppDbContext dbContext, TimeProvider timeProvid
         }
     }
 
-    private Task<int?> BuscarSerieAsync(SerieInterna serie, CancellationToken ct) =>
+    private Task<int?> BuscarSerieAsync(SerieNumeracion serie, CancellationToken ct) =>
         dbContext.SecuenciaNumerica
             .Where(s => s.ObjetoId == serie.ObjetoId && s.TipoComprobanteId == serie.TipoComprobanteId
-                && s.SucursalId == serie.SucursalId && s.Anio == serie.Anio && s.PuntoVenta == null
+                && s.SucursalId == serie.SucursalId && s.Anio == serie.Anio && s.PuntoVenta == serie.PuntoVenta
                 && s.Prefijo == serie.Prefijo && !s.IsDeleted)
             .Select(s => (int?)s.Id)
             .FirstOrDefaultAsync(ct);
@@ -100,7 +123,7 @@ public class DocumentoRepository(AppDbContext dbContext, TimeProvider timeProvid
     /// Crea la serie la primera vez que se usa. Si otra emisión la creó al mismo tiempo, el índice único frena esta
     /// (después de esperar a que la otra confirme) y se usa la que quedó.
     /// </summary>
-    private async Task<int> CrearSerieAsync(int userId, SerieInterna serie, CancellationToken ct)
+    private async Task<int> CrearSerieAsync(int userId, SerieNumeracion serie, CancellationToken ct)
     {
         var model = new Models.SecuenciaNumerica
         {
@@ -108,6 +131,7 @@ public class DocumentoRepository(AppDbContext dbContext, TimeProvider timeProvid
             TipoComprobanteId = serie.TipoComprobanteId,
             SucursalId = serie.SucursalId,
             Anio = serie.Anio,
+            PuntoVenta = serie.PuntoVenta,
             Prefijo = serie.Prefijo,
             CreateUserId = userId,
             CreatedDateUtc = timeProvider.GetUtcNow().UtcDateTime

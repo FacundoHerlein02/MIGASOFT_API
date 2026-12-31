@@ -56,7 +56,6 @@ GO
 --BEGIN
 --	INSERT INTO SecuenciaObjeto (Codigo, Descripcion, CortaPorAnio, RequierePuntoVenta, Activo, CreateUserId)
 --	VALUES
---		('COMPROBANTE',        'Comprobantes',             0, 1, 1, @AuditUserId),
 --		('RETENCION',          'Retenciones',              1, 0, 1, @AuditUserId),
 --		('ASIENTO',            'Asientos contables',       1, 0, 1, @AuditUserId),
 --		('ASIENTO_PASE',       'Pases de asiento',         1, 0, 1, @AuditUserId),
@@ -78,6 +77,8 @@ DECLARE @AuditUserId INT = 1;  -- usuario de auditoria del sistema
 INSERT INTO SecuenciaObjeto (Codigo, Descripcion, CortaPorAnio, RequierePuntoVenta, Activo, CreateUserId)
 SELECT v.Codigo, v.Descripcion, v.CortaPorAnio, v.RequierePuntoVenta, 1, @AuditUserId
 FROM (VALUES
-	('MOVIMIENTO_STOCK', 'Movimientos de stock', 0, 0)
+	('MOVIMIENTO_STOCK', 'Movimientos de stock', 0, 0),
+	/* Fiscal: la numera el punto de venta, por tipo de comprobante, y nunca corta por anio. */
+	('COMPROBANTE',      'Comprobantes',         0, 1)
 ) AS v (Codigo, Descripcion, CortaPorAnio, RequierePuntoVenta)
 WHERE NOT EXISTS (SELECT 1 FROM SecuenciaObjeto s WHERE s.Codigo = v.Codigo AND s.IsDeleted = 0);

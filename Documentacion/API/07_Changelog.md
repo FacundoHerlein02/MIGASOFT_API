@@ -42,6 +42,17 @@ Lo más nuevo arriba. La API no tiene versiones numeradas todavía: cada entrada
   `GEN_SOLICITUD_INVALIDA` y `field` dice cuál es (`Lineas[0]`).
 - **Corregido** La documentación de la paginación nombraba `numeroPagina` y `tamanioPagina`: la respuesta trae `pagina` y
   `tamanio`.
+- **Agregado** ABM de puntos de venta (`MIGASOFT/puntos-venta`), con los permisos `SUCURSALES_*`, y `puntoVentaId` en la
+  sucursal: con cuál factura. Códigos de error `CAT_PUNTO_VENTA_*`.
+- **Cambiado** ⚠️ Modificar o dar de baja una sucursal o una localidad exige `rowVersion` (en el body del `PUT` y en la query
+  del `DELETE`). El GET ahora la devuelve. Si otro usuario la cambió antes: 409 `GEN_REGISTRO_MODIFICADO`.
+- **Cambiado** ⚠️ El `PUT` de una sucursal lleva también `puntoVentaId`: si no viene, la sucursal se queda sin punto de venta.
+- **Agregado** Numeración fiscal por punto de venta y tipo, para Facturación. Códigos de error
+  `DOC_NUMERACION_DESINCRONIZADA`, `DOC_FECHA_ANTERIOR`, `DOC_FECHA_FUTURA`,
+  `DOC_SUCURSAL_SIN_PUNTO_VENTA` y `DOC_PUNTO_VENTA_INACTIVO`.
+- **Agregado** Catálogos de Facturación: consulta de condiciones de venta (`MIGASOFT/condiciones-venta`) y cambio de su
+  descuento, consulta de medios de pago (`MIGASOFT/medios-pago`), y ABM de marcas de tarjeta (`MIGASOFT/marcas-tarjeta`) y de
+  planes de financiación (`MIGASOFT/planes-financiacion`). Permisos `FINANCIACION_*` y códigos de error `FAC_*`.
 - **Agregado** Datos iniciales de monedas (ARS y USD) y de categorías de IVA (RI, MO, EX y CF).
 - **Seguridad** `Microsoft.Bcl.Cryptography` pasa a la 10.0.16: la 10.0.2 tenía una denegación de servicio
   (GHSA-jhxf-6qff-p2jg). El servidor necesita el runtime .NET 10.0.16 o posterior.

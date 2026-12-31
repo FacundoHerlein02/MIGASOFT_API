@@ -1,32 +1,40 @@
 ﻿namespace BizFacturacion.Entities;
 
+/// <summary>Renglón de un comprobante, con sus datos congelados al emitir. No se modifica después.</summary>
 public class ComprobanteDetalle
 {
-    public int Id { get; set; }
+    public int Id { get; init; }
 
-    public int ComprobanteId { get; set; }
+    public int ComprobanteId { get; init; }
 
-    public short Orden { get; set; }
+    public short Orden { get; init; }
 
-    public int ArticuloId { get; set; }
+    /// <summary>Null = renglón de concepto (un interés, un ajuste de precio): no lleva unidad ni mueve stock.</summary>
+    public int? ArticuloId { get; init; }
 
-    public string Descripcion { get; set; } = null!;
+    /// <summary>Unidad del artículo al emitir. Null solo en un renglón de concepto.</summary>
+    public string? UnidadSimbolo { get; init; }
 
-    public decimal Cantidad { get; set; }
+    /// <summary>En una devolución, el renglón de la factura que se devuelve.</summary>
+    public int? DetalleOrigenId { get; init; }
 
-    public decimal PrecioUnitario { get; set; }
+    public required string Descripcion { get; init; }
 
-    public decimal Descuento { get; set; }
+    public decimal Cantidad { get; init; }
 
-    public int AlicuotaIVAId { get; set; }
+    public decimal PrecioUnitario { get; init; }
 
-    public decimal AlicuotaIVA { get; set; }
+    public decimal Descuento { get; init; }
 
-    public decimal Neto { get; set; }
+    public int AlicuotaIVAId { get; init; }
 
-    public decimal IVA { get; set; }
+    public decimal AlicuotaIVA { get; init; }
 
-    public int CreateUserId { get; set; }
+    public decimal Neto { get; init; }
 
-    public DateTime CreatedDateUtc { get; set; }
+    public decimal IVA { get; init; }
+
+    public int CreateUserId { get; init; }
+
+    public DateTime CreatedDateUtc { get; init; }
 }

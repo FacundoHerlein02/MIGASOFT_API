@@ -1,28 +1,40 @@
-﻿namespace BizFacturacion.Entities;
+namespace BizFacturacion.Entities;
 
+/// <summary>
+/// Qué tipo de venta es: define el descuento y si genera deuda. Catálogo de sistema: se carga por script y desde la API
+/// solo cambia el descuento. Cuándo vence cada cuota lo dice el plan de financiación.
+/// </summary>
 public class CondicionVenta
 {
-    public int Id { get; set; }
+    public int Id { get; init; }
 
-    public string Descripcion { get; set; } = null!;
+    /// <summary>Código estable: es el que lee el código. La descripción puede cambiar.</summary>
+    public required string Codigo { get; init; }
 
-    public short DiasVencimiento { get; set; }
+    public required string Descripcion { get; init; }
 
-    public bool RequiereCuentaCorriente { get; set; }
+    /// <summary>Descuento sobre el precio de lista: 15 = 15 % menos.</summary>
+    public decimal DescuentoPorcentaje { get; init; }
 
-    public bool Activo { get; set; }
+    /// <summary>La venta genera cuotas y deuda en la cuenta corriente.</summary>
+    public bool RequiereCuentaCorriente { get; init; }
 
-    public int CreateUserId { get; set; }
+    public bool Activo { get; init; }
 
-    public DateTime CreatedDateUtc { get; set; }
+    /// <summary>Versión de la fila: cambia sola con cada modificación.</summary>
+    public byte[] RowVersion { get; init; } = [];
 
-    public int? UpdatedUserId { get; set; }
+    public int CreateUserId { get; init; }
 
-    public DateTime? UpdatedDateUtc { get; set; }
+    public DateTime CreatedDateUtc { get; init; }
 
-    public bool IsDeleted { get; set; }
+    public int? UpdatedUserId { get; init; }
 
-    public int? DeletedUserId { get; set; }
+    public DateTime? UpdatedDateUtc { get; init; }
 
-    public DateTime? DeletedDateUtc { get; set; }
+    public bool IsDeleted { get; init; }
+
+    public int? DeletedUserId { get; init; }
+
+    public DateTime? DeletedDateUtc { get; init; }
 }

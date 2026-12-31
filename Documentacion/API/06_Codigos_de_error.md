@@ -17,9 +17,10 @@ Todo error que devuelve la API sale de **un único catálogo**:
 | `CLI_` | Clientes |
 | `CCT_` | Cuentas corrientes |
 | `ART_` | Artículos y stock |
-| `CAT_` | Catálogos: sucursales y localidades |
+| `CAT_` | Catálogos: sucursales, puntos de venta y localidades |
 | `LPR_` | Listas de precio |
 | `DOC_` | Documentos y numeración |
+| `FAC_` | Facturación |
 | `ENV_` | Envases |
 
 ## Generales (`GEN_`)
@@ -125,15 +126,19 @@ Todo error que devuelve la API sale de **un único catálogo**:
 
 | Código | Status | Significa |
 |---|---|---|
-| `CAT_REFERENCIA_INEXISTENTE` | 400 | La provincia indicada no existe o está dada de baja |
+| `CAT_REFERENCIA_INEXISTENTE` | 400 | La provincia o el punto de venta indicado no existe, está inactivo o dado de baja |
 | `CAT_SUCURSAL_NO_ENCONTRADA` | 404 | Sucursal inexistente o dada de baja |
+| `CAT_PUNTO_VENTA_NO_ENCONTRADO` | 404 | Punto de venta inexistente o dado de baja |
 | `CAT_LOCALIDAD_NO_ENCONTRADA` | 404 | Localidad inexistente o dada de baja |
 | `CAT_SUCURSAL_CODIGO_EN_USO` | 409 | Ya existe una sucursal con ese código |
 | `CAT_SUCURSAL_DESCRIPCION_EN_USO` | 409 | Ya existe una sucursal con esa descripción |
 | `CAT_SUCURSAL_PREFIJO_EN_USO` | 409 | El prefijo lo usa o lo usó otra sucursal, aunque esté dada de baja (nunca se reutiliza) |
+| `CAT_PUNTO_VENTA_NUMERO_EN_USO` | 409 | El número lo tiene o lo tuvo otro punto de venta, aunque esté dado de baja (nunca se reutiliza) |
 | `CAT_LOCALIDAD_DUPLICADA` | 409 | Ya existe esa localidad en la provincia |
 | `CAT_SUCURSAL_PREFIJO_USADO` | 422 | La sucursal ya numeró documentos: su prefijo no cambia más |
 | `CAT_SUCURSAL_CON_STOCK` | 422 | Tiene stock de artículos o de envases: movelo antes de darla de baja |
+| `CAT_PUNTO_VENTA_NUMERO_USADO` | 422 | El punto de venta ya numeró comprobantes: su número no cambia más |
+| `CAT_PUNTO_VENTA_EN_USO` | 422 | Lo usa una sucursal vigente: asignale otro antes de darlo de baja |
 | `CAT_LOCALIDAD_EN_USO` | 422 | La usa un cliente vigente: desactivala en lugar de darla de baja |
 
 ## Listas de precio (`LPR_`)
@@ -161,6 +166,26 @@ Todo error que devuelve la API sale de **un único catálogo**:
 | Código | Status | Significa |
 |---|---|---|
 | `DOC_NUMERO_EN_USO` | 409 | El número tomado ya existe: la numeración está desincronizada. No se reintenta solo; avisar al administrador |
+| `DOC_NUMERACION_DESINCRONIZADA` | 409 | El próximo número fiscal no es el siguiente al último emitido (contador atrasado o adelantado). Avisar al administrador |
+| `DOC_FECHA_ANTERIOR` | 422 | La fecha es anterior a la del último comprobante de ese tipo y punto de venta |
+| `DOC_FECHA_FUTURA` | 422 | La fecha de un comprobante fiscal es posterior a la de hoy |
+| `DOC_SUCURSAL_SIN_PUNTO_VENTA` | 422 | La sucursal no tiene un punto de venta asignado |
+| `DOC_PUNTO_VENTA_INACTIVO` | 422 | El punto de venta de la sucursal está inactivo |
+
+Los cinco últimos los va a devolver Facturación: todavía no hay un endpoint que emita comprobantes fiscales.
+
+## Facturación (`FAC_`)
+
+| Código | Status | Significa |
+|---|---|---|
+| `FAC_REFERENCIA_INEXISTENTE` | 400 | La marca de tarjeta indicada no existe, está dada de baja o inactiva |
+| `FAC_CONDICION_VENTA_NO_ENCONTRADA` | 404 | Condición de venta inexistente |
+| `FAC_MARCA_TARJETA_NO_ENCONTRADA` | 404 | Marca inexistente o dada de baja |
+| `FAC_PLAN_NO_ENCONTRADO` | 404 | Plan inexistente o dado de baja |
+| `FAC_MARCA_TARJETA_EN_USO` | 409 | Ya existe una marca con esa descripción |
+| `FAC_PLAN_DESCRIPCION_EN_USO` | 409 | Ya existe un plan con esa descripción |
+| `FAC_PLAN_CUOTAS_EN_USO` | 409 | Ya hay un plan propio, activo o no, con esa cantidad de cuotas |
+| `FAC_MARCA_TARJETA_CON_PLANES` | 422 | La marca tiene planes vigentes: darlos de baja primero o desactivar la marca |
 
 ## Envases (`ENV_`)
 

@@ -14,7 +14,8 @@ CREATE TABLE Comprobante
 	MonedaId INT NOT NULL,
 	/* Tipo de cambio congelado al emitir. */
 	Cotizacion DECIMAL(18,6) NOT NULL CONSTRAINT DF_Comprobante_Cotizacion DEFAULT 1,
-	CondicionVentaId INT NOT NULL,
+	/* NULL solo en un recibo: cobra, no vende. Que una factura la lleve lo exige el caso de uso. */
+	CondicionVentaId INT NULL,
 	PlanFinanciacionId INT NULL,
 	/* Congelada del plan al emitir. */
 	CantidadCuotas SMALLINT NOT NULL CONSTRAINT DF_Comprobante_CantidadCuotas DEFAULT 1,

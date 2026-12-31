@@ -1,30 +1,34 @@
-﻿namespace BizFacturacion.Entities;
+namespace BizFacturacion.Entities;
 
+/// <summary>Con qué se paga: efectivo, cheque, transferencia o tarjeta. Catálogo de sistema: solo se carga por script.</summary>
 public class TipoMedioPago
 {
-    public int Id { get; set; }
+    public int Id { get; init; }
 
-    public string Codigo { get; set; } = null!;
+    /// <summary>Código estable: es el que lee el código. La descripción puede cambiar.</summary>
+    public required string Codigo { get; init; }
 
-    public string Descripcion { get; set; } = null!;
+    public required string Descripcion { get; init; }
 
-    public bool EsTarjeta { get; set; }
+    /// <summary>El pago lleva marca de tarjeta y plan.</summary>
+    public bool EsTarjeta { get; init; }
 
-    public bool RequiereReferencia { get; set; }
+    /// <summary>El pago lleva un número de referencia (cupón, transferencia, cheque).</summary>
+    public bool RequiereReferencia { get; init; }
 
-    public bool Activo { get; set; }
+    public bool Activo { get; init; }
 
-    public int CreateUserId { get; set; }
+    public int CreateUserId { get; init; }
 
-    public DateTime CreatedDateUtc { get; set; }
+    public DateTime CreatedDateUtc { get; init; }
 
-    public int? UpdatedUserId { get; set; }
+    public int? UpdatedUserId { get; init; }
 
-    public DateTime? UpdatedDateUtc { get; set; }
+    public DateTime? UpdatedDateUtc { get; init; }
 
-    public bool IsDeleted { get; set; }
+    public bool IsDeleted { get; init; }
 
-    public int? DeletedUserId { get; set; }
+    public int? DeletedUserId { get; init; }
 
-    public DateTime? DeletedDateUtc { get; set; }
+    public DateTime? DeletedDateUtc { get; init; }
 }

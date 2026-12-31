@@ -7,6 +7,7 @@ namespace BizCatalogos.UseCases;
 
 /// <summary>
 /// Modificación de una sucursal. El prefijo es parte del número de sus documentos: desde que emitió el primero, no cambia.
+/// El punto de venta sí puede cambiar: cada comprobante conserva el que tenía al emitirse.
 /// </summary>
 public class UpdateSucursalUseCase(ISucursalRepository sucursalRepository, ValidadorSucursal validador)
 {
@@ -22,10 +23,12 @@ public class UpdateSucursalUseCase(ISucursalRepository sucursalRepository, Valid
             Codigo = comando.Codigo.Trim(),
             Descripcion = comando.Descripcion.Trim(),
             Prefijo = comando.Prefijo.Trim(),
-            UpdatedUserId = comando.UserId
+            PuntoVentaId = comando.PuntoVentaId,
+            UpdatedUserId = comando.UserId,
+            RowVersion = comando.RowVersion
         };
 
-        var notificacion = await validador.ValidarUnicosAsync(sucursal, comando.Id, ct);
+        var notificacion = await validador.ValidarAsync(sucursal, actual.Value, ct);
         if (sucursal.Prefijo != actual.Value!.Prefijo && await sucursalRepository.TieneNumeracionAsync(comando.Id, ct))
             notificacion.Agregar(Errors.Catalogos.SucursalPrefijoUsado);
 

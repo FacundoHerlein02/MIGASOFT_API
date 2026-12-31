@@ -10,6 +10,9 @@ public class Localidad
 
     public bool Activo { get; init; }
 
+    /// <summary>Versión de la fila: cambia sola con cada modificación.</summary>
+    public byte[] RowVersion { get; init; } = [];
+
     public int CreateUserId { get; init; }
 
     public DateTime CreatedDateUtc { get; init; }

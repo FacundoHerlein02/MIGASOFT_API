@@ -37,6 +37,8 @@
 	<ProjectReference Include="..\..\DataClass\DCDocumentos\DCDocumentos\DCDocumentos.csproj" />
 	<ProjectReference Include="..\..\Business\BizSeguridad\BizSeguridad\BizSeguridad.csproj" />
 	<ProjectReference Include="..\..\DataClass\DCSeguridad\DCSeguridad\DCSeguridad.csproj" />
+	<ProjectReference Include="..\..\Business\BizFacturacion\BizFacturacion\BizFacturacion.csproj" />
+	<ProjectReference Include="..\..\DataClass\DCFacturacion\DCFacturacion\DCFacturacion.csproj" />
   </ItemGroup>
 
 </Project>

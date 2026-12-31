@@ -19,7 +19,8 @@ public class Comprobante
 
     public decimal Cotizacion { get; init; }
 
-    public int CondicionVentaId { get; init; }
+    /// <summary>Null = el comprobante no tiene condición de venta (un recibo).</summary>
+    public int? CondicionVentaId { get; init; }
 
     public int? PlanFinanciacionId { get; init; }
 

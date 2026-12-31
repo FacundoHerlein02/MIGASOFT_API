@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using BizCatalogos.Entities;
 using BizCatalogos.Interfaces;
 using BizCatalogos.QueryResults;
@@ -18,6 +19,16 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
         ["UX_Sucursal_Prefijo"] = Errors.Catalogos.SucursalPrefijoEnUso
     };
 
+    private static readonly Expression<Func<Models.Sucursal, Sucursal>> AEntidad = s => new Sucursal
+    {
+        Id = s.Id,
+        Codigo = s.Codigo,
+        Descripcion = s.Descripcion,
+        Prefijo = s.Prefijo,
+        PuntoVentaId = s.PuntoVentaId,
+        RowVersion = s.RowVersion
+    };
+
     private DateTime AhoraUtc => timeProvider.GetUtcNow().UtcDateTime;
 
     private IQueryable<Models.Sucursal> Vigentes => dbContext.Sucursal.Where(s => !s.IsDeleted);
@@ -26,14 +37,14 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
     public async Task<IReadOnlyList<Sucursal>> GetVigentesAsync(CancellationToken ct) =>
         await Vigentes
             .OrderBy(s => s.Codigo)
-            .Select(s => new Sucursal { Id = s.Id, Codigo = s.Codigo, Descripcion = s.Descripcion, Prefijo = s.Prefijo })
+            .Select(AEntidad)
             .ToListAsync(ct);
 
     public async Task<Result<Sucursal>> GetByIdAsync(int id, CancellationToken ct)
     {
         var sucursal = await Vigentes
             .Where(s => s.Id == id)
-            .Select(s => new Sucursal { Id = s.Id, Codigo = s.Codigo, Descripcion = s.Descripcion, Prefijo = s.Prefijo })
+            .Select(AEntidad)
             .FirstOrDefaultAsync(ct);
 
         return sucursal is null
@@ -56,6 +67,9 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
     public Task<bool> TieneNumeracionAsync(int id, CancellationToken ct) =>
         dbContext.SecuenciaNumerica.AnyAsync(n => n.SucursalId == id, ct);
 
+    public Task<bool> ExistePuntoVentaAsync(int puntoVentaId, CancellationToken ct) =>
+        dbContext.PuntoVenta.AnyAsync(p => p.Id == puntoVentaId && p.Activo && !p.IsDeleted, ct);
+
     public async Task<bool> TieneStockAsync(int id, CancellationToken ct) =>
         await dbContext.ArticuloStock.AnyAsync(s => s.SucursalId == id && s.Stock > 0, ct)
         || await dbContext.EnvaseStock.AnyAsync(s => s.SucursalId == id && s.Stock > 0, ct);
@@ -67,6 +81,7 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
             Codigo = sucursal.Codigo,
             Descripcion = sucursal.Descripcion,
             Prefijo = sucursal.Prefijo,
+            PuntoVentaId = sucursal.PuntoVentaId,
             CreateUserId = sucursal.CreateUserId,
             CreatedDateUtc = AhoraUtc
         };
@@ -81,25 +96,30 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
         if (row is null)
             return Result<Sucursal>.Failure(Errors.Catalogos.SucursalNoEncontrada);
 
+        // La fila se leyó recién: EF tiene que comparar contra la versión que vio quien edita.
+        dbContext.Entry(row).Property(s => s.RowVersion).OriginalValue = sucursal.RowVersion;
+
         row.Codigo = sucursal.Codigo;
         row.Descripcion = sucursal.Descripcion;
         row.Prefijo = sucursal.Prefijo;
+        row.PuntoVentaId = sucursal.PuntoVentaId;
         row.UpdatedUserId = sucursal.UpdatedUserId;
         row.UpdatedDateUtc = AhoraUtc;
         return await GuardarAsync(row, ct);
     }
 
-    public async Task<Result> SoftDeleteAsync(int userId, int id, CancellationToken ct)
+    // ExecuteUpdate no chequea la versión: va a mano en el Where, y 0 filas significa que otro usuario la modificó.
+    public async Task<Result> SoftDeleteAsync(int userId, int id, byte[] rowVersion, CancellationToken ct)
     {
         var ahoraUtc = AhoraUtc;
         var filas = await Vigentes
-            .Where(s => s.Id == id)
+            .Where(s => s.Id == id && s.RowVersion == rowVersion)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.IsDeleted, true)
                 .SetProperty(x => x.DeletedUserId, userId)
                 .SetProperty(x => x.DeletedDateUtc, ahoraUtc), ct);
 
-        return filas == 0 ? Result.Failure(Errors.Catalogos.SucursalNoEncontrada) : Result.Success();
+        return filas == 0 ? Result.Failure(Errors.Generales.RegistroModificado) : Result.Success();
     }
 
     private async Task<Result<Sucursal>> GuardarAsync(Models.Sucursal row, CancellationToken ct) =>
@@ -110,6 +130,8 @@ public class SucursalRepository(AppDbContext dbContext, TimeProvider timeProvide
                 Id = row.Id,
                 Codigo = row.Codigo,
                 Descripcion = row.Descripcion,
-                Prefijo = row.Prefijo
+                Prefijo = row.Prefijo,
+                PuntoVentaId = row.PuntoVentaId,
+                RowVersion = row.RowVersion
             });
 }

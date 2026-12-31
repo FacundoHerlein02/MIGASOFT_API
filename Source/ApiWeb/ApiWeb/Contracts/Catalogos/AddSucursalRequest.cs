@@ -9,4 +9,7 @@ public sealed record AddSucursalRequest : IDatosSucursalRequest
 
     /// <summary>Prefijo de su numeración interna (p. ej. 0001). Único para siempre: no se reutiliza ni después de una baja.</summary>
     public string Prefijo { get; init; } = string.Empty;
+
+    /// <summary>Id del punto de venta con el que factura, activo. Opcional: sin él no emite comprobantes fiscales.</summary>
+    public int? PuntoVentaId { get; init; }
 }
