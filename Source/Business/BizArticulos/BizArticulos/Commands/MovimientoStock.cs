@@ -7,5 +7,8 @@ namespace BizArticulos.Commands;
 public sealed record MovimientoStock(
     int DocumentoId, int SucursalId, string Impacto, DateTime FechaMovimiento, IReadOnlyList<LineaStock> Lineas);
 
-/// <summary>Una línea: cantidad en la unidad base del artículo, siempre positiva (el signo lo da el impacto).</summary>
-public sealed record LineaStock(int ArticuloId, decimal Cantidad);
+/// <summary>
+/// Una línea: cantidad en la unidad base del artículo, siempre positiva (el signo lo da el impacto). Renglon es el del
+/// documento que la originó; sin él se numeran en el orden en que vienen.
+/// </summary>
+public sealed record LineaStock(int ArticuloId, decimal Cantidad, short? Renglon = null);

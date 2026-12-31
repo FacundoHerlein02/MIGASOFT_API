@@ -24,5 +24,6 @@ public static class UpdateClienteRequestExtensions
         [.. request.Direcciones.Select(d => d.ToEntity())],
         [.. request.Contactos.Select(c => c.ToEntity())],
         [.. request.CuentasCorrientes.Select(cc =>
-            new CuentaCorrienteModificacion(cc.Id, cc.RowVersion, cc.LimiteCredito, cc.Observaciones, cc.Activo))]);
+            new CuentaCorrienteModificacion(cc.Id, cc.RowVersion, cc.LimiteCredito, cc.Observaciones, cc.Activo))],
+        request.EsConsumidorFinal);
 }

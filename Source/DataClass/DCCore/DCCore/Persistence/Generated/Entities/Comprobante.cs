@@ -27,8 +27,6 @@ public partial class Comprobante
 
     public decimal IVA { get; set; }
 
-    public decimal PercepcionIIBB { get; set; }
-
     public decimal Total { get; set; }
 
     public bool AfectaStock { get; set; }
@@ -44,6 +42,16 @@ public partial class Comprobante
     public string? CAE { get; set; }
 
     public DateOnly? CAEVencimiento { get; set; }
+
+    public Guid? ClaveEmision { get; set; }
+
+    public decimal NetoGravado { get; set; }
+
+    public decimal NoGravado { get; set; }
+
+    public decimal Exento { get; set; }
+
+    public decimal OtrosTributos { get; set; }
 
     public virtual ICollection<AutorizacionVenta> AutorizacionVenta { get; set; } = new List<AutorizacionVenta>();
 

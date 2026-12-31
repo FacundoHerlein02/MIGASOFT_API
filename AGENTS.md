@@ -76,11 +76,22 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 - La moneda de una lista no cambia después del alta. Los precios se editan por lote, todo o nada, cada uno con su
   `RowVersion` y sin tocar la cabecera.
 
+### Invariantes de la factura
+
+- Todos los importes salen de `CalculadoraFactura` (`BizFacturacion/Domain`): el IVA se calcula sobre el total de cada alícuota y los
+  centavos se reparten entre los renglones. Nunca calcules IVA renglón por renglón ni en otro lado.
+- El importe de un pago viene **sin** el interés y se guarda **con** el interés. Los pagos suman el total justo o se rechaza.
+- La misma `ClaveEmision` emite una sola factura (`UX_Comprobante_ClaveEmision`); el pedido repetido devuelve la ya emitida.
+- El cliente consumidor final (`Cliente.EsConsumidorFinal`) es uno solo, de categoría `CF` y **nunca** tiene cuenta corriente ni es
+  autorizado. Su CUIT es el de la empresa: a ARCA no se informa nunca (`ReglasFactura.ResolverReceptor`).
+- Exento o no gravado lleva siempre la alícuota de 0 %.
+- Por ahora solo pesos, sin cheque ni cuenta corriente.
+
 ### Catálogos de sistema — solo por script
 
 - Un **catálogo de sistema** es uno cuyos valores lee el código o una regla: hoy las monedas, las categorías y
   alícuotas de IVA, los tipos de movimiento de envase (su `Impacto` `S`/`R`), los tipos de ajuste de stock (el grupo
-  `AJUSTES_STOCK`), las condiciones de venta y los medios de pago. Cambiarle un
+  `AJUSTES_STOCK`), las condiciones de venta, los medios de pago y los tipos de tributo. Cambiarle un
   valor cambia el stock, las deudas o los comprobantes en silencio, y ningún permiso protege de eso (el administrador lo
   tiene igual).
 - **Nunca tienen ABM ni endpoints de escritura**: se cargan y se cambian solo con un script versionado en `DataBase/`,
@@ -190,7 +201,7 @@ Un repositorio implementa solo los puertos que necesita y se registra una vez, e
 | `BizClientes` | Ficha del cliente: Cliente, ClienteDireccion, ClienteContacto y sus tipos |
 | `BizDocumentos` | La identidad y la numeración de todo documento: Documento (cabecera común), TipoComprobante, TipoComprobanteGrupo, SecuenciaObjeto, SecuenciaNumerica |
 | `BizArticulos` | Articulo, ArticuloCodigo, ArticuloTipo, UnidadMedida, y el stock general: ArticuloStock, ArticuloKardex |
-| `BizImpuestos` | AlicuotaIVA, CategoriaIVA |
+| `BizImpuestos` | AlicuotaIVA, CategoriaIVA, TipoTributo |
 | `BizListaPrecio` | ListaPrecio, ListaPrecioDetalle, ClienteListaPrecio |
 | `BizEnvases` | Envase, EnvaseStock, EnvaseKardex, EnvaseKardexTipoMov, ClienteEnvaseSaldo |
 | `BizFacturacion` | El comprobante de clientes y **cómo se cobra**: Comprobante, ComprobanteDetalle, ComprobanteCAE, ComprobanteMedioPago, TipoMedioPago, MarcaTarjeta, PlanFinanciacion, CondicionVenta |
@@ -203,8 +214,9 @@ Prueba: un cheque existe aunque no haya comprobante (Tesorería); un `Comprobant
 comprobante (Facturación).
 
 **Dependencias entre módulos `Biz`:** están permitidas, pero **siempre en un solo sentido**: nunca un ciclo.
-Hoy existen dos: `BizArticulos` → `BizDocumentos` (ajustes y transferencias emiten documentos) y
-`BizClientes` → `BizCuentasCorrientes` (el alta de cliente crea su cuenta corriente). Por eso
+Hoy existen: `BizArticulos` → `BizDocumentos` (ajustes y transferencias emiten documentos) y `BizImpuestos`;
+`BizClientes` → `BizCuentasCorrientes` (el alta de cliente crea su cuenta corriente) y `BizImpuestos`; `BizFacturacion` →
+`BizArticulos`, `BizDocumentos`, `BizImpuestos` y `BizListaPrecio` (la venta numera, mueve stock y busca precios). Por eso
 `BizCuentasCorrientes` **nunca** referencia `BizClientes`: conoce al cliente solo por su `ClienteId`.
 Antes de agregar una referencia nueva entre módulos, verificá que no cierre un ciclo.
 

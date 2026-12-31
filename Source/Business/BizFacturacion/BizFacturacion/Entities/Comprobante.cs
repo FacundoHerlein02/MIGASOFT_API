@@ -26,13 +26,24 @@ public class Comprobante
 
     public short CantidadCuotas { get; init; }
 
+    /// <summary>Código que manda quien emite: el mismo pedido dos veces emite un solo comprobante.</summary>
+    public Guid? ClaveEmision { get; init; }
+
+    /// <summary>Suma de los renglones sin IVA, antes de los descuentos.</summary>
     public decimal SubTotal { get; init; }
 
     public decimal Descuento { get; init; }
 
+    public decimal NetoGravado { get; init; }
+
+    public decimal NoGravado { get; init; }
+
+    public decimal Exento { get; init; }
+
     public decimal IVA { get; init; }
 
-    public decimal PercepcionIIBB { get; init; }
+    /// <summary>Todos los tributos menos el IVA. El desglose está en DocumentoTributo.</summary>
+    public decimal OtrosTributos { get; init; }
 
     public decimal Total { get; init; }
 

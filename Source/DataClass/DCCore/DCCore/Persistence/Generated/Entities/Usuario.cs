@@ -169,6 +169,8 @@ public partial class Usuario
 
     public virtual ICollection<Documento> DocumentoCreateUser { get; set; } = new List<Documento>();
 
+    public virtual ICollection<DocumentoTributo> DocumentoTributo { get; set; } = new List<DocumentoTributo>();
+
     public virtual ICollection<Envase> EnvaseCreateUser { get; set; } = new List<Envase>();
 
     public virtual ICollection<Envase> EnvaseDeletedUser { get; set; } = new List<Envase>();
@@ -320,6 +322,12 @@ public partial class Usuario
     public virtual ICollection<TipoMedioPago> TipoMedioPagoDeletedUser { get; set; } = new List<TipoMedioPago>();
 
     public virtual ICollection<TipoMedioPago> TipoMedioPagoUpdatedUser { get; set; } = new List<TipoMedioPago>();
+
+    public virtual ICollection<TipoTributo> TipoTributoCreateUser { get; set; } = new List<TipoTributo>();
+
+    public virtual ICollection<TipoTributo> TipoTributoDeletedUser { get; set; } = new List<TipoTributo>();
+
+    public virtual ICollection<TipoTributo> TipoTributoUpdatedUser { get; set; } = new List<TipoTributo>();
 
     public virtual ICollection<UnidadMedida> UnidadMedidaCreateUser { get; set; } = new List<UnidadMedida>();
 

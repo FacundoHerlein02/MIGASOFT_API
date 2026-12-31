@@ -11,7 +11,7 @@ public class DatosUsuarioRequestValidator : AbstractValidator<IDatosUsuarioReque
         // El login: sin espacios ni caracteres que confundan al tipearlo.
         RuleFor(r => r.NombreUsuario)
             .NotEmpty().WithMessage("El nombre de usuario es obligatorio.")
-            .Matches("^[A-Za-z0-9._-]{3,30}$")
+            .Matches(@"^[A-Za-z0-9._-]{3,30}\z")
             .WithMessage("El nombre de usuario lleva de 3 a 30 letras, números, punto, guion o guion bajo, sin espacios.");
 
         RuleFor(r => r.Nombre)

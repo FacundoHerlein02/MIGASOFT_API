@@ -94,4 +94,13 @@ public class ReglasClienteTests
         [Direccion(id: 10)],
         [Contacto(TipoMail, "a@mail.com", id: 20)],
         [new ClienteCuentaCorriente { Id = 30 }]);
+
+    [Theory]
+    [InlineData("CF", false, false, new string[0])]
+    [InlineData(null, false, false, new string[0])]
+    [InlineData("RI", false, false, new[] { "CLI_CONSUMIDOR_FINAL_CATEGORIA" })]
+    [InlineData("CF", true, false, new[] { "CLI_CONSUMIDOR_FINAL_CON_CUENTA" })]
+    [InlineData("EX", true, true, new[] { "CLI_CONSUMIDOR_FINAL_EN_USO", "CLI_CONSUMIDOR_FINAL_CATEGORIA", "CLI_CONSUMIDOR_FINAL_CON_CUENTA" })]
+    public void El_consumidor_final_es_uno_solo_de_su_categoria_y_sin_cuenta(string? categoria, bool conCuenta, bool hayOtro, string[] errores) =>
+        ReglasCliente.ValidarConsumidorFinal(categoria, conCuenta, hayOtro).Errors.Select(e => e.Code).ShouldBe(errores);
 }

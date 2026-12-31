@@ -18,7 +18,7 @@ public abstract class PruebaFinanciacion(ApiFixture api) : PruebaIntegracion(api
     protected const int PlanBaseId = 1;
     protected const int UltimaMarcaSembrada = 5;
 
-    private const string Restaurar = """
+    internal const string Restaurar = """
         DELETE PlanFinanciacion WHERE Id > 1;
         DELETE MarcaTarjeta WHERE Id > 5;
         UPDATE CondicionVenta SET DescuentoPorcentaje = 0, UpdatedUserId = NULL, UpdatedDateUtc = NULL;

@@ -14,6 +14,7 @@ public class ClienteRepository : IGenericBrowseRepository<Cliente>, IClienteRepo
 {
     private const string IndiceUnicoCuit = "UX_Cliente_CUIT";
     private const string IndiceUnicoCodigo = "UX_Cliente_Codigo";
+    private const string IndiceUnicoConsumidorFinal = "UX_Cliente_EsConsumidorFinal";
     private const int SqlClaveDuplicada = 2601;
     private const int SqlRestriccionUnicaViolada = 2627;
 
@@ -45,6 +46,7 @@ public class ClienteRepository : IGenericBrowseRepository<Cliente>, IClienteRepo
             RazonSocial = cliente.RazonSocial,
             NombreFantasia = cliente.NombreFantasia,
             CategoriaIVAId = cliente.CategoriaIVAId,
+            EsConsumidorFinal = cliente.EsConsumidorFinal,
             FechaNacimiento = cliente.FechaNacimiento,
             Observaciones = cliente.Observaciones,
             Activo = cliente.Activo,
@@ -82,6 +84,7 @@ public class ClienteRepository : IGenericBrowseRepository<Cliente>, IClienteRepo
                 RazonSocial = c.RazonSocial,
                 NombreFantasia = c.NombreFantasia,
                 CategoriaIVAId = c.CategoriaIVAId,
+                EsConsumidorFinal = c.EsConsumidorFinal,
                 FechaNacimiento = c.FechaNacimiento,
                 Observaciones = c.Observaciones,
                 Activo = c.Activo,
@@ -162,6 +165,9 @@ public class ClienteRepository : IGenericBrowseRepository<Cliente>, IClienteRepo
         if (sql.Message.Contains(IndiceUnicoCodigo))
             return Errors.Clientes.CodigoDuplicado;
 
+        if (sql.Message.Contains(IndiceUnicoConsumidorFinal))
+            return Errors.Clientes.ConsumidorFinalEnUso;
+
         return null;
     }
 
@@ -216,6 +222,7 @@ public class ClienteRepository : IGenericBrowseRepository<Cliente>, IClienteRepo
         row.RazonSocial = cliente.RazonSocial;
         row.NombreFantasia = cliente.NombreFantasia;
         row.CategoriaIVAId = cliente.CategoriaIVAId;
+        row.EsConsumidorFinal = cliente.EsConsumidorFinal;
         row.FechaNacimiento = cliente.FechaNacimiento;
         row.Observaciones = cliente.Observaciones;
         row.Activo = cliente.Activo;

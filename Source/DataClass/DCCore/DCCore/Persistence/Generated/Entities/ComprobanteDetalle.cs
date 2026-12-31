@@ -37,6 +37,8 @@ public partial class ComprobanteDetalle
 
     public int? DetalleOrigenId { get; set; }
 
+    public string TratamientoIVA { get; set; } = null!;
+
     public virtual AlicuotaIVA AlicuotaIVANavigation { get; set; } = null!;
 
     public virtual Articulo? Articulo { get; set; }

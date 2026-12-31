@@ -31,6 +31,8 @@ public partial class Provincia
 
     public virtual Usuario? DeletedUser { get; set; }
 
+    public virtual ICollection<DocumentoTributo> DocumentoTributo { get; set; } = new List<DocumentoTributo>();
+
     public virtual ICollection<Localidad> Localidad { get; set; } = new List<Localidad>();
 
     public virtual Usuario? UpdatedUser { get; set; }

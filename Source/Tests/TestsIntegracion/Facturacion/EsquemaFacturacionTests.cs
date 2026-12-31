@@ -6,8 +6,8 @@ namespace TestsIntegracion.Facturacion;
 
 /// <summary>
 /// Reglas que garantiza el esquema de facturación (DataBase/Tablas): renglones de concepto y de devolución, punto de
-/// venta compartido entre sucursales, códigos de autorización de un solo uso, condiciones de venta y planes, y semillas
-/// de los comprobantes fiscales.
+/// venta compartido entre sucursales, códigos de autorización de un solo uso, condiciones de venta y planes, importes e
+/// impuestos de un comprobante, y semillas de los comprobantes fiscales.
 /// </summary>
 public class EsquemaFacturacionTests(ApiFixture api) : PruebaArticulo(api)
 {
@@ -72,8 +72,8 @@ public class EsquemaFacturacionTests(ApiFixture api) : PruebaArticulo(api)
         var (facturaId, articuloId) = await CrearFacturaAsync();
 
         var error = await Should.ThrowAsync<SqlException>(() => Api.EjecutarSqlAsync($"""
-            INSERT ComprobanteDetalle(ComprobanteId, Orden, ArticuloId, UnidadSimbolo, Descripcion, Cantidad, PrecioUnitario, AlicuotaIVAId, AlicuotaIVA, CreateUserId)
-            SELECT TOP 1 {facturaId}, 1, {(conArticulo ? articuloId : "NULL")}, {unidadSql ?? "NULL"}, 'Prueba', 1, 100, Id, 21, {Usuario} FROM AlicuotaIVA;
+            INSERT ComprobanteDetalle(ComprobanteId, Orden, ArticuloId, UnidadSimbolo, Descripcion, Cantidad, PrecioUnitario, TratamientoIVA, AlicuotaIVAId, AlicuotaIVA, CreateUserId)
+            SELECT TOP 1 {facturaId}, 1, {(conArticulo ? articuloId : "NULL")}, {unidadSql ?? "NULL"}, 'Prueba', 1, 100, 'G', Id, 21, {Usuario} FROM AlicuotaIVA;
             """, Ct));
 
         error.Message.ShouldContain("CK_ComprobanteDetalle_ArticuloUnidad");
@@ -238,6 +238,196 @@ public class EsquemaFacturacionTests(ApiFixture api) : PruebaArticulo(api)
         error.Message.ShouldContain("UX_PlanFinanciacion_CuentaCorriente");
     }
 
+    /// <summary>Neto 100.000 al 21 % y al 10,5 %, con percepciones de dos provincias: el ejemplo acordado con el usuario.</summary>
+    [Fact]
+    public async Task Los_impuestos_de_una_venta_se_leen_por_alicuota_y_por_provincia()
+    {
+        var (facturaId, articuloId) = await CrearFacturaAsync();
+        await PonerImportesAsync(facturaId, "SubTotal = 100000, NetoGravado = 100000, IVA = 18900, OtrosTributos = 5000, Total = 123900");
+        await AgregarRenglonConIvaAsync(facturaId, orden: 1, articuloId, "G", alicuota: "21", neto: "50000", iva: "10500");
+        await AgregarRenglonConIvaAsync(facturaId, orden: 2, articuloId, "G", alicuota: "21", neto: "30000", iva: "6300");
+        await AgregarRenglonConIvaAsync(facturaId, orden: 3, articuloId, "G", alicuota: "10.5", neto: "20000", iva: "2100");
+        await AgregarTributoAsync(facturaId, "PERCEPCION_IIBB", "01", alicuota: "3", importe: "3000");
+        await AgregarTributoAsync(facturaId, "PERCEPCION_IIBB", "20", alicuota: "2", importe: "2000");
+
+        var iva = await Api.EscalarAsync<string>($"""
+            SELECT STRING_AGG(CONCAT(AlicuotaIVA, ':', Base, ':', Importe), ',') WITHIN GROUP (ORDER BY AlicuotaIVA DESC)
+            FROM (SELECT AlicuotaIVA, SUM(Neto) AS Base, SUM(IVA) AS Importe FROM ComprobanteDetalle
+                  WHERE ComprobanteId = {facturaId} GROUP BY AlicuotaIVA) AS x;
+            """, Ct);
+        var tributos = await Api.EscalarAsync<string>($"""
+            SELECT STRING_AGG(CONCAT(t.Codigo, ':', p.Nombre COLLATE DATABASE_DEFAULT, ':', d.Importe), ',') WITHIN GROUP (ORDER BY d.Id)
+            FROM DocumentoTributo d JOIN TipoTributo t ON t.Id = d.TipoTributoId JOIN Provincia p ON p.Id = d.ProvinciaId
+            WHERE d.DocumentoId = {facturaId};
+            """, Ct);
+
+        iva.ShouldBe("21.00:80000.00:16800.00,10.50:20000.00:2100.00");
+        tributos.ShouldBe("PERCEPCION_IIBB:Buenos Aires:3000.00,PERCEPCION_IIBB:Santa Fe:2000.00");
+    }
+
+    [Theory]
+    [InlineData("SubTotal = 100, NetoGravado = 90, Total = 90", "CK_Comprobante_Neto")]
+    [InlineData("SubTotal = 100, Descuento = 15, NetoGravado = 100, Total = 100", "CK_Comprobante_Neto")]
+    [InlineData("SubTotal = 100, NetoGravado = 100, IVA = 21, Total = 100", "CK_Comprobante_Total")]
+    [InlineData("SubTotal = 100, NetoGravado = 100, OtrosTributos = 3, Total = 100", "CK_Comprobante_Total")]
+    [InlineData("SubTotal = 100, NetoGravado = 110, Exento = -10, Total = 100", "CK_Comprobante_Importes")]
+    public async Task Los_importes_de_una_venta_tienen_que_cerrar(string importes, string regla)
+    {
+        var (facturaId, _) = await CrearFacturaAsync();
+
+        var error = await Should.ThrowAsync<SqlException>(() => PonerImportesAsync(facturaId, importes));
+
+        error.Message.ShouldContain(regla);
+    }
+
+    [Fact]
+    public async Task El_neto_puede_repartirse_entre_gravado_no_gravado_y_exento()
+    {
+        var (facturaId, _) = await CrearFacturaAsync();
+
+        await PonerImportesAsync(facturaId,
+            "SubTotal = 200, Descuento = 20, NetoGravado = 100, NoGravado = 50, Exento = 30, IVA = 21, OtrosTributos = 3, Total = 204");
+
+        (await Api.EscalarAsync<decimal>($"SELECT Total FROM Comprobante WHERE Id = {facturaId}", Ct)).ShouldBe(204m);
+    }
+
+    /// <summary>Un recibo cobra, no vende: no tiene condición de venta ni impuestos propios.</summary>
+    [Fact]
+    public async Task Un_recibo_lleva_solo_el_total()
+    {
+        var (reciboId, _) = await CrearFacturaAsync();
+
+        await PonerImportesAsync(reciboId, "CondicionVentaId = NULL, Total = 500");
+
+        (await Api.EscalarAsync<decimal>($"SELECT Total FROM Comprobante WHERE Id = {reciboId}", Ct)).ShouldBe(500m);
+    }
+
+    [Fact]
+    public async Task La_misma_clave_de_emision_no_se_guarda_dos_veces()
+    {
+        var (facturaId, _) = await CrearFacturaAsync();
+        var notaId = await CrearComprobanteAsync("NCB", numero: 1, facturaId);
+        var clave = Guid.NewGuid();
+        await PonerImportesAsync(facturaId, $"ClaveEmision = '{clave}'");
+
+        var error = await Should.ThrowAsync<SqlException>(() => PonerImportesAsync(notaId, $"ClaveEmision = '{clave}'"));
+
+        error.Message.ShouldContain("UX_Comprobante_ClaveEmision");
+    }
+
+    [Theory]
+    [InlineData("E", "21", "0")]
+    [InlineData("N", "0", "21")]
+    public async Task Lo_exento_y_lo_no_gravado_no_llevan_IVA(string tratamiento, string alicuota, string iva)
+    {
+        var (facturaId, articuloId) = await CrearFacturaAsync();
+
+        var error = await Should.ThrowAsync<SqlException>(() =>
+            AgregarRenglonConIvaAsync(facturaId, orden: 1, articuloId, tratamiento, alicuota, neto: "100", iva));
+        error.Message.ShouldContain("CK_ComprobanteDetalle_SinIVA");
+
+        await AgregarRenglonConIvaAsync(facturaId, orden: 1, articuloId, tratamiento, alicuota: "0", neto: "100", iva: "0");
+        (await Api.EscalarAsync<string>($"SELECT TratamientoIVA FROM ComprobanteDetalle WHERE ComprobanteId = {facturaId}", Ct)).ShouldBe(tratamiento);
+    }
+
+    [Fact]
+    public async Task El_tratamiento_de_IVA_es_uno_de_los_tres()
+    {
+        var (facturaId, articuloId) = await CrearFacturaAsync();
+
+        var renglon = await Should.ThrowAsync<SqlException>(() =>
+            AgregarRenglonConIvaAsync(facturaId, orden: 1, articuloId, "X", alicuota: "0", neto: "100", iva: "0"));
+        var articulo = await Should.ThrowAsync<SqlException>(() =>
+            Api.EjecutarSqlAsync($"UPDATE Articulo SET TratamientoIVA = 'X' WHERE Id = {articuloId}", Ct));
+
+        renglon.Message.ShouldContain("CK_ComprobanteDetalle_TratamientoIVA");
+        articulo.Message.ShouldContain("CK_Articulo_TratamientoIVA");
+    }
+
+    [Fact]
+    public async Task Un_articulo_nace_gravado()
+    {
+        var articuloId = await CrearArticuloAsync("FAC01");
+
+        (await Api.EscalarAsync<string>($"SELECT TratamientoIVA FROM Articulo WHERE Id = {articuloId}", Ct)).ShouldBe("G");
+    }
+
+    [Theory]
+    [InlineData("PERCEPCION_IIBB", "01")]
+    [InlineData("PERCEPCION_IVA", null)]
+    public async Task Un_tributo_no_se_repite_en_la_misma_jurisdiccion(string tipo, string? provincia)
+    {
+        var (facturaId, _) = await CrearFacturaAsync();
+        await AgregarTributoAsync(facturaId, tipo, provincia, alicuota: "3", importe: "30");
+
+        var error = await Should.ThrowAsync<SqlException>(() =>
+            AgregarTributoAsync(facturaId, tipo, provincia, alicuota: "2", importe: "20"));
+
+        error.Message.ShouldContain("UX_DocumentoTributo_Documento_Tipo_Provincia");
+    }
+
+    [Theory]
+    [InlineData("3", "0", "CK_DocumentoTributo_Importe")]
+    [InlineData("100.01", "30", "CK_DocumentoTributo_Alicuota")]
+    [InlineData("-1", "30", "CK_DocumentoTributo_Alicuota")]
+    public async Task Un_tributo_lleva_importe_y_una_alicuota_posible(string alicuota, string importe, string regla)
+    {
+        var (facturaId, _) = await CrearFacturaAsync();
+
+        var error = await Should.ThrowAsync<SqlException>(() =>
+            AgregarTributoAsync(facturaId, "PERCEPCION_IVA", provincia: null, alicuota, importe));
+
+        error.Message.ShouldContain(regla);
+    }
+
+    [Fact]
+    public async Task Las_semillas_traen_los_tipos_de_tributo_con_su_codigo_de_ARCA()
+    {
+        var tipos = await Api.EscalarAsync<string>("""
+            SELECT STRING_AGG(CONCAT(Codigo, ':', CodigoArca, ':', CAST(RequiereProvincia AS int)), ',') WITHIN GROUP (ORDER BY CodigoArca)
+            FROM TipoTributo WHERE Activo = 1 AND IsDeleted = 0;
+            """, Ct);
+
+        tipos.ShouldBe("IMPUESTO_NACIONAL:1:0,IMPUESTO_PROVINCIAL:2:1,IMPUESTO_MUNICIPAL:3:1,IMPUESTO_INTERNO:4:0,INGRESOS_BRUTOS:5:1,"
+            + "PERCEPCION_IVA:6:0,PERCEPCION_IIBB:7:1,PERCEPCION_MUNICIPAL:8:1,OTRAS_PERCEPCIONES:9:0,PERCEPCION_IVA_NO_CATEGORIZADO:13:0,OTROS:99:0");
+    }
+
+    [Fact]
+    public async Task Hay_un_solo_cliente_consumidor_final()
+    {
+        var primero = await CrearClienteAsync("CF1", "2310101010");
+        var segundo = await CrearClienteAsync("CF2", "2310101011");
+        await MarcarConsumidorFinalAsync(primero);
+
+        var error = await Should.ThrowAsync<SqlException>(() => MarcarConsumidorFinalAsync(segundo));
+        error.Message.ShouldContain("UX_Cliente_EsConsumidorFinal");
+
+        await Api.EjecutarSqlAsync($"UPDATE Cliente SET IsDeleted = 1 WHERE Id = {primero}", Ct);
+        await MarcarConsumidorFinalAsync(segundo);
+        (await Api.EscalarAsync<int>("SELECT Id FROM Cliente WHERE EsConsumidorFinal = 1 AND IsDeleted = 0", Ct)).ShouldBe(segundo);
+    }
+
+    private Task MarcarConsumidorFinalAsync(int clienteId) =>
+        Api.EjecutarSqlAsync($"UPDATE Cliente SET EsConsumidorFinal = 1 WHERE Id = {clienteId}", Ct);
+
+    private Task PonerImportesAsync(int comprobanteId, string importesSql) =>
+        Api.EjecutarSqlAsync($"UPDATE Comprobante SET {importesSql} WHERE Id = {comprobanteId}", Ct);
+
+    private Task AgregarRenglonConIvaAsync(
+        int comprobanteId, int orden, int articuloId, string tratamiento, string alicuota, string neto, string iva) =>
+        Api.EjecutarSqlAsync($"""
+            INSERT ComprobanteDetalle(ComprobanteId, Orden, ArticuloId, UnidadSimbolo, Descripcion, Cantidad, PrecioUnitario, TratamientoIVA, AlicuotaIVAId, AlicuotaIVA, Neto, IVA, CreateUserId)
+            SELECT TOP 1 {comprobanteId}, {orden}, {articuloId}, 'UN', 'Prueba', 1, {neto}, '{tratamiento}', Id, {alicuota}, {neto}, {iva}, {Usuario} FROM AlicuotaIVA;
+            """, Ct);
+
+    /// <summary>Tributo sobre una base de 100.000. La provincia va por su código; null = nacional.</summary>
+    private Task AgregarTributoAsync(int documentoId, string tipo, string? provincia, string alicuota, string importe) =>
+        Api.EjecutarSqlAsync($"""
+            INSERT DocumentoTributo(DocumentoId, TipoTributoId, ProvinciaId, Descripcion, BaseImponible, Alicuota, Importe, CreateUserId)
+            SELECT {documentoId}, Id, (SELECT Id FROM Provincia WHERE Codigo = '{provincia}'), 'Prueba', 100000, {alicuota}, {importe}, {Usuario}
+            FROM TipoTributo WHERE Codigo = '{tipo}';
+            """, Ct);
+
     private Task InsertarCondicionAsync(string codigo, string porcentaje) => Api.EjecutarSqlAsync($"""
         INSERT CondicionVenta(Codigo, Descripcion, DescuentoPorcentaje, CreateUserId)
         VALUES ('{codigo}', 'Condicion de prueba', {porcentaje}, {Usuario});
@@ -273,8 +463,8 @@ public class EsquemaFacturacionTests(ApiFixture api) : PruebaArticulo(api)
 
     private Task AgregarRenglonAsync(int comprobanteId, int orden, int? articuloId, int precio, string origenSql = "NULL") =>
         Api.EjecutarSqlAsync($"""
-            INSERT ComprobanteDetalle(ComprobanteId, Orden, ArticuloId, UnidadSimbolo, DetalleOrigenId, Descripcion, Cantidad, PrecioUnitario, AlicuotaIVAId, AlicuotaIVA, CreateUserId)
-            SELECT TOP 1 {comprobanteId}, {orden}, {articuloId?.ToString() ?? "NULL"}, {(articuloId is null ? "NULL" : "'UN'")}, {origenSql}, 'Prueba', 1, {precio}, Id, 21, {Usuario} FROM AlicuotaIVA;
+            INSERT ComprobanteDetalle(ComprobanteId, Orden, ArticuloId, UnidadSimbolo, DetalleOrigenId, Descripcion, Cantidad, PrecioUnitario, TratamientoIVA, AlicuotaIVAId, AlicuotaIVA, CreateUserId)
+            SELECT TOP 1 {comprobanteId}, {orden}, {articuloId?.ToString() ?? "NULL"}, {(articuloId is null ? "NULL" : "'UN'")}, {origenSql}, 'Prueba', 1, {precio}, 'G', Id, 21, {Usuario} FROM AlicuotaIVA;
             """, Ct);
 
     private static string RenglonSql(int comprobanteId, int orden) =>

@@ -64,6 +64,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Documento> Documento { get; set; }
 
+    public virtual DbSet<DocumentoTributo> DocumentoTributo { get; set; }
+
     public virtual DbSet<Envase> Envase { get; set; }
 
     public virtual DbSet<EnvaseKardex> EnvaseKardex { get; set; }
@@ -115,6 +117,8 @@ public partial class AppDbContext : DbContext
     public virtual DbSet<TipoDireccion> TipoDireccion { get; set; }
 
     public virtual DbSet<TipoMedioPago> TipoMedioPago { get; set; }
+
+    public virtual DbSet<TipoTributo> TipoTributo { get; set; }
 
     public virtual DbSet<UnidadMedida> UnidadMedida { get; set; }
 
@@ -193,6 +197,11 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.RowVersion)
                 .IsRowVersion()
                 .IsConcurrencyToken();
+            entity.Property(e => e.TratamientoIVA)
+                .HasMaxLength(1)
+                .IsUnicode(false)
+                .IsFixedLength()
+                .HasDefaultValue("G", "DF_Articulo_TratamientoIVA");
             entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
 
             entity.HasOne(d => d.AlicuotaIVA).WithMany(p => p.Articulo)
@@ -631,6 +640,10 @@ public partial class AppDbContext : DbContext
                 .IsUnique()
                 .HasFilter("([IsDeleted]=(0))");
 
+            entity.HasIndex(e => e.EsConsumidorFinal, "UX_Cliente_EsConsumidorFinal")
+                .IsUnique()
+                .HasFilter("([EsConsumidorFinal]=(1) AND [IsDeleted]=(0))");
+
             entity.Property(e => e.Activo).HasDefaultValue(true, "DF_Cliente_Activo");
             entity.Property(e => e.CUIT)
                 .HasMaxLength(11)
@@ -963,6 +976,10 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.ClienteId, "IX_Comprobante_ClienteId");
 
+            entity.HasIndex(e => e.ClaveEmision, "UX_Comprobante_ClaveEmision")
+                .IsUnique()
+                .HasFilter("([ClaveEmision] IS NOT NULL)");
+
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.AfectaStock).HasDefaultValue(true, "DF_Comprobante_AfectaStock");
             entity.Property(e => e.CAE)
@@ -973,8 +990,11 @@ public partial class AppDbContext : DbContext
                 .HasDefaultValue(1m, "DF_Comprobante_Cotizacion")
                 .HasColumnType("decimal(18, 6)");
             entity.Property(e => e.Descuento).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.Exento).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.IVA).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.PercepcionIIBB).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.NetoGravado).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.NoGravado).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.OtrosTributos).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.ReceptorDocNro)
                 .HasMaxLength(20)
                 .IsUnicode(false);
@@ -1072,6 +1092,10 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.IVA).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.Neto).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.PrecioUnitario).HasColumnType("decimal(18, 4)");
+            entity.Property(e => e.TratamientoIVA)
+                .HasMaxLength(1)
+                .IsUnicode(false)
+                .IsFixedLength();
             entity.Property(e => e.UnidadSimbolo)
                 .HasMaxLength(10)
                 .IsUnicode(false);
@@ -1271,6 +1295,42 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.TipoComprobanteId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Documento_TipoComprobante");
+        });
+
+        modelBuilder.Entity<DocumentoTributo>(entity =>
+        {
+            entity.HasIndex(e => new { e.TipoTributoId, e.ProvinciaId }, "IX_DocumentoTributo_TipoTributo_Provincia");
+
+            entity.HasIndex(e => new { e.DocumentoId, e.TipoTributoId, e.ProvinciaId, e.Descripcion }, "UX_DocumentoTributo_Documento_Tipo_Provincia").IsUnique();
+
+            entity.Property(e => e.Alicuota).HasColumnType("decimal(7, 4)");
+            entity.Property(e => e.BaseImponible).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_DocumentoTributo_CreatedDate");
+            entity.Property(e => e.Descripcion)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.Importe).HasColumnType("decimal(18, 2)");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.DocumentoTributo)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_DocumentoTributo_CreateUser");
+
+            entity.HasOne(d => d.Documento).WithMany(p => p.DocumentoTributo)
+                .HasForeignKey(d => d.DocumentoId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_DocumentoTributo_Documento");
+
+            entity.HasOne(d => d.Provincia).WithMany(p => p.DocumentoTributo)
+                .HasForeignKey(d => d.ProvinciaId)
+                .HasConstraintName("FK_DocumentoTributo_Provincia");
+
+            entity.HasOne(d => d.TipoTributo).WithMany(p => p.DocumentoTributo)
+                .HasForeignKey(d => d.TipoTributoId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_DocumentoTributo_TipoTributo");
         });
 
         modelBuilder.Entity<Envase>(entity =>
@@ -2290,6 +2350,43 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.UpdatedUser).WithMany(p => p.TipoMedioPagoUpdatedUser)
                 .HasForeignKey(d => d.UpdatedUserId)
                 .HasConstraintName("FK_TipoMedioPago_UpdatedUser");
+        });
+
+        modelBuilder.Entity<TipoTributo>(entity =>
+        {
+            entity.HasIndex(e => e.Codigo, "UX_TipoTributo_Codigo")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.HasIndex(e => e.Descripcion, "UX_TipoTributo_Descripcion")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Activo).HasDefaultValue(true, "DF_TipoTributo_Activo");
+            entity.Property(e => e.Codigo)
+                .HasMaxLength(30)
+                .IsUnicode(false);
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_TipoTributo_CreatedDate");
+            entity.Property(e => e.DeletedDateUtc).HasPrecision(3);
+            entity.Property(e => e.Descripcion)
+                .HasMaxLength(60)
+                .IsUnicode(false);
+            entity.Property(e => e.UpdatedDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.TipoTributoCreateUser)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_TipoTributo_CreateUser");
+
+            entity.HasOne(d => d.DeletedUser).WithMany(p => p.TipoTributoDeletedUser)
+                .HasForeignKey(d => d.DeletedUserId)
+                .HasConstraintName("FK_TipoTributo_DeletedUser");
+
+            entity.HasOne(d => d.UpdatedUser).WithMany(p => p.TipoTributoUpdatedUser)
+                .HasForeignKey(d => d.UpdatedUserId)
+                .HasConstraintName("FK_TipoTributo_UpdatedUser");
         });
 
         modelBuilder.Entity<UnidadMedida>(entity =>

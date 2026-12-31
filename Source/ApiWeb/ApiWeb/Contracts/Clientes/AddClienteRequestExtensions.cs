@@ -14,6 +14,7 @@ public static class AddClienteRequestExtensions
             RazonSocial = request.RazonSocial,
             NombreFantasia = request.NombreFantasia,
             CategoriaIVAId = request.CategoriaIVAId,
+            EsConsumidorFinal = request.EsConsumidorFinal,
             FechaNacimiento = request.FechaNacimiento,
             Observaciones = request.Observaciones
         },

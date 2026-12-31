@@ -9,6 +9,9 @@ public interface IReferenciasCuentaCorriente
     /// <summary>El cliente existe y no está borrado.</summary>
     Task<bool> ExisteClienteAsync(int clienteId, CancellationToken ct);
 
+    /// <summary>true si es el cliente fijo para vender a quien no da sus datos.</summary>
+    Task<bool> EsConsumidorFinalAsync(int clienteId, CancellationToken ct);
+
     /// <summary>La moneda existe y no está borrada.</summary>
     Task<bool> ExisteMonedaAsync(int monedaId, CancellationToken ct);
 

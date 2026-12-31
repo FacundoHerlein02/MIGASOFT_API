@@ -39,6 +39,8 @@ public partial class Cliente
 
     public byte[] RowVersion { get; set; } = null!;
 
+    public bool EsConsumidorFinal { get; set; }
+
     public virtual ICollection<AutorizacionVenta> AutorizacionVenta { get; set; } = new List<AutorizacionVenta>();
 
     public virtual CategoriaIVA CategoriaIVA { get; set; } = null!;

@@ -83,4 +83,15 @@ public class AddCuentaCorrienteUseCaseTests
         resultado.Errors.ShouldBe([Errors.CuentasCorrientes.CuentaDuplicada]);
         await _repositorio.DidNotReceive().GetDetalleAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Al_consumidor_final_no_se_le_abre_una_cuenta()
+    {
+        _referencias.EsConsumidorFinalAsync(10, Arg.Any<CancellationToken>()).Returns(true);
+
+        var resultado = await _casoDeUso.ExecuteAsync(Alta(), _ct);
+
+        resultado.Errors.ShouldBe([Errors.CuentasCorrientes.ConsumidorFinal]);
+        _repositorio.ReceivedCalls().ShouldBeEmpty();
+    }
 }

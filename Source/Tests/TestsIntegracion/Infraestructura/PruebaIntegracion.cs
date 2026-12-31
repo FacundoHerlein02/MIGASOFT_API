@@ -141,8 +141,8 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
             INSERT Documento(TipoComprobanteId, SecuenciaNumericaId, SucursalId, PuntoVenta, Numero, Fecha, CreateUserId)
             VALUES (@tipo, @serie, {Catalogos.SucursalId}, 1, 1, '2026-11-01', {Usuario});
             SET @documento = SCOPE_IDENTITY();
-            INSERT Comprobante(Id, ClienteId, ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, Total)
-            VALUES (@documento, {clienteId}, {cuentaId}, {monedaId}, (SELECT TOP 1 Id FROM CondicionVenta ORDER BY Id), 100);
+            INSERT Comprobante(Id, ClienteId, ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, SubTotal, NetoGravado, Total)
+            VALUES (@documento, {clienteId}, {cuentaId}, {monedaId}, (SELECT TOP 1 Id FROM CondicionVenta ORDER BY Id), 100, 100, 100);
             INSERT ComprobanteVencimiento(ComprobanteId, NumeroCuota, FechaVencimiento, Importe, CreateUserId)
             VALUES (@documento, 1, '2026-12-01', 100, {Usuario});
             """, Ct);
@@ -171,8 +171,8 @@ public abstract class PruebaIntegracion(ApiFixture api) : IAsyncLifetime
             FROM Documento d JOIN Comprobante c ON c.Id = d.Id
             WHERE c.ClienteCuentaCorrienteId = {cuentaId};
             SET @recibo = SCOPE_IDENTITY();
-            INSERT Comprobante(Id, ClienteId, ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, Total)
-            SELECT TOP 1 @recibo, {clienteQuePagaId}, ClienteCuentaCorrienteId, MonedaId, CondicionVentaId, 100
+            INSERT Comprobante(Id, ClienteId, ClienteCuentaCorrienteId, MonedaId, Total)
+            SELECT TOP 1 @recibo, {clienteQuePagaId}, ClienteCuentaCorrienteId, MonedaId, 100
             FROM Comprobante WHERE ClienteCuentaCorrienteId = {cuentaId};
             INSERT Imputacion(ComprobanteVencimientoId, ComprobanteOrigenId, FechaImputacion, Importe, CreateUserId)
             SELECT v.Id, @recibo, '2026-11-15', v.Importe, {Usuario}

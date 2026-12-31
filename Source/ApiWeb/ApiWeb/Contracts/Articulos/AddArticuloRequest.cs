@@ -17,6 +17,9 @@ public sealed record AddArticuloRequest : IDatosArticuloRequest
 
     public int AlicuotaIVAId { get; init; }
 
+    /// <summary>G gravado, E exento, N no gravado. Exento y no gravado llevan la alícuota de 0 %. Sin él, gravado.</summary>
+    public string? TratamientoIVA { get; init; }
+
     /// <summary>true por defecto: un artículo nuevo se puede usar enseguida.</summary>
     public bool Activo { get; init; } = true;
 

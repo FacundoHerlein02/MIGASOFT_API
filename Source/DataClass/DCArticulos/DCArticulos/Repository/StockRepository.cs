@@ -36,11 +36,11 @@ public class StockRepository(AppDbContext dbContext, TimeProvider timeProvider) 
                     .SingleAsync(ct);
         }
 
-        // El número de línea sigue el orden en que se cargaron, no el orden de bloqueo.
+        // El número de línea es el renglón del documento o, si no viene, el orden en que se cargaron: nunca el de bloqueo.
         dbContext.ArticuloKardex.AddRange(movimiento.Lineas.Select((linea, indice) => new Models.ArticuloKardex
         {
             DocumentoId = movimiento.DocumentoId,
-            DocumentoLinea = (short)(indice + 1),
+            DocumentoLinea = linea.Renglon ?? (short)(indice + 1),
             ArticuloId = linea.ArticuloId,
             SucursalId = movimiento.SucursalId,
             Impacto = movimiento.Impacto,

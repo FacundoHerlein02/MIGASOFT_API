@@ -197,7 +197,7 @@ public class ClienteCuentaCorrienteRepository(AppDbContext dbContext, TimeProvid
     public async Task<IReadOnlyList<ClienteSinCuenta>> BuscarClientesSinCuentaAsync(
         int monedaId, string texto, int limite, CancellationToken ct) =>
         await dbContext.Cliente
-            .Where(c => !c.IsDeleted
+            .Where(c => !c.IsDeleted && !c.EsConsumidorFinal
                 && !c.ClienteCuentaCorriente.Any(cc => cc.MonedaId == monedaId && !cc.IsDeleted)
                 && (c.Codigo.Contains(texto) || c.RazonSocial.Contains(texto) || c.CUIT.Contains(texto)))
             .OrderBy(c => c.RazonSocial)

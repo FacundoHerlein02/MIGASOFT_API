@@ -19,6 +19,6 @@ public class DatosSucursalRequestValidator : AbstractValidator<IDatosSucursalReq
         // Va delante del número de cada documento: sin guiones ni espacios, para que no se confunda con el separador.
         RuleFor(r => r.Prefijo)
             .NotEmpty().WithMessage("El prefijo de la sucursal es obligatorio.")
-            .Matches("^[A-Z0-9]{1,10}$").WithMessage("El prefijo lleva de 1 a 10 números o mayúsculas (p. ej. 0001).");
+            .Matches(@"^[A-Z0-9]{1,10}\z").WithMessage("El prefijo lleva de 1 a 10 números o mayúsculas (p. ej. 0001).");
     }
 }

@@ -63,6 +63,14 @@ public class UpdateClienteUseCase(
                      cliente.CategoriaIVAId, comando.Direcciones, null, ct))
             notificacion.Agregar(Errors.Clientes.ReferenciaInexistente(referencia.Campo, referencia.Id));
 
+        // Quien no manda la marca no la cambia: si no, una edición cualquiera la quitaría y no se podría vender sin datos.
+        cliente.EsConsumidorFinal = comando.EsConsumidorFinal ?? actual.Value!.Cliente.EsConsumidorFinal;
+        if (cliente.EsConsumidorFinal)
+            notificacion.Agregar(ReglasCliente.ValidarConsumidorFinal(
+                await referencias.GetCodigoCategoriaIvaAsync(cliente.CategoriaIVAId, ct),
+                conCuenta: await referencias.TieneCuentaCorrienteAsync(cliente.Id, ct),
+                hayOtro: await referencias.ExisteConsumidorFinalAsync(cliente.Id, ct)));
+
         if (notificacion.TieneErrores)
             return notificacion.ToFailure<ClienteDetalle>();
 

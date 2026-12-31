@@ -9,6 +9,9 @@ public class ReferenciasCuentaCorrienteRepository(AppDbContext dbContext) : IRef
     public Task<bool> ExisteClienteAsync(int clienteId, CancellationToken ct) =>
         dbContext.Cliente.AnyAsync(c => c.Id == clienteId && !c.IsDeleted, ct);
 
+    public Task<bool> EsConsumidorFinalAsync(int clienteId, CancellationToken ct) =>
+        dbContext.Cliente.AnyAsync(c => c.Id == clienteId && c.EsConsumidorFinal && !c.IsDeleted, ct);
+
     public Task<bool> ExisteMonedaAsync(int monedaId, CancellationToken ct) =>
         dbContext.Moneda.AnyAsync(m => m.Id == monedaId && !m.IsDeleted, ct);
 

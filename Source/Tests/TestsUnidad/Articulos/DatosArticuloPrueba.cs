@@ -31,6 +31,7 @@ internal static class DatosArticuloPrueba
             UnidadMedidaId = unidad,
             ControlaStock = controlaStock,
             AlicuotaIVAId = AlicuotaGeneral,
+            TratamientoIVA = "G",
             Activo = true
         },
         [.. codigoIds.Select(c => new ArticuloCodigo { Id = c, ArticuloId = id, Codigo = $"779{c}", Activo = true })]);

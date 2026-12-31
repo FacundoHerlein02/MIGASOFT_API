@@ -26,6 +26,9 @@ public class ComprobanteDetalle
 
     public decimal Descuento { get; init; }
 
+    /// <summary>Congelado del artículo: gravado, exento o no gravado (TratamientosIVA).</summary>
+    public required string TratamientoIVA { get; init; }
+
     public int AlicuotaIVAId { get; init; }
 
     public decimal AlicuotaIVA { get; init; }

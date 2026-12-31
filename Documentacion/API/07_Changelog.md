@@ -37,6 +37,7 @@ Lo más nuevo arriba. La API no tiene versiones numeradas todavía: cada entrada
 - **Agregado** Listas de precio: ABM (`MIGASOFT/listas-precio`), precios por lote (`.../{listaPrecioId}/precios`), listas de
   cada cliente (`MIGASOFT/clientes/{clienteId}/listas-precio`) y qué precio paga (`MIGASOFT/clientes/{clienteId}/precios`).
   Permisos `LISTAS_PRECIO_*` y códigos de error `LPR_*`.
+- **Corregido** Usuario, código de grupo, prefijo de sucursal, tratamiento de IVA y DNI ya no aceptan un salto de línea al final (400).
 - **Corregido** Una fila `null` dentro de una lista del pedido (líneas de stock, códigos de artículo, direcciones, contactos,
   cuentas corrientes, movimientos de envases, excepciones de permisos, precios) respondía 500. Ahora responde 400
   `GEN_SOLICITUD_INVALIDA` y `field` dice cuál es (`Lineas[0]`).
@@ -53,6 +54,12 @@ Lo más nuevo arriba. La API no tiene versiones numeradas todavía: cada entrada
 - **Agregado** Catálogos de Facturación: consulta de condiciones de venta (`MIGASOFT/condiciones-venta`) y cambio de su
   descuento, consulta de medios de pago (`MIGASOFT/medios-pago`), y ABM de marcas de tarjeta (`MIGASOFT/marcas-tarjeta`) y de
   planes de financiación (`MIGASOFT/planes-financiacion`). Permisos `FINANCIACION_*` y códigos de error `FAC_*`.
+- **Agregado** Facturas de contado y con tarjeta: `POST MIGASOFT/facturas`, y su consulta y búsqueda en
+  `MIGASOFT/comprobantes`. Permisos `COMPROBANTES_*` y sus códigos de error `FAC_*`.
+- **Agregado** `tratamientoIVA` en los artículos: gravado, exento o no gravado. Opcional al cargar; sin él no cambia nada. Código de
+  error `ART_SIN_IVA_CON_ALICUOTA`.
+- **Agregado** `esConsumidorFinal` en los clientes, para vender a quien no da sus datos. Opcional al cargar. Códigos de error
+  `CLI_CONSUMIDOR_FINAL_*` y `CCT_CONSUMIDOR_FINAL`.
 - **Agregado** Datos iniciales de monedas (ARS y USD) y de categorías de IVA (RI, MO, EX y CF).
 - **Seguridad** `Microsoft.Bcl.Cryptography` pasa a la 10.0.16: la 10.0.2 tenía una denegación de servicio
   (GHSA-jhxf-6qff-p2jg). El servidor necesita el runtime .NET 10.0.16 o posterior.

@@ -1,12 +1,19 @@
 # Facturación
 
-Con qué condición se vende, con qué se cobra y en cuántas cuotas. Hoy tiene los catálogos que va a usar la factura:
-condiciones de venta, medios de pago, marcas de tarjeta y planes de financiación. **Todavía no emite comprobantes.**
+Emite las facturas de contado y con tarjeta, las consulta con todos sus impuestos y mantiene los catálogos que definen cómo
+se cobra: condiciones de venta, medios de pago, marcas de tarjeta y planes de financiación.
+
+> **Límites de hoy**: no hay cuenta corriente, cheques ni notas de crédito; solo se factura en pesos, y no se pide el CAE. Hasta
+> tener el CAE y el punto de venta de ARCA, lo que se emite no sirve como factura real.
 
 ## Conceptos
 
 | Concepto | Qué es |
 |---|---|
+| Comprobante | Factura o nota de un cliente: cabecera, renglones, pagos y tributos. Una vez emitido no se modifica ni se borra |
+| Renglón de concepto | Un renglón sin artículo. Hoy, solo el interés de la tarjeta |
+| `claveEmision` | Un GUID que genera quien vende, uno por venta. Repetir el pedido no emite dos facturas |
+| Tratamiento de IVA | `G` gravado, `E` exento, `N` no gravado. Sale del [artículo](Articulos.md#conceptos) y queda congelado en el renglón |
 | Condición de venta | Qué tipo de venta es y qué descuento lleva sobre el precio de lista. Son tres fijas |
 | Medio de pago | Con qué se paga: efectivo, cheque, transferencia, tarjeta de crédito o de débito |
 | Marca de tarjeta | Visa, Mastercard… Agrupa los planes que ofrece esa tarjeta |
@@ -22,16 +29,36 @@ condiciones de venta, medios de pago, marcas de tarjeta y planes de financiació
 | `TARJETA` | Cuotas con tarjeta, solas o combinadas con un pago | De lista. El interés del plan, solo sobre la parte en cuotas |
 | `CUENTA_CORRIENTE` | Cuotas propias. Es la única con `requiereCuentaCorriente` | De lista, más el interés del plan propio |
 
-Cómo se calcula cada precio lo va a aplicar la emisión de la factura: hoy la API solo guarda los porcentajes y los planes.
-
 Las cuotas de todo plan son mensuales, y la primera vence al mes de la compra.
 
 ## Reglas
 
+### Facturas
+
+| Regla | Error |
+|---|---|
+| Letra A a responsables inscriptos y monotributistas; B a consumidores finales y exentos | — |
+| El precio sale de las [listas del cliente](ListasPrecio.md). Sin precio en ninguna, el artículo no se vende | `LPR_*` |
+| Cambiar el precio o dar un descuento pide `COMPROBANTES_CAMBIAR_PRECIO`. El descuento de la condición es automático y no lo pide | 403 `FAC_CAMBIO_PRECIO_SIN_PERMISO` |
+| Los pagos suman el total justo, con IVA y sin el interés. El error dice los dos importes | `FAC_PAGOS_NO_COINCIDEN` |
+| Contado es sin cuotas ni interés | `FAC_CONTADO_FINANCIADO` |
+| Tarjeta lleva al menos un pago con tarjeta de crédito y su plan | `FAC_TARJETA_SIN_PLAN` |
+| Con tarjeta se indica la marca, y el plan es de esa marca. El débito no lleva plan | `FAC_PAGO_SIN_MARCA`, `FAC_PLAN_DE_OTRA_MARCA`, `FAC_DEBITO_CON_PLAN` |
+| Un medio que no es tarjeta no lleva marca ni plan | `FAC_PAGO_NO_ES_TARJETA` |
+| Transferencia y tarjetas llevan número de referencia | `FAC_PAGO_SIN_REFERENCIA` |
+| Cheque y cuenta corriente todavía no se aceptan | `FAC_CHEQUE_NO_DISPONIBLE`, `FAC_CUENTA_CORRIENTE_NO_DISPONIBLE` |
+| Cliente y artículos activos | `FAC_CLIENTE_INACTIVO`, `ART_ARTICULO_INACTIVO` |
+| Alcanza el stock de la sucursal. Un servicio no mueve stock | `ART_STOCK_INSUFICIENTE` |
+| La sucursal tiene un punto de venta activo | `DOC_SUCURSAL_SIN_PUNTO_VENTA`, `DOC_PUNTO_VENTA_INACTIVO` |
+| Una `claveEmision` ya usada en otra venta se rechaza | 409 `FAC_CLAVE_EMISION_EN_USO` |
+| Hasta 200 artículos y 20 pagos por venta | `GEN_SOLICITUD_INVALIDA` |
+
+Todo o nada: si algo falla, no queda nada guardado y el número no se pierde.
+
+### Condiciones de venta y medios de pago
+
 Las condiciones de venta y los medios de pago son [catálogos de sistema](Catalogos.md#conceptos): se cargan por script. La
 única excepción es el descuento de la condición, que cambia seguido y se edita desde la API.
-
-### Condiciones de venta
 
 | Regla | Error |
 |---|---|
@@ -65,6 +92,75 @@ La tarjeta, las cuotas y el interés no cambian porque las ventas hechas apuntan
 Las condiciones, las marcas y los planes usan `rowVersion` (ver
 [Concurrencia](../03_Convenciones.md#concurrencia-optimista-rowversion)).
 
+## Cómo se emite una factura
+
+`POST MIGASOFT/facturas`. Quien vende carga la sucursal, el cliente, los artículos, la condición y los pagos; la letra, el número,
+la fecha (hoy), los precios y el IVA los pone la API.
+
+```json
+{
+  "claveEmision": "7f0c1c5e-0f5b-4a57-9d6b-3c1f6a0e2b11",
+  "sucursalId": 1,
+  "clienteId": 1,
+  "condicionVentaId": 3,
+  "lineas": [ { "articuloId": 1, "cantidad": 1 } ],
+  "pagos": [
+    { "tipoMedioPagoId": 1, "importe": 2100 },
+    { "tipoMedioPagoId": 4, "importe": 10000, "marcaTarjetaId": 1, "planFinanciacionId": 2, "numeroReferencia": "0001" }
+  ]
+}
+```
+
+**El importe de cada pago va sin el interés**: es la parte de la venta que cubre. El interés lo agrega la API. Con un artículo de
+$10.000 sin IVA:
+
+| | Contado, con 15 % de descuento | Tarjeta: $2.100 en efectivo y $10.000 en 3 cuotas (15 %) |
+|---|---|---|
+| Neto de los artículos | 10.000 − 1.500 = 8.500 | 10.000 |
+| IVA 21 % | 1.785 | 2.100 |
+| **Los pagos suman** | **10.285** | **12.100** |
+| Interés, con su IVA | — | 1.500 |
+| **Total de la factura** | **10.285** | **13.600** |
+
+- El IVA se calcula sobre el total de cada alícuota y los centavos se reparten entre los renglones: 10 renglones de $10,02 dan
+  $21,04 de IVA, no $21,00.
+- El interés va en un renglón aparte, uno por alícuota si la venta mezcla varias.
+
+### Si no llegó la respuesta
+
+Repetir el pedido **con la misma `claveEmision`**: devuelve la factura ya emitida, aunque mientras tanto haya cambiado un precio o
+se haya terminado el stock. Una clave nueva emite otra factura.
+
+Tiene que ser el pedido **tal cual**. Si se corrige algo (el cliente, el comprador, un artículo, un precio cargado a mano o un pago) y
+se reenvía con la misma clave, se rechaza con `FAC_CLAVE_EMISION_EN_USO`: la primera factura puede haberse emitido. Antes de
+generar una clave nueva, buscarla en `GET MIGASOFT/comprobantes`. Las observaciones no se comparan.
+
+### Venta a consumidor final
+
+Se usa el [cliente marcado como consumidor final](Clientes.md#el-cliente-consumidor-final). La factura sale sin identificar a
+quien compra (`docTipo` 99). Con `receptor` (nombre y DNI) sale a su nombre, sin crear un cliente.
+
+| Regla | Error |
+|---|---|
+| Desde $10.000.000, inclusive, `receptor` es obligatorio. El importe está en `Facturacion:ImporteReceptorObligatorio` | `FAC_RECEPTOR_REQUERIDO` |
+| En una venta a otro cliente no se manda `receptor`: ya tiene su CUIT | `FAC_RECEPTOR_NO_CORRESPONDE` |
+
+## Cómo se leen los impuestos
+
+`GET MIGASOFT/comprobantes/{id}` los devuelve ya sumados:
+
+```json
+{
+  "netoGravado": 8500, "noGravado": 0, "exento": 0,
+  "iva": { "total": 1785, "detalle": [ { "alicuota": 21, "base": 8500, "importe": 1785 } ] },
+  "tributos": { "total": 0, "detalle": [] },
+  "total": 10285
+}
+```
+
+`total` es la suma de los cinco importes. En `tributos.detalle` va cada tipo con su total y sus `jurisdicciones`: provincia, base,
+alícuota e importe. Hoy viene siempre vacío: la API todavía no calcula percepciones.
+
 ## Cómo se cambia el interés de un plan propio
 
 1. Dar de baja el plan (`DELETE`). Las ventas que lo usaron lo conservan.
@@ -76,6 +172,9 @@ Desactivarlo no alcanza: sigue ocupando esa cantidad de cuotas.
 
 | Método y ruta | Permiso | Qué hace |
 |---|---|---|
+| `POST MIGASOFT/facturas` | `COMPROBANTES_EMITIR` | Emite una factura y descuenta el stock |
+| `GET MIGASOFT/comprobantes/{id}` | `COMPROBANTES_VER` | Un comprobante con renglones, pagos e impuestos |
+| `GET MIGASOFT/comprobantes?desde=&hasta=&clienteId=&tipo=&numero=&pagina=&tamanio=` | `COMPROBANTES_VER` | Comprobantes con sus totales, del más nuevo al más viejo. `tipo` es el código: `FACTA`, `FACTB` |
 | `GET MIGASOFT/condiciones-venta` | Token | Condiciones activas, por descripción |
 | `GET MIGASOFT/condiciones-venta/{id}` | Token | Una condición |
 | `PUT MIGASOFT/condiciones-venta/{id}` | `FINANCIACION_MODIFICAR` | Cambia el descuento |

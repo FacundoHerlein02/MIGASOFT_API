@@ -37,6 +37,11 @@ public class UpdateArticuloUseCase(
             actual.Value.Codigos.Select(c => c.Id), datos.Codigos.Select(c => c.Id)));
         notificacion.Agregar(ReglasArticulo.ValidarDatos(datos));
 
+        // Quien no manda el tratamiento no lo cambia: si no, un artículo exento volvería a gravado sin que nadie lo pida.
+        var tratamiento = datos.TratamientoIVA ?? anterior.TratamientoIVA;
+        notificacion.Agregar(ReglasArticulo.ValidarTratamiento(
+            tratamiento, await referencias.GetPorcentajeAlicuotaAsync(datos.AlicuotaIVAId, ct)));
+
         if (await referencias.ExisteCodigoAsync(datos.Codigo, comando.ArticuloId, ct))
             notificacion.Agregar(Errors.Articulos.CodigoDuplicado);
 
@@ -62,7 +67,7 @@ public class UpdateArticuloUseCase(
 
         // Dos SaveChanges en el repositorio (bajas primero, por el índice único de los códigos): van en una transacción.
         var guardado = await unitOfWork.ExecuteInTransactionAsync(token => articuloRepository.UpdateAsync(
-            comando.UserId, datos.ToArticulo(comando.ArticuloId, comando.RowVersion), datos.ToCodigos(), token), ct);
+            comando.UserId, datos.ToArticulo(tratamiento, comando.ArticuloId, comando.RowVersion), datos.ToCodigos(), token), ct);
 
         // La UI necesita el RowVersion nuevo y los Id de los códigos insertados para seguir editando.
         return guardado.IsSuccess

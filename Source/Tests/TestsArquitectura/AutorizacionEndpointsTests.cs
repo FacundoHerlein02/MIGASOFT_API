@@ -55,6 +55,10 @@ public class AutorizacionEndpointsTests
         ["UpdatePuntoVenta"] = "SUCURSALES_MODIFICAR",
         ["DeletePuntoVenta"] = "SUCURSALES_BAJA",
 
+        ["AddFactura"] = "COMPROBANTES_EMITIR",
+        ["GetComprobante"] = "COMPROBANTES_VER",
+        ["ListComprobantes"] = "COMPROBANTES_VER",
+
         ["ListCondicionesVenta"] = Token,
         ["GetCondicionVenta"] = Token,
         ["UpdateCondicionVenta"] = "FINANCIACION_MODIFICAR",

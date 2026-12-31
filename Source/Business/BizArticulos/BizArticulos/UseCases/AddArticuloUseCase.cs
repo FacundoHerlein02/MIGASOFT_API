@@ -3,6 +3,7 @@ using BizArticulos.Domain;
 using BizArticulos.Interfaces;
 using BizArticulos.QueryResults;
 using BizCore.Results;
+using BizImpuestos.Domain;
 
 namespace BizArticulos.UseCases;
 
@@ -21,6 +22,10 @@ public class AddArticuloUseCase(IArticuloRepository articuloRepository, IReferen
         var notificacion = new Notificacion();
         notificacion.Agregar(ReglasArticulo.ValidarDatos(datos));
 
+        var tratamiento = datos.TratamientoIVA ?? TratamientosIVA.Gravado;
+        notificacion.Agregar(ReglasArticulo.ValidarTratamiento(
+            tratamiento, await referencias.GetPorcentajeAlicuotaAsync(datos.AlicuotaIVAId, ct)));
+
         // En el alta no hay artículo propio que excluir: cualquier coincidencia es un duplicado.
         if (await referencias.ExisteCodigoAsync(datos.Codigo, excluirArticuloId: null, ct))
             notificacion.Agregar(Errors.Articulos.CodigoDuplicado);
@@ -37,7 +42,7 @@ public class AddArticuloUseCase(IArticuloRepository articuloRepository, IReferen
             return notificacion.ToFailure<ArticuloDetalle>();
 
         // Un único SaveChanges: si dos altas iguales llegan a la vez, el índice único frena la segunda (409).
-        var alta = await articuloRepository.AddAsync(comando.UserId, datos.ToArticulo(), datos.ToCodigos(), ct);
+        var alta = await articuloRepository.AddAsync(comando.UserId, datos.ToArticulo(tratamiento), datos.ToCodigos(), ct);
 
         // La UI necesita el RowVersion y los Id de los códigos para seguir editando.
         return alta.IsSuccess

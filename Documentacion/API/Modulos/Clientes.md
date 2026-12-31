@@ -25,8 +25,19 @@ misma transacción. La deuda en sí vive en [Cuentas corrientes](CuentasCorrient
 | En el PUT, cada `id` de dirección o contacto pertenece al cliente y no se repite | `CLI_FILA_INVALIDA` |
 | No se da de baja si adeuda envases | `CLI_ADEUDA_ENVASES` |
 | No se da de baja con deuda propia ni de sus autorizados en cuenta corriente | `CLI_DEUDA_CUENTA_CORRIENTE` |
+| Consumidor final hay uno solo, de categoría `CF` | `CLI_CONSUMIDOR_FINAL_EN_USO`, `CLI_CONSUMIDOR_FINAL_CATEGORIA` |
+| El consumidor final no tiene cuenta corriente ni es autorizado de otra: no se sabe a quién reclamarle | `CLI_CONSUMIDOR_FINAL_CON_CUENTA` |
 
 Las validaciones independientes se acumulan: un alta con tres problemas devuelve los tres errores juntos.
+
+## El cliente consumidor final
+
+Es el cliente fijo para venderle a quien no da sus datos. Se carga **una sola vez**, como cualquier otro, con:
+
+- `esConsumidorFinal: true` y la categoría de IVA Consumidor Final (`CF`).
+- El CUIT de la empresa. Es solo interno: a ARCA se informa "sin identificar".
+
+Un `PUT` sin `esConsumidorFinal` no cambia la marca. Cómo se le vende: [Facturación](Facturacion.md#venta-a-consumidor-final).
 
 ## Cómo funciona la modificación
 

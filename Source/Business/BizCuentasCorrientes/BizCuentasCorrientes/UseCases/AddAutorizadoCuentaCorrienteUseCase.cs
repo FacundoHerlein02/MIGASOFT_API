@@ -31,6 +31,10 @@ public class AddAutorizadoCuentaCorrienteUseCase(
         if (!await referencias.ExisteClienteAsync(comando.ClienteId, ct))
             notificacion.Agregar(Errors.CuentasCorrientes.ReferenciaInexistente("el cliente", comando.ClienteId));
 
+        // No se sabe quién compró: no hay a quién reclamarle la deuda.
+        if (await referencias.EsConsumidorFinalAsync(comando.ClienteId, ct))
+            notificacion.Agregar(Errors.CuentasCorrientes.ConsumidorFinal);
+
         if (comando.ClienteId == cuenta.Value!.ClienteId)
             notificacion.Agregar(Errors.CuentasCorrientes.AutorizadoEsTitular);
 

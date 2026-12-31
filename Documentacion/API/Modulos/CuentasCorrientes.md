@@ -25,6 +25,7 @@ Un recibo del titular puede cancelar cuotas de un autorizado.
 | No se desvincula a un autorizado con deuda propia en la cuenta | `CCT_AUTORIZADO_CON_DEUDA` |
 | Sí se lo puede **suspender** (`activo = false`), aunque tenga deuda | — |
 | No se da de baja una cuenta con deuda pendiente | `CCT_TIENE_DEUDA` |
+| El consumidor final no tiene cuenta ni se lo autoriza | `CCT_CONSUMIDOR_FINAL` |
 | El límite de crédito, si viene, es mayor o igual a 0 | 400 `GEN_SOLICITUD_INVALIDA` |
 | Toda referencia (cliente, moneda) existe | `CCT_REFERENCIA_INEXISTENTE` |
 

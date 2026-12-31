@@ -46,6 +46,12 @@ public class ReferenciasArticuloRepository(AppDbContext dbContext) : IReferencia
         return inexistentes;
     }
 
+    public Task<decimal?> GetPorcentajeAlicuotaAsync(int alicuotaIvaId, CancellationToken ct) =>
+        dbContext.AlicuotaIVA
+            .Where(a => a.Id == alicuotaIvaId && !a.IsDeleted)
+            .Select(a => (decimal?)a.Alicuota)
+            .FirstOrDefaultAsync(ct);
+
     public Task<bool> TieneStockAsync(int articuloId, CancellationToken ct) =>
         dbContext.ArticuloStock.AnyAsync(s => s.ArticuloId == articuloId && s.Stock > 0 && !s.Sucursal.IsDeleted, ct);
 

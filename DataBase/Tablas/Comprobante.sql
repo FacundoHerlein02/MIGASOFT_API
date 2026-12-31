@@ -19,10 +19,19 @@ CREATE TABLE Comprobante
 	PlanFinanciacionId INT NULL,
 	/* Congelada del plan al emitir. */
 	CantidadCuotas SMALLINT NOT NULL CONSTRAINT DF_Comprobante_CantidadCuotas DEFAULT 1,
+	/* Codigo unico que manda quien emite: si el mismo pedido llega dos veces, se emite una sola vez. */
+	ClaveEmision UNIQUEIDENTIFIER NULL,
+	/* Suma de los renglones sin IVA, antes de descuentos. */
 	SubTotal DECIMAL(18,2) NOT NULL CONSTRAINT DF_Comprobante_SubTotal DEFAULT 0,
 	Descuento DECIMAL(18,2) NOT NULL CONSTRAINT DF_Comprobante_Descuento DEFAULT 0,
+	/* SubTotal - Descuento, separado como lo pide ARCA: ImpNeto, ImpTotConc e ImpOpEx. */
+	NetoGravado DECIMAL(18,2) NOT NULL CONSTRAINT DF_Comprobante_NetoGravado DEFAULT 0,
+	NoGravado DECIMAL(18,2) NOT NULL CONSTRAINT DF_Comprobante_NoGravado DEFAULT 0,
+	Exento DECIMAL(18,2) NOT NULL CONSTRAINT DF_Comprobante_Exento DEFAULT 0,
+	/* El desglose por alicuota sale de agrupar ComprobanteDetalle. */
 	IVA DECIMAL(18,2) NOT NULL CONSTRAINT DF_Comprobante_IVA DEFAULT 0,
-	PercepcionIIBB DECIMAL(18,2) NOT NULL CONSTRAINT DF_Comprobante_PercepcionIIBB DEFAULT 0,
+	/* Todos los tributos menos el IVA. El desglose por tipo y provincia esta en DocumentoTributo. */
+	OtrosTributos DECIMAL(18,2) NOT NULL CONSTRAINT DF_Comprobante_OtrosTributos DEFAULT 0,
 	Total DECIMAL(18,2) NOT NULL CONSTRAINT DF_Comprobante_Total DEFAULT 0,
 	/* 0 = el documento no mueve stock: nota de credito por dinero, bonificacion, reintegro.
 	   El movimiento, si existe, solo alcanza a las lineas con Articulo.ControlaStock = 1. */
@@ -58,8 +67,17 @@ CREATE TABLE Comprobante
 	CHECK (CantidadCuotas >= 1),
 
 	CONSTRAINT CK_Comprobante_Importes
-	CHECK (SubTotal >= 0 AND Descuento >= 0 AND IVA >= 0
-	       AND PercepcionIIBB >= 0 AND Total >= 0),
+	CHECK (SubTotal >= 0 AND Descuento >= 0 AND NetoGravado >= 0 AND NoGravado >= 0
+	       AND Exento >= 0 AND IVA >= 0 AND OtrosTributos >= 0 AND Total >= 0),
+
+	/* Un recibo (sin condicion de venta) cobra, no vende: solo lleva Total. */
+	CONSTRAINT CK_Comprobante_Neto
+	CHECK (CondicionVentaId IS NULL
+	       OR SubTotal - Descuento = NetoGravado + NoGravado + Exento),
+
+	CONSTRAINT CK_Comprobante_Total
+	CHECK (CondicionVentaId IS NULL
+	       OR Total = NetoGravado + NoGravado + Exento + IVA + OtrosTributos),
 
 	CONSTRAINT CK_Comprobante_TipoAutorizacion
 	CHECK (TipoAutorizacion IS NULL OR TipoAutorizacion IN ('CAE', 'CAEA', 'CAI')),
@@ -77,6 +95,10 @@ CREATE TABLE Comprobante
 	CONSTRAINT CK_Comprobante_Receptor
 	CHECK (ReceptorDocTipo IS NULL OR ReceptorDocTipo = 99 OR ReceptorDocNro IS NOT NULL)
 )
+
+CREATE UNIQUE INDEX UX_Comprobante_ClaveEmision
+ON Comprobante(ClaveEmision)
+WHERE ClaveEmision IS NOT NULL;
 
 /* Historial de un cliente y estado de cuenta. La fecha vive en Documento. */
 CREATE INDEX IX_Comprobante_ClienteId

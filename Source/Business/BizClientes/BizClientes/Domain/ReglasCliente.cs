@@ -1,6 +1,7 @@
 using BizClientes.Entities;
 using BizClientes.QueryResults;
 using BizCore.Results;
+using BizImpuestos.Domain;
 
 namespace BizClientes.Domain;
 
@@ -91,6 +92,26 @@ public static class ReglasCliente
         foreach (var grupo in items.GroupBy(tipo))
             if (!grupo.Any(esPrincipal))
                 marcar(grupo.First());
+    }
+
+    /// <summary>
+    /// El cliente marcado como consumidor final es uno solo, de esa categoría de IVA y sin cuenta corriente.
+    /// codigoCategoria null = la categoría no existe, que se informa aparte.
+    /// </summary>
+    public static Result ValidarConsumidorFinal(string? codigoCategoria, bool conCuenta, bool hayOtro)
+    {
+        var notificacion = new Notificacion();
+
+        if (hayOtro)
+            notificacion.Agregar(Errors.Clientes.ConsumidorFinalEnUso);
+
+        if (codigoCategoria is not (null or CodigosCategoriaIVA.ConsumidorFinal))
+            notificacion.Agregar(Errors.Clientes.ConsumidorFinalCategoria);
+
+        if (conCuenta)
+            notificacion.Agregar(Errors.Clientes.ConsumidorFinalConCuenta);
+
+        return notificacion.TieneErrores ? notificacion.ToFailure() : Result.Success();
     }
 
     /// <summary>

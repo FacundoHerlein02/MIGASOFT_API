@@ -11,6 +11,8 @@ CREATE TABLE Articulo
     UnidadMedidaId INTEGER NOT NULL,
     ControlaStock BIT NOT NULL,
     AlicuotaIVAId INTEGER NOT NULL,    
+    /* G = gravado, E = exento, N = no gravado. Gravado al 0 % no es exento: ARCA los pide por separado. */
+    TratamientoIVA CHAR(1) NOT NULL CONSTRAINT DF_Articulo_TratamientoIVA DEFAULT 'G',
     Activo BIT NOT NULL,
 	CreateUserId INT NOT NULL,
     CreatedDateUtc DATETIME2(3) NOT NULL CONSTRAINT DF_Articulo_CreatedDate DEFAULT SYSUTCDATETIME(),
@@ -40,7 +42,10 @@ CREATE TABLE Articulo
         FOREIGN KEY (UnidadMedidaId) REFERENCES UnidadMedida(Id),
 
     CONSTRAINT FK_Articulo_AlicuotaIVA
-        FOREIGN KEY (AlicuotaIVAId) REFERENCES AlicuotaIVA(Id)
+        FOREIGN KEY (AlicuotaIVAId) REFERENCES AlicuotaIVA(Id),
+
+    CONSTRAINT CK_Articulo_TratamientoIVA
+        CHECK (TratamientoIVA IN ('G', 'E', 'N'))
 )
 
 CREATE UNIQUE INDEX UX_Articulo_Codigo

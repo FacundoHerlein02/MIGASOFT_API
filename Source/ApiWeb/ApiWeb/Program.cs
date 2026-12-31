@@ -187,6 +187,13 @@ builder.Services.AddScoped<GetPlanesFinanciacionUseCase>();
 builder.Services.AddScoped<AddPlanFinanciacionUseCase>();
 builder.Services.AddScoped<UpdatePlanFinanciacionUseCase>();
 builder.Services.AddScoped<DeletePlanFinanciacionUseCase>();
+// Facturas: usa la numeración, el stock y los precios de sus módulos
+builder.Services.AddSingleton(OpcionesFacturacion.Leer(builder.Configuration));
+builder.Services.AddScoped<IReferenciasFactura, ReferenciasFacturaRepository>();
+builder.Services.AddScoped<IComprobanteRepository, ComprobanteRepository>();
+builder.Services.AddScoped<AddFacturaUseCase>();
+builder.Services.AddScoped<GetComprobanteUseCase>();
+builder.Services.AddScoped<GetComprobantesUseCase>();
 
 // Listas de precio: cabecera, precios, listas de cada cliente y el precio que paga
 builder.Services.AddScoped<IListaPrecioRepository, ListaPrecioRepository>();
@@ -307,6 +314,7 @@ builder.Services.AddScoped<IValidator<AddMarcaTarjetaRequest>, AddMarcaTarjetaRe
 builder.Services.AddScoped<IValidator<UpdateMarcaTarjetaRequest>, UpdateMarcaTarjetaRequestValidator>();
 builder.Services.AddScoped<IValidator<AddPlanFinanciacionRequest>, AddPlanFinanciacionRequestValidator>();
 builder.Services.AddScoped<IValidator<UpdatePlanFinanciacionRequest>, UpdatePlanFinanciacionRequestValidator>();
+builder.Services.AddScoped<IValidator<AddFacturaRequest>, AddFacturaRequestValidator>();
 builder.Services.AddScoped<IValidator<AddListaPrecioRequest>, AddListaPrecioRequestValidator>();
 builder.Services.AddScoped<IValidator<UpdateListaPrecioRequest>, UpdateListaPrecioRequestValidator>();
 builder.Services.AddScoped<IValidator<AddPreciosRequest>, AddPreciosRequestValidator>();

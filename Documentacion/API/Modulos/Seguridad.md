@@ -33,6 +33,7 @@ dentro.
 | Seguridad | `USUARIOS_ADMINISTRAR` (todo el módulo) |
 | Listas de precio | `LISTAS_PRECIO_VER`, `LISTAS_PRECIO_ALTA`, `LISTAS_PRECIO_MODIFICAR` (incluye los precios y las listas de cada cliente), `LISTAS_PRECIO_BAJA` |
 | Sucursales | `SUCURSALES_ALTA`, `SUCURSALES_MODIFICAR`, `SUCURSALES_BAJA` (consultarlas pide solo el token) |
+| Comprobantes | `COMPROBANTES_VER`, `COMPROBANTES_EMITIR`, `COMPROBANTES_CAMBIAR_PRECIO` (cambiar el precio o dar un descuento al emitir) |
 | Financiación | `FINANCIACION_ALTA`, `FINANCIACION_MODIFICAR` (incluye el descuento de las condiciones de venta), `FINANCIACION_BAJA` (consultar pide solo el token) |
 | Catálogos de negocio | `CATALOGOS_ALTA`, `CATALOGOS_MODIFICAR`, `CATALOGOS_BAJA` (hoy, localidades) |
 

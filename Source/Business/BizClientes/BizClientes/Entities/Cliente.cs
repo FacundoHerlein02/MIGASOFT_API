@@ -14,6 +14,11 @@ public class Cliente
 
     public int CategoriaIVAId { get; set; }
 
+    /// <summary>
+    /// El cliente fijo para vender a quien no da sus datos: hay uno solo. Su CUIT es interno, a ARCA se informa sin identificar.
+    /// </summary>
+    public bool EsConsumidorFinal { get; set; }
+
     public DateOnly? FechaNacimiento { get; set; }
 
     public string? Observaciones { get; set; }

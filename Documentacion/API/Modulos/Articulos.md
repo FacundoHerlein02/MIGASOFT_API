@@ -8,6 +8,7 @@ kardex y actualiza el stock en la misma transacción.
 | Concepto | Qué es |
 |---|---|
 | Artículo | Raíz del agregado. `Codigo` único, tipo, unidad de medida, alícuota de IVA, `ControlaStock`, `Activo` y `rowVersion` |
+| Tratamiento de IVA | `G` gravado, `E` exento, `N` no gravado. Exento no es lo mismo que gravado al 0 %: ARCA los pide por separado |
 | Tipo de artículo | `P` Producto, `M` Materia prima, `I` Insumo, `S` Servicio |
 | Código del artículo | Barras, QR o interno (`EsInterno`). Identifica a **un solo** artículo: el lector busca por ese valor |
 | Stock | Cantidad por **sucursal y artículo** (`ArticuloStock`), en la unidad base del artículo |
@@ -35,11 +36,13 @@ A mano solo se cargan los del grupo `AJUSTES_STOCK`: una venta o una transferenc
 | Un código de barras pertenece a un solo artículo | `ART_CODIGO_BARRAS_DUPLICADO` |
 | Un código no se carga dos veces en el mismo request | `ART_CODIGO_BARRAS_REPETIDO` |
 | Un servicio no controla stock | `ART_SERVICIO_CONTROLA_STOCK` |
+| Exento y no gravado llevan la alícuota de 0 % | `ART_SIN_IVA_CON_ALICUOTA` |
+| Sin `tratamientoIVA`, el alta lo deja gravado y la modificación conserva el que tenía | — |
 | No se cambia la unidad de un artículo con movimientos (cambiaría el sentido de lo registrado) | `ART_UNIDAD_CON_MOVIMIENTOS` |
 | No deja de controlar stock mientras tenga stock | `ART_CONTROL_STOCK_CON_STOCK` |
 | No se da de baja con stock en alguna sucursal | `ART_CON_STOCK` |
 | **El stock nunca queda negativo** | `ART_STOCK_INSUFICIENTE` (dice qué artículo) |
-| No se mueve stock de un artículo inactivo o que no controla stock | `ART_ARTICULO_INACTIVO`, `ART_NO_CONTROLA_STOCK` |
+| No se vende ni se mueve stock de un artículo inactivo o que no controla stock | `ART_ARTICULO_INACTIVO`, `ART_NO_CONTROLA_STOCK` |
 | Un movimiento tiene al menos una línea y una sola por artículo | `ART_MOVIMIENTO_SIN_LINEAS`, `ART_ARTICULO_REPETIDO` |
 | Cantidades siempre positivas: si suma o resta lo dice el tipo | 400 `GEN_SOLICITUD_INVALIDA` |
 | Origen y destino de una transferencia son distintos | `ART_TRANSFERENCIA_MISMA_SUCURSAL` |

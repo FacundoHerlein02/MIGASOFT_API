@@ -570,6 +570,112 @@
         }
       }
     },
+    "/MIGASOFT/comprobantes/{id}": {
+      "get": {
+        "tags": [
+          "Comprobantes"
+        ],
+        "summary": "Devuelve un comprobante con sus renglones, pagos, IVA por al\u00EDcuota y dem\u00E1s tributos.",
+        "operationId": "GetComprobante",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del comprobante.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/comprobantes": {
+      "get": {
+        "tags": [
+          "Comprobantes"
+        ],
+        "summary": "Devuelve los comprobantes con sus totales, del m\u00E1s nuevo al m\u00E1s viejo.",
+        "operationId": "ListComprobantes",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "description": "Opcional: desde ese d\u00EDa, inclusive (yyyy-MM-dd).",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "description": "Opcional: hasta ese d\u00EDa, inclusive (yyyy-MM-dd).",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "clienteId",
+            "in": "query",
+            "description": "Opcional: solo los de ese cliente.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "description": "Opcional: c\u00F3digo del tipo, por ejemplo FACTA o FACTB.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "numero",
+            "in": "query",
+            "description": "Opcional: solo los de ese n\u00FAmero, de cualquier punto de venta.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "description": "N\u00FAmero de p\u00E1gina, desde 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "tamanio",
+            "in": "query",
+            "description": "Filas por p\u00E1gina (1 a 200).",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/MIGASOFT/condiciones-venta/{id}": {
       "get": {
         "tags": [
@@ -1243,6 +1349,39 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/MIGASOFT/facturas": {
+      "post": {
+        "tags": [
+          "Facturas"
+        ],
+        "summary": "Emite una factura de contado o con tarjeta: la numera, guarda los pagos y descuenta el stock. Repetir el pedido con\r\nla misma claveEmision devuelve la factura ya emitida.",
+        "operationId": "AddFactura",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFacturaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFacturaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFacturaRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -3495,6 +3634,11 @@
             "type": "integer",
             "format": "int32"
           },
+          "tratamientoIVA": {
+            "type": "string",
+            "description": "G gravado, E exento, N no gravado. Exento y no gravado llevan la al\u00EDcuota de 0 %. Sin \u00E9l, gravado.",
+            "nullable": true
+          },
           "activo": {
             "type": "boolean",
             "description": "true por defecto: un art\u00EDculo nuevo se puede usar enseguida."
@@ -3548,6 +3692,10 @@
           "categoriaIVAId": {
             "type": "integer",
             "format": "int32"
+          },
+          "esConsumidorFinal": {
+            "type": "boolean",
+            "description": "true = el cliente fijo para vender a quien no da sus datos. Hay uno solo, de categor\u00EDa Consumidor Final y sin cuenta\r\ncorriente. Se carga con el CUIT de la empresa, que es solo interno."
           },
           "fechaNacimiento": {
             "type": "string",
@@ -3621,6 +3769,61 @@
         },
         "additionalProperties": false,
         "description": "JSON que manda la UI para dar de alta un envase.\r\nLos valores por defecto hacen que el JSON siempre se deserialice: los faltantes los reporta FluentValidation."
+      },
+      "AddFacturaRequest": {
+        "type": "object",
+        "properties": {
+          "claveEmision": {
+            "type": "string",
+            "description": "Un GUID nuevo por venta. Si no lleg\u00F3 la respuesta, se repite el pedido con la misma clave: no se emite dos veces.",
+            "format": "uuid"
+          },
+          "sucursalId": {
+            "type": "integer",
+            "description": "Sucursal que vende: de ah\u00ED salen el stock y el punto de venta.",
+            "format": "int32"
+          },
+          "clienteId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "listaPrecioId": {
+            "type": "integer",
+            "description": "Solo hace falta si el cliente tiene varias listas de precio.",
+            "format": "int32",
+            "nullable": true
+          },
+          "condicionVentaId": {
+            "type": "integer",
+            "description": "Contado o Tarjeta (ver GET MIGASOFT/condiciones-venta). Cuenta corriente todav\u00EDa no.",
+            "format": "int32"
+          },
+          "observaciones": {
+            "type": "string",
+            "nullable": true
+          },
+          "receptor": {
+            "$ref": "#/components/schemas/ReceptorRequest"
+          },
+          "lineas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineaFacturaRequest"
+            },
+            "description": "Hasta 200. Un art\u00EDculo se puede repetir, por ejemplo con otro precio.",
+            "nullable": true
+          },
+          "pagos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PagoFacturaRequest"
+            },
+            "description": "Tienen que sumar el total de la venta con IVA, sin el inter\u00E9s de la tarjeta.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Venta de contado o con tarjeta. La letra, el n\u00FAmero, la fecha (hoy), los precios y el IVA los pone la API."
       },
       "AddGrupoRequest": {
         "type": "object",
@@ -4090,6 +4293,33 @@
         "additionalProperties": false,
         "description": "Excepci\u00F3n individual a los permisos de los grupos: permitido = true lo da, false lo quita (el denegar gana)."
       },
+      "LineaFacturaRequest": {
+        "type": "object",
+        "properties": {
+          "articuloId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cantidad": {
+            "type": "number",
+            "description": "En la unidad base del art\u00EDculo.",
+            "format": "double"
+          },
+          "precioUnitario": {
+            "type": "number",
+            "description": "Sin IVA. Sin \u00E9l se usa el de la lista. Uno distinto pide el permiso COMPROBANTES_CAMBIAR_PRECIO.",
+            "format": "double",
+            "nullable": true
+          },
+          "descuentoPorcentaje": {
+            "type": "number",
+            "description": "Descuento del rengl\u00F3n: 10 = 10 % menos. Pide el permiso COMPROBANTES_CAMBIAR_PRECIO.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Un art\u00EDculo vendido."
+      },
       "LineaStockRequest": {
         "type": "object",
         "properties": {
@@ -4142,6 +4372,40 @@
         "additionalProperties": false,
         "description": "Un movimiento de envases dentro del lote que manda la UI."
       },
+      "PagoFacturaRequest": {
+        "type": "object",
+        "properties": {
+          "tipoMedioPagoId": {
+            "type": "integer",
+            "description": "Un medio de GET MIGASOFT/medios-pago. Cheque todav\u00EDa no.",
+            "format": "int32"
+          },
+          "importe": {
+            "type": "number",
+            "description": "La parte de la venta que cubre, con IVA y sin el inter\u00E9s del plan: lo agrega la API.",
+            "format": "double"
+          },
+          "marcaTarjetaId": {
+            "type": "integer",
+            "description": "Obligatoria con tarjeta.",
+            "format": "int32",
+            "nullable": true
+          },
+          "planFinanciacionId": {
+            "type": "integer",
+            "description": "Un plan de esa marca, solo con tarjeta de cr\u00E9dito. Sin \u00E9l, es en un pago.",
+            "format": "int32",
+            "nullable": true
+          },
+          "numeroReferencia": {
+            "type": "string",
+            "description": "N\u00FAmero de cup\u00F3n o de transferencia. Obligatorio si el medio lo requiere.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Con qu\u00E9 se paga una parte de la venta."
+      },
       "PrecioModificadoRequest": {
         "type": "object",
         "properties": {
@@ -4182,6 +4446,22 @@
         "additionalProperties": false,
         "description": "Precio de un art\u00EDculo nuevo en la lista."
       },
+      "ReceptorRequest": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "nullable": true
+          },
+          "dni": {
+            "type": "string",
+            "description": "Solo los n\u00FAmeros, sin puntos.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Nombre y documento de quien compra sin ser cliente. No crea un cliente."
+      },
       "UpdateArticuloRequest": {
         "type": "object",
         "properties": {
@@ -4213,6 +4493,11 @@
           "alicuotaIVAId": {
             "type": "integer",
             "format": "int32"
+          },
+          "tratamientoIVA": {
+            "type": "string",
+            "description": "G gravado, E exento, N no gravado. Exento y no gravado llevan la al\u00EDcuota de 0 %. Sin \u00E9l, queda el que ten\u00EDa.",
+            "nullable": true
           },
           "activo": {
             "type": "boolean",
@@ -4293,6 +4578,11 @@
           "categoriaIVAId": {
             "type": "integer",
             "format": "int32"
+          },
+          "esConsumidorFinal": {
+            "type": "boolean",
+            "description": "Marca al cliente fijo para vender a quien no da sus datos. Sin \u00E9l, queda como estaba.",
+            "nullable": true
           },
           "fechaNacimiento": {
             "type": "string",
@@ -4690,6 +4980,10 @@
       "description": "Ficha del cliente: alta, consulta, b\u00FAsqueda, modificaci\u00F3n y baja."
     },
     {
+      "name": "Comprobantes",
+      "description": "Consulta de los comprobantes de clientes. Un comprobante emitido no se modifica ni se borra."
+    },
+    {
       "name": "CondicionesVenta",
       "description": "Condiciones de venta. Son fijas (se cargan por script): desde la API solo cambia el descuento."
     },
@@ -4708,6 +5002,10 @@
     {
       "name": "Envases",
       "description": "ABM de envases y consulta de su stock por sucursal."
+    },
+    {
+      "name": "Facturas",
+      "description": "Emisi\u00F3n de facturas. Cada una se consulta en MIGASOFT/comprobantes."
     },
     {
       "name": "Grupos",

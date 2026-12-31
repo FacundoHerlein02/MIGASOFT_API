@@ -1,5 +1,6 @@
 using BizArticulos.Commands;
 using BizCore.Results;
+using BizImpuestos.Domain;
 
 namespace BizArticulos.Domain;
 
@@ -15,6 +16,7 @@ public static class ReglasArticulo
         Codigo = datos.Codigo.Trim(),
         Descripcion = datos.Descripcion.Trim(),
         ArticuloTipoId = datos.ArticuloTipoId.Trim().ToUpperInvariant(),
+        TratamientoIVA = datos.TratamientoIVA?.ToUpperInvariant(),
         Codigos = [.. datos.Codigos.Select(c => c with { Codigo = c.Codigo.Trim() })]
     };
 
@@ -32,6 +34,15 @@ public static class ReglasArticulo
 
         return notificacion.TieneErrores ? notificacion.ToFailure() : Result.Success();
     }
+
+    /// <summary>
+    /// Lo exento y lo no gravado no llevan IVA: su alícuota tiene que ser de 0 %. porcentaje null = la alícuota no existe,
+    /// que se informa aparte.
+    /// </summary>
+    public static Result ValidarTratamiento(string tratamientoIva, decimal? porcentaje) =>
+        tratamientoIva != TratamientosIVA.Gravado && porcentaje is > 0
+            ? Result.Failure(Errors.Articulos.SinIvaConAlicuota)
+            : Result.Success();
 
     /// <summary>
     /// Cada Id de código que mandó la UI tiene que ser un código actual de este artículo y no puede repetirse.

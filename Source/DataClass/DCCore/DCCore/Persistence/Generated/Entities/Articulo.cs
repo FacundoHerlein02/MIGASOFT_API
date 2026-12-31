@@ -37,6 +37,8 @@ public partial class Articulo
 
     public byte[] RowVersion { get; set; } = null!;
 
+    public string TratamientoIVA { get; set; } = null!;
+
     public virtual AlicuotaIVA AlicuotaIVA { get; set; } = null!;
 
     public virtual ICollection<ArticuloCodigo> ArticuloCodigo { get; set; } = new List<ArticuloCodigo>();

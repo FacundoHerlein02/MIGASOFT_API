@@ -21,5 +21,6 @@ public static class ArticuloRequestExtensions
         request.ControlaStock,
         request.AlicuotaIVAId,
         request.Activo,
-        [.. request.Codigos.Select(c => new DatosCodigoArticulo(conIds ? c.Id ?? 0 : 0, c.Codigo, c.EsInterno, c.Activo))]);
+        [.. request.Codigos.Select(c => new DatosCodigoArticulo(conIds ? c.Id ?? 0 : 0, c.Codigo, c.EsInterno, c.Activo))],
+        request.TratamientoIVA);
 }

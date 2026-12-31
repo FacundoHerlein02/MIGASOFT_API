@@ -49,6 +49,8 @@ public partial class Documento
 
     public virtual Documento? DocumentoOrigen { get; set; }
 
+    public virtual ICollection<DocumentoTributo> DocumentoTributo { get; set; } = new List<DocumentoTributo>();
+
     public virtual ICollection<Documento> InverseDocumentoOrigen { get; set; } = new List<Documento>();
 
     public virtual SecuenciaNumerica SecuenciaNumerica { get; set; } = null!;

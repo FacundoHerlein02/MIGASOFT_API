@@ -21,6 +21,9 @@ public interface IReferenciasArticulo
     Task<IReadOnlyList<ReferenciaInexistente>> BuscarInexistentesAsync(
         string? articuloTipoId, int? unidadMedidaId, int? alicuotaIvaId, CancellationToken ct);
 
+    /// <summary>Porcentaje de una alícuota de IVA vigente. null si no existe.</summary>
+    Task<decimal?> GetPorcentajeAlicuotaAsync(int alicuotaIvaId, CancellationToken ct);
+
     /// <summary>true si el artículo tiene stock en alguna sucursal vigente.</summary>
     Task<bool> TieneStockAsync(int articuloId, CancellationToken ct);
 

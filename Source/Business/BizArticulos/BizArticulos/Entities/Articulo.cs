@@ -18,6 +18,9 @@ public class Articulo
 
     public int AlicuotaIVAId { get; init; }
 
+    /// <summary>Gravado, exento o no gravado (TratamientosIVA). Los dos últimos llevan siempre la alícuota de 0 %.</summary>
+    public required string TratamientoIVA { get; init; }
+
     public bool Activo { get; init; }
 
     public int CreateUserId { get; init; }

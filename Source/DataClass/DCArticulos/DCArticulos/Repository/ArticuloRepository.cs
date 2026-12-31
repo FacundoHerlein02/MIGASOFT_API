@@ -53,6 +53,7 @@ public class ArticuloRepository(AppDbContext dbContext, TimeProvider timeProvide
                 UnidadMedidaId = a.UnidadMedidaId,
                 ControlaStock = a.ControlaStock,
                 AlicuotaIVAId = a.AlicuotaIVAId,
+                TratamientoIVA = a.TratamientoIVA,
                 Activo = a.Activo,
                 CreateUserId = a.CreateUserId,
                 CreatedDateUtc = a.CreatedDateUtc,
@@ -227,6 +228,7 @@ public class ArticuloRepository(AppDbContext dbContext, TimeProvider timeProvide
         destino.UnidadMedidaId = origen.UnidadMedidaId;
         destino.ControlaStock = origen.ControlaStock;
         destino.AlicuotaIVAId = origen.AlicuotaIVAId;
+        destino.TratamientoIVA = origen.TratamientoIVA;
         destino.Activo = origen.Activo;
     }
 

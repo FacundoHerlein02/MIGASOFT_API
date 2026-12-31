@@ -9,6 +9,7 @@ public interface IDatosArticuloRequest
     int UnidadMedidaId { get; }
     bool ControlaStock { get; }
     int AlicuotaIVAId { get; }
+    string? TratamientoIVA { get; }
     bool Activo { get; }
     IReadOnlyList<CodigoArticuloRequest> Codigos { get; }
 }

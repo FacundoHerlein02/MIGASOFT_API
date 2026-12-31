@@ -16,6 +16,17 @@ public class ReferenciasClienteRepository(AppDbContext dbContext) : IReferencias
         dbContext.Cliente.AnyAsync(c => c.Codigo == codigo && !c.IsDeleted
             && (excluirClienteId == null || c.Id != excluirClienteId), ct);
 
+    public Task<bool> ExisteConsumidorFinalAsync(int? excluirClienteId, CancellationToken ct) =>
+        dbContext.Cliente.AnyAsync(c => c.EsConsumidorFinal && !c.IsDeleted
+            && (excluirClienteId == null || c.Id != excluirClienteId), ct);
+
+    public Task<string?> GetCodigoCategoriaIvaAsync(int categoriaIvaId, CancellationToken ct) =>
+        dbContext.CategoriaIVA.Where(c => c.Id == categoriaIvaId && !c.IsDeleted).Select(c => c.Codigo).FirstOrDefaultAsync(ct);
+
+    public async Task<bool> TieneCuentaCorrienteAsync(int clienteId, CancellationToken ct) =>
+        await dbContext.ClienteCuentaCorriente.AnyAsync(cc => cc.ClienteId == clienteId && !cc.IsDeleted, ct)
+        || await dbContext.ClienteCuentaCorrienteAutorizado.AnyAsync(a => a.ClienteId == clienteId && !a.IsDeleted, ct);
+
     public async Task<IReadOnlyList<ReferenciaInexistente>> BuscarInexistentesAsync(
         int categoriaIVAId, IReadOnlyList<ClienteDireccion> direcciones, int? monedaId, CancellationToken ct)
     {

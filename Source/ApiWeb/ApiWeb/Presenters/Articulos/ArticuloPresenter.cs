@@ -15,6 +15,7 @@ public static class ArticuloPresenter
         UnidadMedidaId = detalle.Articulo.UnidadMedidaId,
         ControlaStock = detalle.Articulo.ControlaStock,
         AlicuotaIVAId = detalle.Articulo.AlicuotaIVAId,
+        TratamientoIVA = detalle.Articulo.TratamientoIVA,
         Activo = detalle.Articulo.Activo,
         RowVersion = detalle.Articulo.RowVersion,
         Codigos = [.. detalle.Codigos.Select(c => new CodigoArticuloDTO

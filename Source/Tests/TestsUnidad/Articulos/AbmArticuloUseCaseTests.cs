@@ -211,4 +211,53 @@ public class AbmArticuloUseCaseTests
 
         Codigos(await _baja.ExecuteAsync(new BajaArticuloCommand(Usuario, ArticuloId, Version), _ct)).ShouldBe(["ART_NO_ENCONTRADO"]);
     }
+
+    [Theory]
+    [InlineData(null, "G")]
+    [InlineData("e", "E")]
+    [InlineData("N", "N")]
+    public async Task Alta_guarda_el_tratamiento_de_IVA_en_mayuscula_y_sin_el_es_gravado(string? tratamiento, string guardado)
+    {
+        _referencias.GetPorcentajeAlicuotaAsync(AlicuotaGeneral, Arg.Any<CancellationToken>()).Returns(guardado == "G" ? 21m : 0m);
+
+        (await _alta.ExecuteAsync(new AltaArticuloCommand(Usuario, Datos() with { TratamientoIVA = tratamiento }), _ct)).IsSuccess.ShouldBeTrue();
+
+        await _articulos.Received(1).AddAsync(Usuario, Arg.Is<Articulo>(a => a.TratamientoIVA == guardado),
+            Arg.Any<IReadOnlyList<ArticuloCodigo>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("E")]
+    [InlineData("N")]
+    public async Task Un_articulo_sin_IVA_con_alicuota_se_rechaza_en_el_alta_y_en_la_modificacion(string tratamiento)
+    {
+        _referencias.GetPorcentajeAlicuotaAsync(AlicuotaGeneral, Arg.Any<CancellationToken>()).Returns(21m);
+        var datos = Datos() with { TratamientoIVA = tratamiento };
+
+        Codigos(await _alta.ExecuteAsync(new AltaArticuloCommand(Usuario, datos), _ct)).ShouldBe(["ART_SIN_IVA_CON_ALICUOTA"]);
+        Codigos(await _modificacion.ExecuteAsync(Modificacion(datos), _ct)).ShouldBe(["ART_SIN_IVA_CON_ALICUOTA"]);
+        _unitOfWork.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Modificar_sin_mandar_el_tratamiento_conserva_el_que_tenia()
+    {
+        var actual = Detalle(ArticuloId);
+        var exento = new Articulo
+        {
+            Id = ArticuloId, Codigo = "PAN01", Descripcion = "Pan francés", ArticuloTipoId = "P", UnidadMedidaId = UnidadKg,
+            ControlaStock = true, AlicuotaIVAId = AlicuotaGeneral, TratamientoIVA = "E", Activo = true
+        };
+        _articulos.GetDetalleAsync(ArticuloId, Arg.Any<CancellationToken>())
+            .Returns(Result<ArticuloDetalle>.Success(actual with { Articulo = exento }));
+        _referencias.GetPorcentajeAlicuotaAsync(AlicuotaGeneral, Arg.Any<CancellationToken>()).Returns(0m);
+
+        (await _modificacion.ExecuteAsync(Modificacion(Datos()), _ct)).IsSuccess.ShouldBeTrue();
+        await _articulos.Received(1).UpdateAsync(Usuario, Arg.Is<Articulo>(a => a.TratamientoIVA == "E"),
+            Arg.Any<IReadOnlyList<ArticuloCodigo>>(), Arg.Any<CancellationToken>());
+
+        // Y si le ponen IVA sin decir el tratamiento, sigue siendo exento: se rechaza.
+        _referencias.GetPorcentajeAlicuotaAsync(AlicuotaGeneral, Arg.Any<CancellationToken>()).Returns(21m);
+        Codigos(await _modificacion.ExecuteAsync(Modificacion(Datos()), _ct)).ShouldBe(["ART_SIN_IVA_CON_ALICUOTA"]);
+    }
 }

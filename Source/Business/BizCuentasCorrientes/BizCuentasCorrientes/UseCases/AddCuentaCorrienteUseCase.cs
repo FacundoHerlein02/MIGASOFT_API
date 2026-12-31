@@ -25,6 +25,10 @@ public class AddCuentaCorrienteUseCase(
         if (!await referencias.ExisteClienteAsync(comando.ClienteId, ct))
             notificacion.Agregar(Errors.CuentasCorrientes.ReferenciaInexistente("el cliente", comando.ClienteId));
 
+        // No se sabe quién compró: no hay a quién reclamarle la deuda.
+        if (await referencias.EsConsumidorFinalAsync(comando.ClienteId, ct))
+            notificacion.Agregar(Errors.CuentasCorrientes.ConsumidorFinal);
+
         if (!await referencias.ExisteMonedaAsync(comando.MonedaId, ct))
             notificacion.Agregar(Errors.CuentasCorrientes.ReferenciaInexistente("la moneda", comando.MonedaId));
 

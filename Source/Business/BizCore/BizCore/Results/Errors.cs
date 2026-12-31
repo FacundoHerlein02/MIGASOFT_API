@@ -1,4 +1,6 @@
-﻿namespace BizCore.Results;
+﻿using System.Globalization;
+
+namespace BizCore.Results;
 
 public static class Errors
 {
@@ -84,6 +86,18 @@ public static class Errors
         public static readonly AppError DeudaCuentaCorriente =
             new(ErrorType.Business, "CLI_DEUDA_CUENTA_CORRIENTE",
                 "El cliente tiene deuda pendiente en cuenta corriente. No se puede dar de baja.");
+
+        public static readonly AppError ConsumidorFinalEnUso =
+            new(ErrorType.Conflict, "CLI_CONSUMIDOR_FINAL_EN_USO", "Ya hay otro cliente marcado como consumidor final. Tiene que haber uno solo.");
+
+        public static readonly AppError ConsumidorFinalCategoria =
+            new(ErrorType.Business, "CLI_CONSUMIDOR_FINAL_CATEGORIA",
+                "El cliente consumidor final tiene que tener la categoría de IVA Consumidor Final.");
+
+        // No se sabe quién compró: no hay a quién reclamarle la deuda.
+        public static readonly AppError ConsumidorFinalConCuenta =
+            new(ErrorType.Business, "CLI_CONSUMIDOR_FINAL_CON_CUENTA",
+                "El cliente consumidor final no puede tener cuenta corriente ni estar autorizado en otra.");
     }
 
     public static class CuentasCorrientes
@@ -114,6 +128,10 @@ public static class Errors
         public static readonly AppError AutorizadoConDeuda =
             new(ErrorType.Business, "CCT_AUTORIZADO_CON_DEUDA",
                 "El autorizado tiene deuda pendiente en la cuenta corriente. No se lo puede desvincular hasta que se cancele.");
+
+        public static readonly AppError ConsumidorFinal =
+            new(ErrorType.Business, "CCT_CONSUMIDOR_FINAL",
+                "El cliente consumidor final no puede comprar con cuenta corriente.");
     }
 
     public static class Envases
@@ -195,6 +213,10 @@ public static class Errors
         public static readonly AppError ServicioControlaStock =
             new(ErrorType.Business, "ART_SERVICIO_CONTROLA_STOCK", "Un servicio no puede controlar stock.");
 
+        public static readonly AppError SinIvaConAlicuota =
+            new(ErrorType.Business, "ART_SIN_IVA_CON_ALICUOTA",
+                "Un artículo exento o no gravado no lleva IVA: elegí la alícuota de 0 %.");
+
         // El stock y el kardex están en la unidad del artículo: cambiarla cambiaría el sentido de lo ya registrado.
         public static readonly AppError UnidadConMovimientos =
             new(ErrorType.Business, "ART_UNIDAD_CON_MOVIMIENTOS",
@@ -227,7 +249,7 @@ public static class Errors
                 $"El tipo de comprobante {tipoComprobanteId} no es un ajuste de stock vigente.");
 
         public static AppError ArticuloInactivo(string codigo) =>
-            new(ErrorType.Business, "ART_ARTICULO_INACTIVO", $"El artículo {codigo} está inactivo. No se puede mover su stock.");
+            new(ErrorType.Business, "ART_ARTICULO_INACTIVO", $"El artículo {codigo} está inactivo: no se puede vender ni mover su stock.");
 
         public static AppError NoControlaStock(string codigo) =>
             new(ErrorType.Business, "ART_NO_CONTROLA_STOCK", $"El artículo {codigo} no controla stock.");
@@ -262,6 +284,64 @@ public static class Errors
         public static readonly AppError PlanCuotasEnUso =
             new(ErrorType.Conflict, "FAC_PLAN_CUOTAS_EN_USO",
                 "Ya hay un plan propio con esa cantidad de cuotas. Dalo de baja para cargar otro.");
+
+        public static readonly AppError ComprobanteNoEncontrado =
+            new(ErrorType.NotFound, "FAC_COMPROBANTE_NO_ENCONTRADO", "Comprobante no encontrado.");
+
+        public static readonly AppError ClaveEmisionEnUso =
+            new(ErrorType.Conflict, "FAC_CLAVE_EMISION_EN_USO",
+                "Esa clave de emisión ya se usó para otra venta. Cada venta lleva una clave nueva.");
+
+        public static readonly AppError ClienteInactivo =
+            new(ErrorType.Business, "FAC_CLIENTE_INACTIVO", "El cliente está inactivo: no se le puede vender.");
+
+        public static readonly AppError CuentaCorrienteNoDisponible =
+            new(ErrorType.Business, "FAC_CUENTA_CORRIENTE_NO_DISPONIBLE", "Todavía no se puede facturar a cuenta corriente.");
+
+        public static readonly AppError CambioPrecioSinPermiso =
+            new(ErrorType.Forbidden, "FAC_CAMBIO_PRECIO_SIN_PERMISO", "No tenés permiso para cambiar el precio ni dar un descuento.");
+
+        // Lleva los dos importes: si cambió un precio mientras se cargaba la venta, así se ve cuál es el total nuevo.
+        public static AppError PagosNoCoinciden(decimal pagos, decimal total) =>
+            new(ErrorType.Business, "FAC_PAGOS_NO_COINCIDEN",
+                string.Create(CultureInfo.GetCultureInfo("es-AR"), $"Los pagos suman ${pagos:N2} y la venta es de ${total:N2}, sin contar intereses. Tienen que ser iguales."));
+
+        public static readonly AppError ImporteExcesivo =
+            new(ErrorType.Business, "FAC_IMPORTE_EXCESIVO", "El importe de la venta es demasiado grande. Revisá las cantidades y los precios.");
+
+        public static readonly AppError ChequeNoDisponible =
+            new(ErrorType.Business, "FAC_CHEQUE_NO_DISPONIBLE", "Todavía no se puede cobrar con cheque.");
+
+        public static AppError PagoSinReferencia(string medioPago) =>
+            new(ErrorType.Validation, "FAC_PAGO_SIN_REFERENCIA", $"El pago con {medioPago} lleva un número de referencia.");
+
+        public static AppError PagoSinMarca(string medioPago) =>
+            new(ErrorType.Validation, "FAC_PAGO_SIN_MARCA", $"El pago con {medioPago} lleva la marca de la tarjeta.");
+
+        public static AppError PagoNoEsTarjeta(string medioPago) =>
+            new(ErrorType.Validation, "FAC_PAGO_NO_ES_TARJETA", $"El pago con {medioPago} no lleva marca de tarjeta ni plan.");
+
+        public static readonly AppError DebitoConPlan =
+            new(ErrorType.Business, "FAC_DEBITO_CON_PLAN", "El débito se cobra en un pago: no lleva plan de financiación.");
+
+        public static readonly AppError PlanDeOtraMarca =
+            new(ErrorType.Business, "FAC_PLAN_DE_OTRA_MARCA", "El plan de financiación no es de esa marca de tarjeta.");
+
+        public static readonly AppError ContadoFinanciado =
+            new(ErrorType.Business, "FAC_CONTADO_FINANCIADO",
+                "Contado es todo en un pago y sin interés. Para cobrar en cuotas, usá la condición Tarjeta.");
+
+        public static readonly AppError TarjetaSinPlan =
+            new(ErrorType.Business, "FAC_TARJETA_SIN_PLAN",
+                "La condición Tarjeta lleva al menos un pago con tarjeta de crédito y su plan. Si es todo en un pago, usá Contado.");
+
+        public static AppError ReceptorRequerido(decimal desde) =>
+            new(ErrorType.Business, "FAC_RECEPTOR_REQUERIDO",
+                string.Create(CultureInfo.GetCultureInfo("es-AR"), $"Desde ${desde:N0} hay que cargar el nombre y el DNI de quien compra."));
+
+        public static readonly AppError ReceptorNoCorresponde =
+            new(ErrorType.Business, "FAC_RECEPTOR_NO_CORRESPONDE",
+                "El nombre y el DNI del comprador solo se cargan en una venta a consumidor final.");
 
         public static AppError ReferenciaInexistente(string campo, int id) =>
             new(ErrorType.Validation, "FAC_REFERENCIA_INEXISTENTE", $"No existe {campo} vigente con id {id}.");

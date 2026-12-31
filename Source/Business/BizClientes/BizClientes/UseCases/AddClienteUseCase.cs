@@ -51,6 +51,12 @@ public class AddClienteUseCase(
                      cliente.CategoriaIVAId, comando.Direcciones, comando.CuentaCorriente?.MonedaId, ct))
             notificacion.Agregar(Errors.Clientes.ReferenciaInexistente(referencia.Campo, referencia.Id));
 
+        if (cliente.EsConsumidorFinal)
+            notificacion.Agregar(ReglasCliente.ValidarConsumidorFinal(
+                await referencias.GetCodigoCategoriaIvaAsync(cliente.CategoriaIVAId, ct),
+                conCuenta: comando.CuentaCorriente is not null,
+                hayOtro: await referencias.ExisteConsumidorFinalAsync(excluirClienteId: null, ct)));
+
         if (notificacion.TieneErrores)
             return notificacion.ToFailure<Cliente>();
 

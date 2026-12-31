@@ -15,6 +15,15 @@ public interface IReferenciasCliente
     /// <summary>Igual que <see cref="ExisteCuitAsync"/>, para el código.</summary>
     Task<bool> ExisteCodigoAsync(string codigo, int? excluirClienteId, CancellationToken ct);
 
+    /// <summary>true si otro cliente vigente ya está marcado como consumidor final.</summary>
+    Task<bool> ExisteConsumidorFinalAsync(int? excluirClienteId, CancellationToken ct);
+
+    /// <summary>Código de la categoría de IVA (CodigosCategoriaIVA). null si no existe.</summary>
+    Task<string?> GetCodigoCategoriaIvaAsync(int categoriaIvaId, CancellationToken ct);
+
+    /// <summary>true si el cliente es titular o autorizado de alguna cuenta corriente vigente.</summary>
+    Task<bool> TieneCuentaCorrienteAsync(int clienteId, CancellationToken ct);
+
     /// <summary>Categoría de IVA, localidades, tipos de dirección y moneda (si viene) que no existen.</summary>
     Task<IReadOnlyList<ReferenciaInexistente>> BuscarInexistentesAsync(
         int categoriaIVAId, IReadOnlyList<ClienteDireccion> direcciones, int? monedaId, CancellationToken ct);

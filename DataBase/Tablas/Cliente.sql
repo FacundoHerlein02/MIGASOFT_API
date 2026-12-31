@@ -9,6 +9,9 @@ CREATE TABLE Cliente
 	RazonSocial VARCHAR(150) NOT NULL,
 	NombreFantasia VARCHAR(150) NULL,	
 	CategoriaIVAId INT NOT NULL,	
+	/* 1 = el cliente fijo para vender a quien no da sus datos. Su CUIT es solo interno: a ARCA se
+	   informa sin identificar, porque rechaza un receptor con el documento del emisor. */
+	EsConsumidorFinal BIT NOT NULL CONSTRAINT DF_Cliente_EsConsumidorFinal DEFAULT 0,
 	FechaNacimiento DATE NULL,
 	Observaciones VARCHAR(500) NULL,
 	Activo BIT NOT NULL CONSTRAINT DF_Cliente_Activo DEFAULT 1,
@@ -45,6 +48,11 @@ WHERE IsDeleted = 0;
 CREATE UNIQUE INDEX UX_Cliente_CUIT
 ON Cliente(CUIT)
 WHERE IsDeleted = 0;
+
+/* Hay uno solo: la venta sin datos no puede dudar a quien cargarse. */
+CREATE UNIQUE INDEX UX_Cliente_EsConsumidorFinal
+ON Cliente(EsConsumidorFinal)
+WHERE EsConsumidorFinal = 1 AND IsDeleted = 0;
 
 CREATE INDEX IX_Cliente_CategoriaIVAId
 ON Cliente(CategoriaIVAId)

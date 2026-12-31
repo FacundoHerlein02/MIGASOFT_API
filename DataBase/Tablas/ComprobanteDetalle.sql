@@ -20,6 +20,8 @@ CREATE TABLE ComprobanteDetalle
 	Cantidad DECIMAL(18,4) NOT NULL,
 	PrecioUnitario DECIMAL(18,4) NOT NULL,
 	Descuento DECIMAL(18,2) NOT NULL CONSTRAINT DF_ComprobanteDetalle_Descuento DEFAULT 0,
+	/* Congelado del articulo: G = gravado, E = exento, N = no gravado. Gravado al 0 % no es exento. */
+	TratamientoIVA CHAR(1) NOT NULL,
 	AlicuotaIVAId INT NOT NULL,
 	/* Porcentaje congelado: una ley cambia el 21% y las facturas viejas no. */
 	AlicuotaIVA DECIMAL(5,2) NOT NULL,
@@ -68,6 +70,13 @@ CREATE TABLE ComprobanteDetalle
 
 	CONSTRAINT CK_ComprobanteDetalle_Importes
 	CHECK (Descuento >= 0 AND Neto >= 0 AND IVA >= 0),
+
+	CONSTRAINT CK_ComprobanteDetalle_TratamientoIVA
+	CHECK (TratamientoIVA IN ('G', 'E', 'N')),
+
+	/* Lo exento y lo no gravado nunca llevan IVA. */
+	CONSTRAINT CK_ComprobanteDetalle_SinIVA
+	CHECK (TratamientoIVA = 'G' OR (AlicuotaIVA = 0 AND IVA = 0)),
 
 	CONSTRAINT CK_ComprobanteDetalle_AlicuotaIVA
 	CHECK (AlicuotaIVA >= 0 AND AlicuotaIVA <= 100)

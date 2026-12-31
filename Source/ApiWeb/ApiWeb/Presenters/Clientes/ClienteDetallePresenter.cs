@@ -21,6 +21,7 @@ public static class ClienteDetallePresenter
             RazonSocial = cliente.RazonSocial,
             NombreFantasia = cliente.NombreFantasia,
             CategoriaIVAId = cliente.CategoriaIVAId,
+            EsConsumidorFinal = cliente.EsConsumidorFinal,
             FechaNacimiento = cliente.FechaNacimiento,
             Observaciones = cliente.Observaciones,
             Activo = cliente.Activo,

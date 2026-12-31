@@ -24,6 +24,9 @@ public class DatosArticuloRequestValidator : AbstractValidator<IDatosArticuloReq
 
         RuleFor(r => r.AlicuotaIVAId).GreaterThan(0).WithMessage("La alícuota de IVA es obligatoria.");
 
+        RuleFor(r => r.TratamientoIVA)
+            .Matches(@"^[GENgen]{1}\z").WithMessage("El tratamiento de IVA es G (gravado), E (exento) o N (no gravado).");
+
         RuleForEach(r => r.Codigos).NotNull().WithMessage("Hay un código vacío.").SetValidator(new CodigoArticuloRequestValidator());
     }
 }

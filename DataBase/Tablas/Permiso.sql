@@ -90,6 +90,10 @@ FROM (VALUES
 	('FINANCIACION_ALTA',           'Dar de alta planes y marcas de tarjeta',      'Financiacion'),
 	('FINANCIACION_MODIFICAR',      'Modificar planes, marcas y el descuento de cada condicion de venta', 'Financiacion'),
 	('FINANCIACION_BAJA',           'Dar de baja planes y marcas de tarjeta',      'Financiacion'),
+	/* Emitir incluye el descuento de la condicion de venta. Cambiar el precio o dar otro descuento, no. */
+	('COMPROBANTES_VER',            'Consultar comprobantes de venta',             'Facturacion'),
+	('COMPROBANTES_EMITIR',         'Emitir facturas',                             'Facturacion'),
+	('COMPROBANTES_CAMBIAR_PRECIO', 'Cambiar el precio o dar un descuento al vender', 'Facturacion'),
 	/* Solo para los catalogos de negocio (localidades, tipos de articulo, unidades de medida, etc.). Los de sistema
 	   (monedas, categorias y alicuotas de IVA, tipos de movimiento y de ajuste) no tienen ABM: van solo por script. */
 	('CATALOGOS_ALTA',              'Dar de alta valores de los catalogos',        'Catalogos'),

@@ -47,6 +47,11 @@ public static class CodigosPermiso
     public const string FinanciacionModificar = "FINANCIACION_MODIFICAR";
     public const string FinanciacionBaja = "FINANCIACION_BAJA";
 
+    /// <summary>Facturas y demás comprobantes de clientes. Cambiar el precio se suma a emitir, no lo reemplaza.</summary>
+    public const string ComprobantesVer = "COMPROBANTES_VER";
+    public const string ComprobantesEmitir = "COMPROBANTES_EMITIR";
+    public const string ComprobantesCambiarPrecio = "COMPROBANTES_CAMBIAR_PRECIO";
+
     /// <summary>ABM de los catálogos de negocio (hoy, localidades). Los de sistema se cargan solo por script.</summary>
     public const string CatalogosAlta = "CATALOGOS_ALTA";
     public const string CatalogosModificar = "CATALOGOS_MODIFICAR";

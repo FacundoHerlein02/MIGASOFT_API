@@ -12,7 +12,7 @@ public class AddGrupoRequestValidator : AbstractValidator<AddGrupoRequest>
 
         RuleFor(r => r.Codigo)
             .NotEmpty().WithMessage("El código del grupo es obligatorio.")
-            .Matches("^[A-Z0-9_]{2,30}$")
+            .Matches(@"^[A-Z0-9_]{2,30}\z")
             .WithMessage("El código del grupo lleva de 2 a 30 mayúsculas, números o guion bajo (p. ej. CAJEROS).");
     }
 }

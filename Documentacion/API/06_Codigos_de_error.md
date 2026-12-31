@@ -85,6 +85,9 @@ Todo error que devuelve la API sale de **un único catálogo**:
 | `CLI_CODIGO_DUPLICADO` | 409 | Ya existe un cliente con ese código |
 | `CLI_ADEUDA_ENVASES` | 422 | No se da de baja: adeuda envases |
 | `CLI_DEUDA_CUENTA_CORRIENTE` | 422 | No se da de baja: tiene deuda propia o de sus autorizados |
+| `CLI_CONSUMIDOR_FINAL_EN_USO` | 409 | Ya hay otro cliente marcado como consumidor final |
+| `CLI_CONSUMIDOR_FINAL_CATEGORIA` | 422 | El consumidor final tiene que ser de categoría `CF` |
+| `CLI_CONSUMIDOR_FINAL_CON_CUENTA` | 422 | El consumidor final no puede tener cuenta corriente ni ser autorizado |
 
 ## Cuentas corrientes (`CCT_`)
 
@@ -98,6 +101,7 @@ Todo error que devuelve la API sale de **un único catálogo**:
 | `CCT_TIENE_DEUDA` | 422 | No se da de baja: la cuenta tiene deuda pendiente |
 | `CCT_AUTORIZADO_ES_TITULAR` | 422 | El titular no puede ser autorizado de su propia cuenta |
 | `CCT_AUTORIZADO_CON_DEUDA` | 422 | No se desvincula: el autorizado tiene deuda propia (sí se lo puede suspender) |
+| `CCT_CONSUMIDOR_FINAL` | 422 | Al cliente consumidor final no se le abre una cuenta ni se lo autoriza |
 
 ## Artículos y stock (`ART_`)
 
@@ -115,11 +119,12 @@ Todo error que devuelve la API sale de **un único catálogo**:
 | `ART_CODIGO_DUPLICADO` | 409 | Ya existe un artículo con ese código |
 | `ART_CODIGO_BARRAS_DUPLICADO` | 409 | El código de barras lo usa otro artículo |
 | `ART_SERVICIO_CONTROLA_STOCK` | 422 | Un servicio no puede controlar stock |
+| `ART_SIN_IVA_CON_ALICUOTA` | 422 | Exento o no gravado con una alícuota distinta de 0 % |
 | `ART_UNIDAD_CON_MOVIMIENTOS` | 422 | No se cambia la unidad de un artículo con movimientos |
 | `ART_CONTROL_STOCK_CON_STOCK` | 422 | No deja de controlar stock mientras tenga stock |
 | `ART_CON_STOCK` | 422 | No se da de baja: tiene stock en alguna sucursal |
 | `ART_STOCK_INSUFICIENTE` | 422 | No alcanza el stock; el mensaje dice qué artículo |
-| `ART_ARTICULO_INACTIVO` | 422 | No se mueve stock de un artículo inactivo |
+| `ART_ARTICULO_INACTIVO` | 422 | No se vende ni se mueve stock de un artículo inactivo |
 | `ART_NO_CONTROLA_STOCK` | 422 | El artículo no controla stock |
 
 ## Catálogos (`CAT_`)
@@ -178,7 +183,24 @@ Los cinco últimos los va a devolver Facturación: todavía no hay un endpoint q
 
 | Código | Status | Significa |
 |---|---|---|
-| `FAC_REFERENCIA_INEXISTENTE` | 400 | La marca de tarjeta indicada no existe, está dada de baja o inactiva |
+| `FAC_REFERENCIA_INEXISTENTE` | 400 | La referencia indicada (sucursal, cliente, artículo, condición, medio, marca o plan) no existe, está dada de baja o inactiva |
+| `FAC_PAGO_SIN_REFERENCIA` | 400 | Ese medio de pago lleva número de cupón o de transferencia |
+| `FAC_PAGO_SIN_MARCA` | 400 | El pago con tarjeta lleva la marca |
+| `FAC_PAGO_NO_ES_TARJETA` | 400 | Se mandó marca o plan en un medio que no es tarjeta |
+| `FAC_CAMBIO_PRECIO_SIN_PERMISO` | 403 | Cambiar el precio o dar un descuento pide `COMPROBANTES_CAMBIAR_PRECIO` |
+| `FAC_COMPROBANTE_NO_ENCONTRADO` | 404 | Comprobante inexistente, o el documento no es de un cliente |
+| `FAC_CLAVE_EMISION_EN_USO` | 409 | Esa clave ya se usó en otra venta: generar una nueva |
+| `FAC_CLIENTE_INACTIVO` | 422 | No se le vende a un cliente inactivo |
+| `FAC_PAGOS_NO_COINCIDEN` | 422 | Los pagos no suman el total. El mensaje dice los dos importes: puede haber cambiado un precio |
+| `FAC_IMPORTE_EXCESIVO` | 422 | El importe supera el tope: suele ser un error de tipeo |
+| `FAC_CONTADO_FINANCIADO` | 422 | Contado no admite cuotas ni interés |
+| `FAC_TARJETA_SIN_PLAN` | 422 | La condición Tarjeta lleva un pago con tarjeta de crédito y plan |
+| `FAC_DEBITO_CON_PLAN` | 422 | El débito es en un pago |
+| `FAC_PLAN_DE_OTRA_MARCA` | 422 | El plan no es de la tarjeta indicada |
+| `FAC_RECEPTOR_REQUERIDO` | 422 | Consumidor final desde $10.000.000: faltan nombre y DNI |
+| `FAC_RECEPTOR_NO_CORRESPONDE` | 422 | Se mandó `receptor` en una venta a un cliente con CUIT |
+| `FAC_CHEQUE_NO_DISPONIBLE` | 422 | Todavía no se cobra con cheque |
+| `FAC_CUENTA_CORRIENTE_NO_DISPONIBLE` | 422 | Todavía no se factura a cuenta corriente |
 | `FAC_CONDICION_VENTA_NO_ENCONTRADA` | 404 | Condición de venta inexistente |
 | `FAC_MARCA_TARJETA_NO_ENCONTRADA` | 404 | Marca inexistente o dada de baja |
 | `FAC_PLAN_NO_ENCONTRADO` | 404 | Plan inexistente o dado de baja |

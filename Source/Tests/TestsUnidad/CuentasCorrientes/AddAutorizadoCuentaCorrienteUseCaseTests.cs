@@ -137,4 +137,15 @@ public class AddAutorizadoCuentaCorrienteUseCaseTests
         resultado.Errors.ShouldBe([Errors.CuentasCorrientes.AutorizadoDuplicado]);
         await _autorizados.DidNotReceive().GetDetalleAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Al_consumidor_final_no_se_lo_autoriza()
+    {
+        _referencias.EsConsumidorFinalAsync(ClienteAutorizado, Arg.Any<CancellationToken>()).Returns(true);
+
+        var resultado = await _casoDeUso.ExecuteAsync(Alta(), _ct);
+
+        resultado.Errors.ShouldBe([Errors.CuentasCorrientes.ConsumidorFinal]);
+        _autorizados.ReceivedCalls().ShouldBeEmpty();
+    }
 }

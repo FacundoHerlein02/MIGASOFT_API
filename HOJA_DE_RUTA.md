@@ -4,20 +4,18 @@ Qué está hecho, qué falta, en qué orden conviene seguir y qué hay que decid
 partida para retomar el desarrollo: las reglas de código están en [AGENTS.md](AGENTS.md) y cómo funciona lo que ya
 existe, en [Documentacion/API](Documentacion/API/README.md).
 
-> **Verificado contra el código el 2026-12-31** (commit `b55f49a` más los pasos 0, 1 y 2 de la Etapa 2, todavía sin
-> commitear): compila con 0 errores y 0 advertencias, 942 tests en verde (355 de unidad, 546 de integración y 41 de
-> arquitectura) y 111 endpoints.
+> **Verificado contra el código el 2026-12-31** (commit `1819df0` más el paso 3 de la Etapa 2, todavía sin
+> commitear): compila con 0 errores y 0 advertencias, 1095 tests en verde (431 de unidad, 622 de integración y 42 de
+> arquitectura) y 114 endpoints.
 > Sin paquetes vulnerables conocidos. Este documento cubre solo la API.
 
 ## Resumen
 
 - **La base está terminada**: seguridad, clientes, cuentas corrientes, artículos, stock, envases, numeración y
   listas de precio.
-- **Falta vender y cobrar**: facturación, recibos y tesorería tienen tablas y entidades, sin lógica.
-- **En curso**: la [Etapa 2](#etapa-2--facturación-sin-arca). Están el esquema, los puntos de venta, la numeración
-  fiscal y los catálogos de venta. Todavía no se puede emitir una factura.
-- **Próximo paso**: el [paso 3 de la Etapa 2](#pasos-de-la-etapa-2), factura de contado. Antes de escribir código, acordar su
-  diseño con el usuario.
+- **Ya se vende** de contado y con tarjeta. Falta la cuenta corriente, las notas de crédito, los recibos y la tesorería.
+- **En curso**: la [Etapa 2](#etapa-2--facturación-sin-arca), con los pasos 0 a 3 terminados.
+- **Próximo paso**: el [paso 4 de la Etapa 2](#pasos-de-la-etapa-2), factura a cuenta corriente.
 - Qué se hizo y cuándo: [Historial](#historial).
 
 ## Cómo retomar
@@ -53,7 +51,7 @@ Si el entorno todavía no está armado (secretos, base, primer administrador), e
 | Impuestos | ✅ Completo | Lectura de alícuotas y categorías de IVA, con datos iniciales | Códigos de ARCA (Etapa 4) |
 | Catálogos | ✅ Completo | Lectura de monedas y provincias; ABM de sucursales, puntos de venta y localidades | — |
 | Listas de precio | ✅ Completo | ABM, precios por lote, listas de cada cliente y qué precio paga | Opción de menú (con su pantalla) |
-| Facturación | 🟡 Parcial | Esquema de la Etapa 2, condiciones de venta con su descuento, medios de pago, y ABM de marcas de tarjeta y planes | Emitir comprobantes (Etapas 2 y 4) |
+| Facturación | 🟡 Parcial | Factura de contado y con tarjeta, consulta y búsqueda de comprobantes, y los catálogos con los que se cobra | Cuenta corriente y notas (Etapa 2), CAE (Etapa 4) |
 | Tesorería | 🔴 Solo esquema | 4 tablas y sus entidades | Todo (Etapa 5) |
 | Caja, Compras, Reportes, Contabilidad | ⚪ No existen | — | Ver [Módulos nuevos](#módulos-nuevos) |
 
@@ -221,6 +219,19 @@ corrido. Ensayado antes contra una base de tests, con el mismo resultado que una
 | `MarcaTarjeta`, `PlanFinanciacion` | Columna `RowVersion` |
 | `Permiso`, `GrupoPermiso` | `FINANCIACION_ALTA`, `_MODIFICAR` y `_BAJA` |
 
+Para el paso 3, `DataBase/Cambios/2026-12-31_Etapa2_FacturaContado.sql`. Aplicado en desarrollo el
+2026-12-31, y scaffold corrido. No se aplica si ya hay comprobantes cargados.
+
+| Tabla | Cambio |
+|---|---|
+| `TipoTributo` | Nueva, con 11 tipos cargados. Catálogo de sistema |
+| `DocumentoTributo` | Nueva: tributos de cada documento, por tipo y provincia |
+| `Comprobante` | `NetoGravado`, `NoGravado`, `Exento`, `OtrosTributos` y `ClaveEmision` (contra el doble envío). Se quita `PercepcionIIBB`. La base controla que los importes den el total |
+| `ComprobanteDetalle` | `TratamientoIVA`: `G` gravado, `E` exento, `N` no gravado. Lo exento y lo no gravado no llevan IVA |
+| `Articulo` | `TratamientoIVA`. Los existentes quedan gravados |
+| `Cliente` | `EsConsumidorFinal`: uno solo |
+| `Permiso`, `GrupoPermiso` | `COMPROBANTES_VER`, `_EMITIR` y `_CAMBIAR_PRECIO` |
+
 El punto de venta sigue siendo de hasta 4 dígitos (9999). ARCA admite 5 en el web service: ampliarlo solo si hiciera falta.
 
 #### Qué hace la emisión, en orden
@@ -230,6 +241,89 @@ El punto de venta sigue siendo de hasta 4 dígitos (9999). ARCA admite 5 en el w
 3. Emitir el `Documento` y guardar `Comprobante`, su detalle y los medios de pago.
 4. Mover stock con `RegistradorStock`: solo líneas con `Articulo.ControlaStock` y si `Comprobante.AfectaStock`.
 5. Si va a cuenta corriente, generar las cuotas en `ComprobanteVencimiento`.
+
+#### Impuestos del comprobante
+
+Investigado el 2026-12-31. Hasta el paso 2, `Comprobante` tenía un solo IVA y una sola `PercepcionIIBB`: no alcanzaba para informar a
+ARCA ni para separar percepciones de varias provincias. Diseño aprobado el 2026-12-31 ([D19](#decisiones-pendientes)): la API ya
+lo usa, salvo los tributos: los devuelve, pero todavía nada los carga.
+
+**Qué exige ARCA**: el total es la suma de cinco importes. El IVA va detallado por alícuota y los otros tributos, uno por
+uno, con base, alícuota e importe. La suma de cada detalle tiene que coincidir con su total.
+
+| Importe | Campo de ARCA | Antes | Ahora en `Comprobante` |
+|---|---|---|---|
+| Neto gravado | `ImpNeto` | Mezclado en `SubTotal` | `NetoGravado` |
+| No gravado | `ImpTotConc` | No está | `NoGravado` |
+| Exento | `ImpOpEx` | No está | `Exento` |
+| IVA | `ImpIVA` | `IVA` | `IVA`. Por alícuota se obtiene agrupando los renglones |
+| Otros tributos | `ImpTrib` | Solo `PercepcionIIBB` | `OtrosTributos` (todos menos el IVA), con su detalle en `DocumentoTributo`. Se quita `PercepcionIIBB` |
+
+**Tablas**
+
+| Tabla | Cambio |
+|---|---|
+| `DocumentoTributo` | Nueva, colgada de `Documento`: la comparten ventas y, a futuro, compras. Una fila por tributo y jurisdicción: tipo, provincia (`NULL` si es nacional), descripción, base, alícuota e importe, congelados al emitir |
+| `TipoTributo` | Nueva, catálogo de sistema con las clases de impuesto, sin porcentajes ni provincias. El IVA no va: ya tiene `AlicuotaIVA`. Columnas: código propio, descripción, código de ARCA y si exige provincia |
+| `Articulo`, `ComprobanteDetalle` | Si es gravado, exento o no gravado. Exento no es lo mismo que IVA 0 %: van en campos distintos |
+
+- **No hay tabla de IVA por alícuota** (se descartó `ComprobanteIVA`): `ComprobanteDetalle` ya congela alícuota, neto e IVA, y
+  repetirlo serían dos fuentes para el mismo dato. ARCA lo pide totalizado por alícuota: sale de agrupar los renglones.
+- **Redondeo**: el IVA se calcula sobre el total de cada alícuota y los centavos de diferencia se reparten entre sus renglones.
+  Con 10 renglones de $10,02 al 21 %, redondear uno por uno da $21,00 y lo correcto es $21,04.
+- **Compras (a futuro)**: comparten `TipoTributo`, `AlicuotaIVA` y `DocumentoTributo`; tienen cabecera y detalle propios. Ahí sí va
+  una tabla de IVA por alícuota: se copia de la factura en papel del proveedor, que puede cargarse sin renglones.
+- **El padrón da el porcentaje, no el importe**: se congelan base, alícuota e importe, y la factura no cambia cuando el padrón se
+  renueva. El de ARBA cubre solo la provincia de Buenos Aires.
+- **El total de cada impuesto se obtiene sumando `DocumentoTributo` por tipo**, y la API lo devuelve ya sumado. No hay una
+  columna por impuesto: uno nuevo es una fila de catálogo, no un cambio de esquema.
+- Ejemplo, neto $100.000 con percepciones de dos provincias (alícuotas inventadas): IVA 21 % $21.000, IIBB Buenos Aires
+  3 % $3.000, IIBB Santa Fe 2 % $2.000. Percepción de IIBB: $5.000. Total: $126.000.
+- Una nota de crédito revierte también los tributos de su factura.
+
+**Tipos de tributo.** Códigos tomados de un resumen de las consultas frecuentes de ARCA, no de la lista oficial: confirmarlos
+con `FEParamGetTiposTributos` antes de la Etapa 4.
+
+| Código | Tributo | Código | Tributo |
+|---|---|---|---|
+| 1 | Impuestos nacionales | 6 | Percepción de IVA |
+| 2 | Impuestos provinciales | 7 | Percepción de IIBB |
+| 3 | Impuestos municipales | 8 | Percepción municipal |
+| 4 | Impuestos internos | 9 | Otras percepciones |
+| 5 | Ingresos brutos | 13 / 99 | Percepción de IVA a no categorizados / Otros |
+
+**Consultar una venta**: `GET MIGASOFT/comprobantes/{id}` devuelve cabecera, renglones, pagos, el IVA por alícuota y los tributos
+agrupados por tipo, cada uno con su total y su desglose por provincia. El repositorio lee cada tabla hija por separado: un
+solo `JOIN` de todas multiplicaría las filas y los importes. La búsqueda devuelve solo los totales.
+
+**Controles**: `SubTotal` − `Descuento` = gravado + no gravado + exento, y con IVA y tributos da `Total` (`CHECK` en la base). Que
+cada detalle sume su total lo valida el dominio. Mientras no se calculen percepciones, `DocumentoTributo` queda vacía,
+`OtrosTributos` en 0, y el request de la venta no acepta tributos cargados a mano.
+
+**Guardar no es calcular.** Las tablas van en el paso 3. El cálculo automático va aparte y solo si la empresa es agente de
+percepción ([D20](#decisiones-pendientes)): necesita en qué provincias lo es, y la alícuota de cada cliente, que en varias
+sale de un padrón que se renueva. Las retenciones no van en la factura: aparecen al cobrar (Etapa 3).
+
+**Factura B**: tiene que mostrar "IVA Contenido" y "Otros Impuestos Nacionales Indirectos" (Ley 27.743, RG 5614/2024).
+
+**Para el contador**: si la empresa es agente de percepción y dónde; si algún artículo es exento, no gravado o lleva impuestos
+internos o a los combustibles; IVA del interés de la tarjeta; alícuota de las garrafas.
+
+**Fuentes**: [manual WSFEv1 de ARCA](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf)
+(v4.8, diciembre de 2026) y [RG 5614/2024](https://www.argentina.gob.ar/normativa/nacional/norma-407183/texto).
+
+#### Venta a consumidor final
+
+- Un cliente fijo "Consumidor Final", con el CUIT de la empresa, para quien no da sus datos (decidido el 2026-12-31,
+  [D18](#decisiones-pendientes)).
+- **Ese CUIT es solo interno.** ARCA rechaza un receptor con el mismo documento que el emisor (error 10069). Al emitir se
+  informa como "sin identificar": `ReceptorDocTipo` 99 y número 0.
+- Desde $10.000.000 inclusive se piden nombre y DNI: quedan en los campos `Receptor*` de la factura, sin crear un cliente.
+  El monto va en configuración, porque cambia por resolución (RG 5700/2025, mantenido por la RG 5866/2026).
+- La API lo reconoce por `Cliente.EsConsumidorFinal`, que se marca en el alta o la modificación del cliente, y la base admite uno
+  solo. No trae semilla, porque lleva el CUIT de la empresa. Nunca tiene cuenta corriente.
+- **No confundir con la categoría de IVA.** Una persona con su propio CUIT también puede ser de categoría Consumidor Final. La
+  columna solo marca al cliente fijo de quien no da sus datos; el nombre se presta a confusión (ver paso 3b).
 
 #### Reglas que no se pueden olvidar
 
@@ -295,6 +389,8 @@ Cada paso se cierra con sus tests, el contrato aprobado y la documentación ante
   deshacen y contadores tocados a mano: no repite ni saltea números.
 - [ ] Cargar el punto de venta de la empresa en desarrollo y asignarlo a las sucursales: no trae semilla. Si sigue uno que
   ya emitió con otro sistema, cargar antes el último número de cada tipo.
+  Todavía no está pedido en ARCA (2026-12-31). No frena el desarrollo: se prueba con uno de ejemplo y, al tener el real, se da
+  de alta y se asigna a las sucursales. No emitir facturas reales hasta entonces.
 
 **Paso 2 — Catálogos de venta** ✅ (2026-12-31; quedan dos tareas del usuario)
 
@@ -328,16 +424,70 @@ Diseño acordado el 2026-12-30 ([D17](#decisiones-pendientes)):
 - [ ] Confirmar con el contador el descuento de contado: el art. 37 inc. c de la Ley 25.065 prohíbe cobrar distinto en
   efectivo que con tarjeta en un pago. Por eso el crédito en un pago también es contado.
 
-**Paso 3 — Factura de contado** ← *sigue acá*
+**Paso 3 — Factura de contado** ✅
 
-- [ ] Letra, importes, medios de pago y stock.
-- [ ] Aplicar el descuento de la condición de venta. Es automático: no pide el permiso de D6.
-- [ ] Definir el pago con cheque: los cheques recién se cargan en Tesorería (Etapa 5).
-- [ ] Permiso para cambiar el precio o dar un descuento ([D6](#decisiones-pendientes)).
-- [ ] Consultar un comprobante y buscar paginado por fecha, cliente, tipo y número.
-- [ ] Permisos `COMPROBANTES_VER` y `_EMITIR`, y uno aparte para emitir notas de crédito, más las opciones de menú con su pantalla.
+- [x] Decisiones D18 a D20, script de esquema y sus tests.
+- [x] Aplicar el script en desarrollo y correr el scaffold (lo hace el usuario).
+- [x] Poner al día las entidades: `Comprobante`, `ComprobanteDetalle`, `Articulo`, `Cliente`, y crear `TipoTributo` (`BizImpuestos`)
+  y `DocumentoTributo` (`BizDocumentos`).
+- [x] `TratamientoIVA` en el ABM de artículos. Exento o no gravado exige la alícuota 0 %.
+- [x] Los pagos tienen que sumar el total exacto. Si no, se rechaza: así salta también un precio que cambió mientras se cargaba.
+- [x] El interés de la tarjeta va en un renglón de concepto, solo sobre lo que se paga en cuotas.
+- [ ] Confirmar con el contador el IVA del interés. Hoy sigue la alícuota de lo que se financia.
+- [x] `ClaveEmision`: el mismo pedido dos veces emite una sola factura. Probado con seis pedidos simultáneos. Si con la misma clave cambia algo de lo
+  cargado (precio, comprador, pagos), se rechaza.
+- [x] Cliente "Consumidor Final" y datos del receptor desde $10.000.000 (D18).
+- [x] Letra, importes, medios de pago y stock.
+- [x] Aplicar el descuento de la condición de venta. Es automático: no pide el permiso de D6.
+- [x] Rechazar el pago con cheque hasta la Etapa 5 (Tesorería): todavía no hay dónde registrarlo.
+- [x] Permiso para cambiar el precio o dar un descuento ([D6](#decisiones-pendientes)).
+- [x] Consultar un comprobante y buscar paginado por fecha, cliente, tipo y número.
+- [x] Pedir los permisos `COMPROBANTES_*` en los endpoints. El de notas de crédito va en el paso 5. Las opciones de menú, con su
+  pantalla.
+- [ ] Cargar el cliente "Consumidor Final" con `esConsumidorFinal` (lo hace el usuario). El alta de clientes exige fecha de
+  nacimiento también acá: por ahora se carga cualquiera.
 
-**Paso 4 — Factura a cuenta corriente**
+Decisiones tomadas al construirlo:
+
+- El importe de cada pago se manda sin el interés: lo agrega la API. Si no suma justo, el error dice el total correcto. A futuro
+  puede convenir un endpoint que calcule la venta antes de emitirla.
+- **Solo pesos**: falta definir de dónde sale la cotización para facturar en otra moneda.
+- Un pedido repetido devuelve la factura aunque haya cambiado el precio. No compara importes: sí usuario, sucursal, cliente,
+  condición, artículos y pagos.
+
+**Paso 3b — Categorías de IVA de ARCA** (plan del 2026-12-31, sin aprobar: [D21](#decisiones-pendientes))
+
+Hoy `CategoriaIVA` tiene cuatro filas (RI, MO, EX, CF), sin el código de ARCA. ARCA define once y desde la RG 5616 exige informar la
+del receptor en cada comprobante (`CondicionIVAReceptorId`; si falta o no corresponde a la letra, rechaza):
+
+| Código ARCA | Condición | Código propio | Factura |
+|---|---|---|---|
+| 1 | IVA Responsable Inscripto | RI (existe) | A |
+| 4 | IVA Sujeto Exento | EX (existe) | B |
+| 5 | Consumidor Final | CF (existe) | B |
+| 6 | Responsable Monotributo | MO (existe) | A |
+| 7 | Sujeto No Categorizado | NC | B |
+| 8 | Proveedor del Exterior | PE | B |
+| 9 | Cliente del Exterior | CE | B |
+| 10 | IVA Liberado – Ley N° 19.640 | IL | B |
+| 13 | Monotributista Social | MS | A |
+| 15 | IVA No Alcanzado | NA | B |
+| 16 | Monotributo Trabajador Independiente Promovido | MP | A |
+
+La letra es la que admite ARCA cuando el emisor es responsable inscripto. Fuente: última tabla del
+[manual WSFEv1](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf).
+
+- [ ] `CategoriaIVA`: columnas `CodigoArca` (única) y `LetraFactura` (A o B), y las siete filas que faltan. Las cuatro actuales
+  conservan su `Id`: los clientes no cambian.
+- [ ] La letra sale de `LetraFactura` y no de un `switch` en `ReglasFactura`: sumar una categoría es una fila.
+- [ ] `Comprobante.ReceptorCategoriaIVAId`: la categoría del cliente **congelada al emitir**. Hoy no se guarda: si un
+  monotributista pasa a responsable inscripto, su factura vieja mostraría la condición nueva.
+- [ ] Renombrar `Cliente.EsConsumidorFinal` a `EsClienteGenerico` (columna, índice, API y errores), para no confundirlo con la categoría.
+- [ ] Script en `DataBase/Tablas` y `DataBase/Cambios`, scaffold (los corre el usuario), tests y documentación.
+
+La consulta de la constancia de ARCA por CUIT va en la [Etapa 4](#etapa-4--factura-electrónica-arca): necesita el certificado.
+
+**Paso 4 — Factura a cuenta corriente** ← *sigue acá*
 
 - [ ] Entidad de negocio `AutorizacionVenta`, espejo de su tabla.
 - [ ] Cuotas, control del autorizado y límite de crédito.
@@ -353,7 +503,7 @@ Diseño acordado el 2026-12-30 ([D17](#decisiones-pendientes)):
 - [ ] Anular una factura: nota de crédito por el total, en un solo paso ([D7](#decisiones-pendientes)).
 - [ ] Estado de cuenta: saldo del titular y cuotas pendientes.
 
-**Decidir antes**: nada, D5 a D9, D14 y D15 están tomadas.
+**Decidir antes**: nada, D5 a D9, D14, D15 y D17 a D20 están tomadas.
 
 ### Etapa 2b — Remitos
 
@@ -428,8 +578,19 @@ un puerto y el adaptador vive en infraestructura (por ejemplo, `DCArca`), así e
 - **El certificado y su clave son secretos**: nunca en el repo ni en el log.
 
 **Verificar contra el manual vigente de ARCA** (no confiar en lo que dice el repo ni en este documento): códigos de
-comprobante, condición de IVA del receptor (`CategoriaIVA` no tiene código de ARCA), códigos de moneda y rango de punto
-de venta (el esquema acepta hasta 9999).
+comprobante, códigos de moneda, rango de punto de venta (el esquema acepta hasta 9999) y tipo de documento del receptor (hoy todo
+cliente con datos sale como CUIT, 80; ARCA tiene aparte el 86, CUIL). La condición de IVA ya está verificada: ver el paso 3b.
+
+**Consulta de la constancia de inscripción** (`ws_sr_constancia_inscripcion`, método `getPersona_v2`): con el CUIT, completar la
+razón social, el domicilio y la categoría de IVA del cliente.
+
+- ARCA **no devuelve la condición de IVA como un dato**: se deduce. Con `datosMonotributo` (impuesto 20) es monotributo; con el
+  impuesto 30 activo en `datosRegimenGeneral`, responsable inscripto. Falta verificar cómo distinguir exento, no alcanzado y
+  monotributo social, con CUIT de prueba: el manual no trae esa tabla.
+- **Sugiere, no decide**: si la constancia viene con errores o no alcanza para deducir, la categoría la elige quien carga el cliente.
+- Si ARCA no responde, el cliente se carga a mano: el alta nunca depende del servicio.
+- Usa el mismo certificado que la factura electrónica, con su propia autorización.
+- Fuente: [manual v3.4](https://www.arca.gob.ar/ws/WSCI/manual-ws-sr-ws-constancia-inscripcion-v3.4.pdf).
 
 ### Etapa 5 — Tesorería y caja
 
@@ -496,6 +657,10 @@ la fecha.
 | D15 | 2 | En una venta de contado, ¿la nota de crédito devuelve el dinero o deja saldo a favor? | Devolver el dinero, con el medio de pago registrado en la nota. Saldo a favor solo si el cliente tiene cuenta corriente | 2026-12-30: se aceptó la sugerencia. Sin cuenta corriente nunca hay saldo a favor: se devuelve el importe |
 | D16 | 4 | Con ARCA en uso, ¿qué pasa con un comprobante numerado que se quiere anular antes de tener su CAE? Anularlo deja un hueco en la numeración fiscal | Pedir igual su CAE y corregirlo con una nota de crédito. La anulación simple de D7 queda solo hasta que llegue la Etapa 4 | 2026-12-30: se pide igual su CAE y se corrige con una nota de crédito. La anulación simple no existe en ninguna etapa |
 | D17 | 2 | ¿Cómo cambia el precio según la forma de pago? | Un porcentaje de descuento en la condición de venta. Alternativas: una lista de precios por condición, o un porcentaje por medio de pago | 2026-12-30: se aceptó la sugerencia. El porcentaje es igual para todos los artículos y clientes, y se cambia desde la API |
+| D18 | 2 | ¿Cómo se le vende a quien no da sus datos? | Un cliente fijo "Consumidor Final" | 2026-12-31: cliente fijo con el CUIT de la empresa, y nombre y DNI en la factura desde $10.000.000. A ARCA se informa sin identificar: rechaza el CUIT del emisor como receptor |
+| D19 | 2 | ¿Cómo se guardan los impuestos del comprobante? | El IVA en los renglones y los tributos por jurisdicción en `DocumentoTributo`. Ver [Impuestos del comprobante](#impuestos-del-comprobante) | 2026-12-31: se aceptó la sugerencia. Sin tabla de IVA por alícuota en ventas, y con los tributos compartidos con compras |
+| D20 | 2 | ¿La empresa es agente de percepción? ¿De qué impuestos y en qué provincias? | Preguntarlo al contador. Si no lo es, las tablas quedan preparadas y no se calcula nada | 2026-12-31: por ahora no se calcula ninguna percepción. Las tablas y la consulta quedan listas |
+| D21 | 2 | ¿Cuándo se completan las categorías de IVA de ARCA (paso 3b)? | Antes del paso 4: todavía no hay facturas reales, y la categoría no se puede congelar hacia atrás | Pendiente |
 
 ### Ya decidido, no volver a discutir
 
@@ -587,10 +752,13 @@ Lo más nuevo arriba. Una fila por tanda de trabajo: qué quedó hecho, no cómo
 
 | Fecha | Qué se hizo | Commit |
 |---|---|---|
-| 2026-12-31 | **Etapa 2, paso 2**: script aplicado y scaffold corrido; proyecto `DCFacturacion`; endpoints de condiciones de venta, medios de pago, marcas de tarjeta y planes de financiación (14 nuevos); códigos `FAC_*` | Sin commitear |
-| 2026-12-30 | **Etapa 2, paso 2**: diseño de los catálogos de venta (D17) y script de esquema con sus tests | Sin commitear |
-| 2026-12-30 | **Etapa 2, paso 1**: ABM de puntos de venta y asignación a sucursales; numeración fiscal; `rowVersion` en sucursales y localidades (cambia el contrato); entidades de Facturación al día. Decisiones D7 y D16: una factura se anula siempre con nota de crédito | Sin commitear |
-| 2026-12-30 | **Etapa 2, paso 0**: decisiones D5 a D9, D14 y D15; tablas `PuntoVenta` y `AutorizacionVenta`; cambios en `Comprobante`, `ComprobanteDetalle`, `Sucursal` y `Localidad`; tipos de comprobante A, B y C; 19 tests del esquema. Script aplicado en desarrollo y scaffold corrido. Revisión de `AGENTS.md` | Sin commitear |
+| 2026-12-31 | **Etapa 2, paso 3**: revisión independiente, sin bloqueantes. Corregidos: la clave repetida con otros datos, los formatos que aceptaban un salto de línea final y tests de catálogos inactivos. Plan de las categorías de IVA de ARCA (paso 3b) | Sin commitear |
+| 2026-12-31 | **Etapa 2, paso 3**: script aplicado y scaffold corrido; factura de contado y con tarjeta, consulta y búsqueda de comprobantes (3 endpoints nuevos); `TratamientoIVA` en artículos y cliente consumidor final | Sin commitear |
+| 2026-12-31 | **Etapa 2, paso 3**: diseño de la factura de contado, impuestos y consumidor final (D18 a D20); script de esquema con sus tests | Sin commitear |
+| 2026-12-31 | **Etapa 2, paso 2**: script aplicado y scaffold corrido; proyecto `DCFacturacion`; endpoints de condiciones de venta, medios de pago, marcas de tarjeta y planes de financiación (14 nuevos); códigos `FAC_*` | `1819df0` |
+| 2026-12-30 | **Etapa 2, paso 2**: diseño de los catálogos de venta (D17) y script de esquema con sus tests | `1819df0` |
+| 2026-12-30 | **Etapa 2, paso 1**: ABM de puntos de venta y asignación a sucursales; numeración fiscal; `rowVersion` en sucursales y localidades (cambia el contrato); entidades de Facturación al día. Decisiones D7 y D16: una factura se anula siempre con nota de crédito | `1819df0` |
+| 2026-12-30 | **Etapa 2, paso 0**: decisiones D5 a D9, D14 y D15; tablas `PuntoVenta` y `AutorizacionVenta`; cambios en `Comprobante`, `ComprobanteDetalle`, `Sucursal` y `Localidad`; tipos de comprobante A, B y C; 19 tests del esquema. Script aplicado en desarrollo y scaffold corrido. Revisión de `AGENTS.md` | `1819df0` |
 | 2026-12-28 | **Etapas 0 y 1**: catálogos, ABM de sucursales y localidades, y listas de precio | `b55f49a` |
 | 2026-12-08 | Seguridad: sesiones, permisos por endpoint y documentación de la API | `349a72c` |
 | 2026-12-05 | Artículos y usuarios | `a1affa1` |

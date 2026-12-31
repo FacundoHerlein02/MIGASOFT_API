@@ -10,6 +10,10 @@ public sealed record ArticuloDetalleDTO
     public required int UnidadMedidaId { get; init; }
     public required bool ControlaStock { get; init; }
     public required int AlicuotaIVAId { get; init; }
+
+    /// <summary>G gravado, E exento, N no gravado.</summary>
+    public required string TratamientoIVA { get; init; }
+
     public required bool Activo { get; init; }
 
     /// <summary>Versión del artículo (base64 en el JSON). La UI la devuelve sin tocar en el PUT y en el DELETE.</summary>

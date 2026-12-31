@@ -12,6 +12,10 @@ public sealed record ClienteDetalleDTO
     public required string RazonSocial { get; init; }
     public required string? NombreFantasia { get; init; }
     public required int CategoriaIVAId { get; init; }
+
+    /// <summary>true = el cliente fijo para vender a quien no da sus datos.</summary>
+    public required bool EsConsumidorFinal { get; init; }
+
     public required DateOnly? FechaNacimiento { get; init; }
     public required string? Observaciones { get; init; }
     public required bool Activo { get; init; }
