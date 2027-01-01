@@ -37,4 +37,8 @@ public class ReferenciasCuentaCorrienteRepository(AppDbContext dbContext) : IRef
     public Task<bool> EsAutorizadoAsync(int cuentaId, int clienteId, CancellationToken ct) =>
         dbContext.ClienteCuentaCorrienteAutorizado.AnyAsync(
             a => a.ClienteCuentaCorrienteId == cuentaId && a.ClienteId == clienteId && !a.IsDeleted, ct);
+
+    public Task<bool> EsAutorizadoHabilitadoAsync(int cuentaId, int clienteId, CancellationToken ct) =>
+        dbContext.ClienteCuentaCorrienteAutorizado.AnyAsync(
+            a => a.ClienteCuentaCorrienteId == cuentaId && a.ClienteId == clienteId && a.Activo && !a.IsDeleted, ct);
 }

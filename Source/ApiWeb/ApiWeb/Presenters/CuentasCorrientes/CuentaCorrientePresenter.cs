@@ -22,6 +22,8 @@ public static class CuentaCorrientePresenter
         LimiteCredito = detalle.LimiteCredito,
         Observaciones = detalle.Observaciones,
         Activo = detalle.Activo,
+        Deuda = detalle.Deuda,
+        Disponible = detalle.Disponible,
         RowVersion = detalle.RowVersion
     };
 

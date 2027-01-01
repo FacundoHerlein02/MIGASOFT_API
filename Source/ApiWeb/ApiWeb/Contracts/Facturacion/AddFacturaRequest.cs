@@ -1,6 +1,6 @@
 namespace ApiWeb.Contracts.Facturacion;
 
-/// <summary>Venta de contado o con tarjeta. La letra, el número, la fecha (hoy), los precios y el IVA los pone la API.</summary>
+/// <summary>Venta de contado, con tarjeta o a cuenta corriente. La letra, el número, la fecha (hoy), los precios y el IVA los pone la API.</summary>
 public sealed record AddFacturaRequest
 {
     /// <summary>
@@ -17,7 +17,7 @@ public sealed record AddFacturaRequest
     /// <summary>Solo hace falta si el cliente tiene varias listas de precio.</summary>
     public int? ListaPrecioId { get; init; }
 
-    /// <summary>Contado o Tarjeta (ver GET MIGASOFT/condiciones-venta). Cuenta corriente todavía no.</summary>
+    /// <summary>Contado, Tarjeta o Cuenta Corriente (ver GET MIGASOFT/condiciones-venta).</summary>
     public int CondicionVentaId { get; init; }
 
     public string? Observaciones { get; init; }
@@ -28,8 +28,27 @@ public sealed record AddFacturaRequest
     /// <summary>Hasta 200. Un artículo se puede repetir, por ejemplo con otro precio.</summary>
     public IReadOnlyList<LineaFacturaRequest> Lineas { get; init; } = [];
 
-    /// <summary>Tienen que sumar el total de la venta con IVA, sin el interés de la tarjeta.</summary>
+    /// <summary>
+    /// Junto con lo financiado en cuenta corriente, suman el total de la venta con IVA, sin intereses. A cuenta corriente son el
+    /// anticipo y pueden venir vacíos.
+    /// </summary>
     public IReadOnlyList<PagoFacturaRequest> Pagos { get; init; } = [];
+
+    /// <summary>Obligatoria con la condición Cuenta Corriente, y solo con ella.</summary>
+    public CuentaCorrienteFacturaRequest? CuentaCorriente { get; init; }
+}
+
+/// <summary>La parte de la venta que queda debiendo en una cuenta corriente.</summary>
+public sealed record CuentaCorrienteFacturaRequest
+{
+    /// <summary>La cuenta que responde. Quien compra tiene que ser su titular o un autorizado activo.</summary>
+    public int CuentaCorrienteId { get; init; }
+
+    /// <summary>La parte de la venta que se financia, con IVA y sin el interés del plan: lo agrega la API.</summary>
+    public decimal Importe { get; init; }
+
+    /// <summary>Tiene que haber un plan propio activo con esa cantidad: de ahí sale el interés.</summary>
+    public int CantidadCuotas { get; init; }
 }
 
 /// <summary>Nombre y documento de quien compra sin ser cliente. No crea un cliente.</summary>

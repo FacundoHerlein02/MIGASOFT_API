@@ -33,7 +33,21 @@ public partial class AutorizacionVenta
 
     public DateTime CreatedDateUtc { get; set; }
 
+    public int? ClienteCuentaCorrienteId { get; set; }
+
+    public decimal? ImporteUsado { get; set; }
+
+    public decimal? PorcentajeUsado { get; set; }
+
+    public int? AnuladoUserId { get; set; }
+
+    public DateTime? AnuladoDateUtc { get; set; }
+
+    public virtual Usuario? AnuladoUser { get; set; }
+
     public virtual Cliente Cliente { get; set; } = null!;
+
+    public virtual ClienteCuentaCorriente? ClienteCuentaCorriente { get; set; }
 
     public virtual Comprobante? Comprobante { get; set; }
 

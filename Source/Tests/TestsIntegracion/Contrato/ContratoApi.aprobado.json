@@ -3797,7 +3797,7 @@
           },
           "condicionVentaId": {
             "type": "integer",
-            "description": "Contado o Tarjeta (ver GET MIGASOFT/condiciones-venta). Cuenta corriente todav\u00EDa no.",
+            "description": "Contado, Tarjeta o Cuenta Corriente (ver GET MIGASOFT/condiciones-venta).",
             "format": "int32"
           },
           "observaciones": {
@@ -3820,12 +3820,15 @@
             "items": {
               "$ref": "#/components/schemas/PagoFacturaRequest"
             },
-            "description": "Tienen que sumar el total de la venta con IVA, sin el inter\u00E9s de la tarjeta.",
+            "description": "Junto con lo financiado en cuenta corriente, suman el total de la venta con IVA, sin intereses. A cuenta corriente son el\r\nanticipo y pueden venir vac\u00EDos.",
             "nullable": true
+          },
+          "cuentaCorriente": {
+            "$ref": "#/components/schemas/CuentaCorrienteFacturaRequest"
           }
         },
         "additionalProperties": false,
-        "description": "Venta de contado o con tarjeta. La letra, el n\u00FAmero, la fecha (hoy), los precios y el IVA los pone la API."
+        "description": "Venta de contado, con tarjeta o a cuenta corriente. La letra, el n\u00FAmero, la fecha (hoy), los precios y el IVA los pone la API."
       },
       "AddGrupoRequest": {
         "type": "object",
@@ -4174,6 +4177,28 @@
         },
         "additionalProperties": false,
         "description": "Un contacto del cliente (mail, tel\u00E9fono, web, etc.) dentro de ApiWeb.Contracts.Clientes.AddClienteRequest."
+      },
+      "CuentaCorrienteFacturaRequest": {
+        "type": "object",
+        "properties": {
+          "cuentaCorrienteId": {
+            "type": "integer",
+            "description": "La cuenta que responde. Quien compra tiene que ser su titular o un autorizado activo.",
+            "format": "int32"
+          },
+          "importe": {
+            "type": "number",
+            "description": "La parte de la venta que se financia, con IVA y sin el inter\u00E9s del plan: lo agrega la API.",
+            "format": "double"
+          },
+          "cantidadCuotas": {
+            "type": "integer",
+            "description": "Tiene que haber un plan propio activo con esa cantidad: de ah\u00ED sale el inter\u00E9s.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "La parte de la venta que queda debiendo en una cuenta corriente."
       },
       "CuentaCorrienteModificacionRequest": {
         "type": "object",

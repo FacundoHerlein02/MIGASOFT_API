@@ -44,6 +44,7 @@ public static class ComprobantePresenter
             DocumentoOrigenId = cabecera.DocumentoOrigenId,
             Renglones = [.. comprobante.Renglones.Select(PresentRenglon)],
             Pagos = [.. comprobante.Pagos.Select(PresentPago)],
+            CuentaCorriente = PresentCuentaCorriente(cabecera, comprobante.Cuotas),
             SubTotal = cabecera.SubTotal,
             Descuento = cabecera.Descuento,
             NetoGravado = cabecera.NetoGravado,
@@ -85,6 +86,7 @@ public static class ComprobantePresenter
     private static RenglonComprobanteDTO PresentRenglon(RenglonComprobante r) => new()
     {
         Orden = r.Orden,
+        Tipo = r.TipoRenglon,
         ArticuloId = r.ArticuloId,
         ArticuloCodigo = r.ArticuloCodigo,
         Descripcion = r.Descripcion,
@@ -97,6 +99,21 @@ public static class ComprobantePresenter
         Neto = r.Neto,
         Iva = r.IVA
     };
+
+    private static CuentaCorrienteComprobanteDTO? PresentCuentaCorriente(CabeceraComprobante cabecera, IReadOnlyList<CuotaComprobante> cuotas) =>
+        cabecera.CuentaCorrienteId is { } cuentaId
+            ? new CuentaCorrienteComprobanteDTO
+            {
+                CuentaCorrienteId = cuentaId,
+                Titular = cabecera.Titular,
+                Plan = cabecera.PlanPropio,
+                Total = cuotas.Sum(c => c.Importe),
+                Cuotas = [.. cuotas.Select(c => new CuotaComprobanteDTO
+                {
+                    Numero = c.Numero, FechaVencimiento = c.FechaVencimiento, Importe = c.Importe
+                })]
+            }
+            : null;
 
     private static PagoComprobanteDTO PresentPago(PagoComprobante p) => new()
     {

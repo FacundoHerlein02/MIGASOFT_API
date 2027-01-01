@@ -121,6 +121,8 @@ builder.Services.AddScoped<BuscarClientesSinCuentaUseCase>();
 builder.Services.AddScoped<AddCuentaCorrienteUseCase>();
 builder.Services.AddScoped<UpdateCuentaCorrienteUseCase>();
 builder.Services.AddScoped<DeleteCuentaCorrienteUseCase>();
+builder.Services.AddScoped<ICuotaRepository, CuotaRepository>();
+builder.Services.AddScoped<RegistradorDeuda>();
 
 // Autorizados de cuenta corriente.
 builder.Services.AddScoped<IAutorizadoCuentaCorrienteRepository, AutorizadoCuentaCorrienteRepository>();
@@ -187,7 +189,7 @@ builder.Services.AddScoped<GetPlanesFinanciacionUseCase>();
 builder.Services.AddScoped<AddPlanFinanciacionUseCase>();
 builder.Services.AddScoped<UpdatePlanFinanciacionUseCase>();
 builder.Services.AddScoped<DeletePlanFinanciacionUseCase>();
-// Facturas: usa la numeración, el stock y los precios de sus módulos
+// Facturas: usa la numeración, el stock, los precios y las cuentas corrientes de sus módulos
 builder.Services.AddSingleton(OpcionesFacturacion.Leer(builder.Configuration));
 builder.Services.AddScoped<IReferenciasFactura, ReferenciasFacturaRepository>();
 builder.Services.AddScoped<IComprobanteRepository, ComprobanteRepository>();

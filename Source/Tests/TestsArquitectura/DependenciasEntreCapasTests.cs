@@ -8,7 +8,10 @@ public class DependenciasEntreCapasTests
 {
     // Frameworks e infraestructura que el dominio nunca puede conocer.
     private static readonly string[] FrameworksProhibidosEnBusiness =
-        ["Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Microsoft.Data.SqlClient", "FluentValidation", "Serilog"];
+        [
+            "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Microsoft.Data.SqlClient", "FluentValidation", "Serilog",
+            "Polly", "Microsoft.Extensions.Resilience", "Microsoft.Extensions.Http"
+        ];
 
     public static TheoryData<string> Business => [.. Ensamblados.Business.Select(a => a.GetName().Name!)];
 
@@ -38,7 +41,7 @@ public class DependenciasEntreCapasTests
         var violaciones = Ensamblados.Referencias(Ensamblados.PorNombre(ensamblado))
             .Where(r => FrameworksProhibidosEnBusiness.Any(f => r.StartsWith(f, StringComparison.Ordinal)) || capasExternas.Contains(r));
 
-        violaciones.ShouldBeEmpty($"{ensamblado} es dominio: no puede usar EF Core, ASP.NET, FluentValidation, DataClass ni ApiWeb.");
+        violaciones.ShouldBeEmpty($"{ensamblado} es dominio: no puede usar EF Core, ASP.NET, FluentValidation, Polly, DataClass ni ApiWeb.");
     }
 
     [Theory]

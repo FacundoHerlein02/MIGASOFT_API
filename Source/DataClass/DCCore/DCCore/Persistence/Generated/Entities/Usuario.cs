@@ -79,6 +79,8 @@ public partial class Usuario
 
     public virtual ICollection<Articulo> ArticuloUpdatedUser { get; set; } = new List<Articulo>();
 
+    public virtual ICollection<AutorizacionVenta> AutorizacionVentaAnuladoUser { get; set; } = new List<AutorizacionVenta>();
+
     public virtual ICollection<AutorizacionVenta> AutorizacionVentaCreateUser { get; set; } = new List<AutorizacionVenta>();
 
     public virtual ICollection<AutorizacionVenta> AutorizacionVentaUsadoUser { get; set; } = new List<AutorizacionVenta>();
@@ -124,6 +126,8 @@ public partial class Usuario
     public virtual ICollection<ClienteCuentaCorriente> ClienteCuentaCorrienteCreateUser { get; set; } = new List<ClienteCuentaCorriente>();
 
     public virtual ICollection<ClienteCuentaCorriente> ClienteCuentaCorrienteDeletedUser { get; set; } = new List<ClienteCuentaCorriente>();
+
+    public virtual ICollection<ClienteCuentaCorrienteLimiteCambio> ClienteCuentaCorrienteLimiteCambio { get; set; } = new List<ClienteCuentaCorrienteLimiteCambio>();
 
     public virtual ICollection<ClienteCuentaCorriente> ClienteCuentaCorrienteUpdatedUser { get; set; } = new List<ClienteCuentaCorriente>();
 

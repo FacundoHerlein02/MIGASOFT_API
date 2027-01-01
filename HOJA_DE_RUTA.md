@@ -4,18 +4,21 @@ Qué está hecho, qué falta, en qué orden conviene seguir y qué hay que decid
 partida para retomar el desarrollo: las reglas de código están en [AGENTS.md](AGENTS.md) y cómo funciona lo que ya
 existe, en [Documentacion/API](Documentacion/API/README.md).
 
-> **Verificado contra el código el 2026-12-31** (commit `9e11aa6` más el paso 3b de la Etapa 2, todavía sin
-> commitear): compila con 0 errores y 0 advertencias, 1135 tests en verde (447 de unidad, 646 de integración y 42 de
+> **Verificado contra el código el 2027-01-01** (sobre el commit `4ce4f94`, con la parte 4a de la
+> Etapa 2 sin commitear): compila con 0 errores y 0 advertencias, 1230 tests en verde (477 de unidad, 711 de integración y 42 de
 > arquitectura) y 114 endpoints.
-> Sin paquetes vulnerables conocidos. Este documento cubre solo la API.
+> Este documento cubre solo la API.
 
 ## Resumen
 
 - **La base está terminada**: seguridad, clientes, cuentas corrientes, artículos, stock, envases, numeración y
   listas de precio.
-- **Ya se vende** de contado y con tarjeta. Falta la cuenta corriente, las notas de crédito, los recibos y la tesorería.
-- **En curso**: la [Etapa 2](#etapa-2--facturación-sin-arca), con los pasos 0 a 3b terminados.
-- **Próximo paso**: el [paso 4 de la Etapa 2](#pasos-de-la-etapa-2), factura a cuenta corriente.
+- **Ya se vende** de contado, con tarjeta y a cuenta corriente. Faltan las notas de crédito, los recibos y la tesorería.
+- **En curso**: la [Etapa 2](#etapa-2--facturación-sin-arca), con los pasos 0 a 3b y la parte 4a terminados.
+- **Próximo paso**: la parte 4b del [paso 4 de la Etapa 2](#pasos-de-la-etapa-2), los códigos del gerente. Diseño cerrado y esquema
+  aplicado: falta el código.
+- **Antes de la primera venta** hay que [cargar los datos](#datos-a-cargar-antes-de-vender): la base de desarrollo no tiene sucursales ni
+  consumidor final. No frena el desarrollo.
 - Qué se hizo y cuándo: [Historial](#historial).
 
 ## Cómo retomar
@@ -44,14 +47,14 @@ Si el entorno todavía no está armado (secretos, base, primer administrador), e
 |---|---|---|---|
 | Seguridad | ✅ Completo | Login, sesiones, claves, usuarios, grupos, permisos, menú, comandos de consola | MFA para administradores, antes de producción |
 | Clientes | ✅ Completo | Alta, detalle, búsqueda, modificación y baja con direcciones y contactos | — |
-| Cuentas corrientes | 🟡 Parcial | ABM de cuentas y autorizados, deuda de cada autorizado | Estado de cuenta, saldo del titular, límite de crédito, imputaciones y mora (Etapas 2 y 3) |
+| Cuentas corrientes | 🟡 Parcial | ABM de cuentas y autorizados, deuda y disponible de la cuenta, deuda de cada autorizado, compras en cuotas con control e historial del límite de crédito | Consultar el historial del límite, estado de cuenta, imputaciones y mora (Etapas 2 y 3) |
 | Artículos y stock | ✅ Completo | ABM con códigos de barras, stock por sucursal, kardex, ajustes, transferencias | Anular un ajuste o una transferencia (ver [Deuda](#deuda-conocida)) |
 | Documentos | ✅ Completo | Numeración interna con prefijo de sucursal y fiscal con punto de venta | — |
 | Envases | ✅ Completo | ABM, stock, movimientos y deuda de envases | Paginar tres consultas y numeración de control en los movimientos (ver [Deuda](#deuda-conocida)) |
 | Impuestos | ✅ Completo | Lectura de alícuotas y de las 11 categorías de IVA de ARCA, con datos iniciales | Códigos de ARCA de las alícuotas (Etapa 4) |
 | Catálogos | ✅ Completo | Lectura de monedas y provincias; ABM de sucursales, puntos de venta y localidades | — |
 | Listas de precio | ✅ Completo | ABM, precios por lote, listas de cada cliente y qué precio paga | Opción de menú (con su pantalla) |
-| Facturación | 🟡 Parcial | Factura de contado y con tarjeta, consulta y búsqueda de comprobantes, y los catálogos con los que se cobra | Cuenta corriente y notas (Etapa 2), CAE (Etapa 4) |
+| Facturación | 🟡 Parcial | Factura de contado, con tarjeta y a cuenta corriente, consulta y búsqueda de comprobantes, y los catálogos con los que se cobra | Códigos del gerente y notas (Etapa 2), CAE (Etapa 4) |
 | Tesorería | 🔴 Solo esquema | 4 tablas y sus entidades | Todo (Etapa 5) |
 | Caja, Compras, Reportes, Contabilidad | ⚪ No existen | — | Ver [Módulos nuevos](#módulos-nuevos) |
 
@@ -231,6 +234,16 @@ Para el paso 3, `DataBase/Cambios/2026-12-31_Etapa2_FacturaContado.sql`. Aplicad
 | `Articulo` | `TratamientoIVA`. Los existentes quedan gravados |
 | `Cliente` | `EsConsumidorFinal`: uno solo |
 | `Permiso`, `GrupoPermiso` | `COMPROBANTES_VER`, `_EMITIR` y `_CAMBIAR_PRECIO` |
+
+Para el paso 4, `DataBase/Cambios/2027-01-01_Etapa2_CuentaCorriente.sql`. Aplicado en desarrollo el 2027-01-01, y scaffold corrido. Ensayado el 2027-01-01
+contra una base de tests con renglones cargados: el esquema queda igual al de una base creada desde cero.
+
+| Tabla | Cambio |
+|---|---|
+| `ComprobanteDetalle` | `TipoRenglon`: `A` artículo, `I` interés, `C` otro concepto. Los renglones ya emitidos quedan marcados |
+| `AutorizacionVenta` | De qué cuenta es (solo `LIMITE_CREDITO`), cuánto se usó, y quién y cuándo la anuló |
+| `ClienteCuentaCorrienteLimiteCambio` | Nueva: cada cambio del límite de crédito, con el anterior, el nuevo, quién y cuándo |
+| `Permiso`, `GrupoPermiso` | `COMPROBANTES_AUTORIZAR` |
 
 El punto de venta sigue siendo de hasta 4 dígitos (9999). ARCA admite 5 en el web service: ampliarlo solo si hiciera falta.
 
@@ -446,7 +459,8 @@ Diseño acordado el 2026-12-30 ([D17](#decisiones-pendientes)):
 - [x] Consultar un comprobante y buscar paginado por fecha, cliente, tipo y número.
 - [x] Pedir los permisos `COMPROBANTES_*` en los endpoints. El de notas de crédito va en el paso 5. Las opciones de menú, con su
   pantalla.
-- [ ] Cargar el cliente "Consumidor Final" con `esConsumidorFinal` y asignarlo a las sucursales (lo hace el usuario). El alta de clientes exige fecha de
+- [ ] Cargar el cliente "Consumidor Final" con `esConsumidorFinal` y asignarlo a las sucursales (lo hace el usuario, ver
+  [Datos a cargar antes de vender](#datos-a-cargar-antes-de-vender)). El alta de clientes exige fecha de
   nacimiento también acá: por ahora se carga cualquiera.
 
 Decisiones tomadas al construirlo:
@@ -502,13 +516,49 @@ emitidas con la que el cliente tiene hoy.
 
 La consulta de la constancia de ARCA por CUIT va en la [Etapa 4](#etapa-4--factura-electrónica-arca): necesita el certificado.
 
-**Paso 4 — Factura a cuenta corriente** ← *sigue acá*
+**Paso 4 — Factura a cuenta corriente**
 
-- [ ] Entidad de negocio `AutorizacionVenta`, espejo de su tabla.
-- [ ] Cuotas, control del autorizado y límite de crédito.
-- [ ] Códigos de autorización de un solo uso, para superar el límite o dar un descuento sin permiso
-  ([D9](#decisiones-pendientes)). Se consumen en la misma transacción que emite la factura: si la venta falla, el código
-  sigue sirviendo. Falta definir cuántos minutos duran y cuántos intentos admiten.
+Diseño acordado el 2027-01-01 ([D23 a D26](#decisiones-pendientes)). Ejemplo: venta de $121.000, anticipo de $21.000 y $100.000 en 3
+cuotas al 10 %. La factura es de $131.000 y la deuda de $110.000: dos cuotas de $36.666,66 y una de $36.666,68.
+
+*Esquema*
+
+- [x] Script de la tabla y de cambios, con sus tests, y ensayo en una base de tests.
+- [x] Aplicarlo en desarrollo y correr el scaffold (lo hace el usuario). Comprobado el 2027-01-01: el código generado trae los cambios y compila.
+
+*Parte 4a — La venta* (terminada el 2027-01-01)
+
+- [x] Poner al día las entidades: `ComprobanteDetalle.TipoRenglon`, y crear la del historial del límite. El interés de la tarjeta se
+  graba como `I`.
+- [x] Compra el titular o un autorizado vigente y activo, con la cuenta activa. La cuenta se manda siempre: nunca se elige en silencio.
+- [x] Anticipo opcional (`ComprobanteMedioPago`) y el resto en cuotas (`ComprobanteVencimiento`). Anticipo más financiado da el total
+  justo. El interés sale del plan propio según las cuotas y va en su renglón.
+- [x] Vencimiento de cada cuota el mismo día de cada mes, contado desde la fecha de la factura. Los centavos van en la última.
+- [x] Límite contra **toda** la deuda de la cuenta (titular, autorizados e intereses). Sin límite cargado, no se controla. El error dice
+  por cuánto se pasa.
+- [x] Bloquear la cuenta antes de tomar el número: dos ventas simultáneas no superan el límite entre las dos, y la cuenta o el
+  autorizado no se dan de baja mientras se emite.
+- [x] `ClaveEmision` compara también la cuenta, las cuotas y lo financiado.
+- [x] Registrar cada cambio del límite, desde el ABM de la cuenta y desde la modificación del cliente, en la misma transacción.
+- [x] Consulta de la cuenta con su deuda y su disponible.
+
+Cómo quedó:
+
+- La venta lleva un objeto `cuentaCorriente` con la cuenta, el importe a financiar sin interés y las cuotas. Cambia el contrato, solo suma.
+- Una venta en curso tiene la cuenta bloqueada: la baja de la cuenta, del autorizado o del cliente la esperan y recién después miran la deuda.
+- Un titular inactivo no frena a sus autorizados: lo que corta las compras es desactivar la cuenta.
+- El historial del límite se guarda, pero todavía no tiene endpoint para consultarlo.
+
+*Parte 4b — Los códigos del gerente* ← *sigue acá*
+
+- [ ] Entidad `AutorizacionVenta`, permiso `COMPROBANTES_AUTORIZAR` y endpoints para generar, consultar y anular.
+- [ ] Código de 6 números que se muestra una sola vez. Se guarda el hash con una clave del servidor: 6 números se adivinan
+  probando si alguien accede a la base.
+- [ ] Sirve para un cliente, un motivo, un tope y, si es por el límite, una cuenta. Vence a los 30 minutos o a los 5 intentos fallidos,
+  configurable. La observación es opcional.
+- [ ] Se consume en la misma transacción que emite: si la venta falla por otra causa, sigue sirviendo. El intento fallido, en cambio, se
+  guarda aunque la venta se rechace.
+- [ ] Bajar el precio a mano cuenta como descuento contra el de lista. Una venta con las dos excepciones lleva dos códigos.
 
 **Paso 5 — Notas de crédito y débito**
 
@@ -517,8 +567,10 @@ La consulta de la constancia de ARCA por CUIT va en la [Etapa 4](#etapa-4--factu
   las imputaciones va en la Etapa 3.
 - [ ] Anular una factura: nota de crédito por el total, en un solo paso ([D7](#decisiones-pendientes)).
 - [ ] Estado de cuenta: saldo del titular y cuotas pendientes.
+- [ ] Definir cómo se registra el interés que devuelve una nota: va en proporción a lo devuelto, y hoy `DetalleOrigenId` solo admite
+  renglones con artículo.
 
-**Decidir antes**: nada, D5 a D9, D14, D15 y D17 a D22 están tomadas.
+**Decidir antes**: nada, D5 a D9, D14, D15 y D17 a D26 están tomadas.
 
 ### Etapa 2b — Remitos
 
@@ -576,6 +628,8 @@ un puerto y el adaptador vive en infraestructura (por ejemplo, `DCArca`), así e
 - [ ] Autenticación (WSAA) con certificado, y ticket reutilizado hasta que venza.
 - [ ] Solicitud de CAE (WSFEv1) y registro de **cada intento** en `ComprobanteCAE`, incluidos los rechazos.
 - [ ] Reintento de los comprobantes que quedaron sin CAE.
+- [ ] Sumar **Polly** para el tope de tiempo, los reintentos y el corte ante una caída de ARCA (regla en `AGENTS.md` §6). Es el primer servicio
+  externo: hasta acá la API no tiene a quién reintentarle.
 - [ ] Representación impresa con CAE, vencimiento y código QR.
 - [ ] Pruebas completas en homologación antes de producción.
 
@@ -677,6 +731,10 @@ la fecha.
 | D20 | 2 | ¿La empresa es agente de percepción? ¿De qué impuestos y en qué provincias? | Preguntarlo al contador. Si no lo es, las tablas quedan preparadas y no se calcula nada | 2026-12-31: por ahora no se calcula ninguna percepción. Las tablas y la consulta quedan listas |
 | D21 | 2 | ¿Cuándo se completan las categorías de IVA de ARCA (paso 3b)? | Antes del paso 4: todavía no hay facturas reales, y la categoría no se puede congelar hacia atrás | 2026-12-31: se aceptó la sugerencia |
 | D22 | 2 | ¿El consumidor final es uno por sucursal o compartido? | Que cada sucursal diga cuál usa: sirve para los dos casos sin una opción de configuración. NetSuite lo resuelve igual (cliente por defecto en cada sucursal) | 2026-12-31: se aceptó la sugerencia. La marca `EsConsumidorFinal` se mantiene y el CUIT se repite solo entre los marcados |
+| D23 | 2 | En una venta financiada, ¿dónde va el interés? | En su propio renglón, marcado con `TipoRenglon`. Depende de cómo se paga y no del artículo: dentro del artículo habría que prorratearlo y las ventas por artículo quedarían infladas | 2027-01-01: se aceptó la sugerencia |
+| D24 | 2 | ¿Una venta a cuenta corriente admite anticipo? | Sí: el anticipo con cualquier medio de pago y el resto en cuotas | 2027-01-01: sí, opcional |
+| D25 | 2 | ¿Qué habilita un código del gerente y a qué queda atado? | Solo decisiones comerciales. Al generarlo, a cliente, cuenta, motivo y tope; al usarlo, a la factura | 2027-01-01: se empieza con el límite y el descuento. A futuro, cada uno en su etapa: nota de crédito sin permiso, venta con cuotas vencidas y perdonar mora. Nunca: vender sin stock, tocar fecha o número, saltear datos de ARCA |
+| D26 | 2 | ¿Se guarda la historia del límite de crédito? | Sí, en una tabla de solo inserción | 2027-01-01: se aceptó la sugerencia |
 
 ### Ya decidido, no volver a discutir
 
@@ -695,6 +753,8 @@ la fecha.
 | Precio según cómo se paga | Un porcentaje de descuento en la condición de venta, no listas de precio aparte |
 | Vencimiento de las cuotas | Lo dice solo el plan: cada mes, el día de la compra |
 | Letra del comprobante | La calcula el sistema; una nota lleva la de su factura |
+| Excepciones del gerente | Con un código de un solo uso, no con una aprobación directa. La observación es opcional |
+| Tipos fijos de un renglón | Una letra con `CHECK`, sin tabla: ver el criterio en `AGENTS.md` §8 |
 | Devolución parcial de mercadería | Dos notas de crédito: una que devuelve stock y otra por importe |
 
 ---
@@ -729,6 +789,20 @@ la fecha.
 - **Los tests borran datos**: solo aceptan bases terminadas en `_Tests`.
 
 Las demás están en `AGENTS.md` §9.
+
+---
+
+## Datos a cargar antes de vender
+
+Los carga el usuario, más adelante (decidido el 2026-12-31). Hasta entonces la base de desarrollo no tiene sucursales ni clientes
+consumidor final. El orden importa: la sucursal apunta a los dos primeros, que tienen que existir y estar activos.
+
+- [ ] 1. **Punto de venta.** Uno de ejemplo para probar; el real, cuando lo dé ARCA. Sin él, la sucursal no emite facturas.
+- [ ] 2. **Cliente Consumidor Final**: categoría `CF`, el CUIT de la empresa y `esConsumidorFinal: true`. Uno solo para compartir, o uno
+  por sucursal con distinto código y el mismo CUIT.
+- [ ] 3. **Sucursales**, cada una con su `puntoVentaId` y su `clienteConsumidorFinalId`. Sin este último, toda venta tiene que llevar un cliente.
+
+El descuento de contado y los planes con interés están en el paso 2 de la [Etapa 2](#pasos-de-la-etapa-2).
 
 ---
 
@@ -769,7 +843,10 @@ Lo más nuevo arriba. Una fila por tanda de trabajo: qué quedó hecho, no cómo
 
 | Fecha | Qué se hizo | Commit |
 |---|---|---|
-| 2026-12-31 | **Etapa 2, paso 3b**: las 11 categorías de IVA de ARCA con su código y su letra; categoría congelada en la factura; consumidor final por sucursal, propio o compartido, y venta sin cliente (D21 y D22; cambia el contrato). Revisión independiente: corregido el script, que asignaba un consumidor final inactivo. Script aplicado y scaffold corrido | Sin commitear |
+| 2027-01-01 | **Etapa 2, parte 4a**: dos revisiones independientes. Corregidos: un límite de crédito con más de 2 decimales respondía 500, y dos bajas de clientes a la vez se trababan entre sí. Sumado un test con 600 ventas al azar que comprueba que los importes cierran al centavo | Sin commitear |
+| 2027-01-01 | **Etapa 2, parte 4a**: venta a cuenta corriente con anticipo y cuotas, límite de crédito con su historial, deuda y disponible en las cuentas, y bajas que esperan a la venta en curso (cambia el contrato). Regla: la resiliencia va siempre con Polly | Sin commitear |
+| 2027-01-01 | **Etapa 2, paso 4**: diseño de la venta a cuenta corriente y de los códigos del gerente (D23 a D26); script de esquema con sus tests, ensayado y aplicado en desarrollo, y scaffold corrido | Sin commitear |
+| 2026-12-31 | **Etapa 2, paso 3b**: las 11 categorías de IVA de ARCA con su código y su letra; categoría congelada en la factura; consumidor final por sucursal, propio o compartido, y venta sin cliente (D21 y D22; cambia el contrato). Revisión independiente: corregido el script, que asignaba un consumidor final inactivo. Script aplicado y scaffold corrido | `4ce4f94` |
 | 2026-12-31 | **Etapa 2, paso 3**: revisión independiente, sin bloqueantes. Corregidos: la clave repetida con otros datos, los formatos que aceptaban un salto de línea final y tests de catálogos inactivos. Plan de las categorías de IVA de ARCA (paso 3b) | `9e11aa6` |
 | 2026-12-31 | **Etapa 2, paso 3**: script aplicado y scaffold corrido; factura de contado y con tarjeta, consulta y búsqueda de comprobantes (3 endpoints nuevos); `TratamientoIVA` en artículos y cliente consumidor final | `9e11aa6` |
 | 2026-12-31 | **Etapa 2, paso 3**: diseño de la factura de contado, impuestos y consumidor final (D18 a D20); script de esquema con sus tests | `9e11aa6` |

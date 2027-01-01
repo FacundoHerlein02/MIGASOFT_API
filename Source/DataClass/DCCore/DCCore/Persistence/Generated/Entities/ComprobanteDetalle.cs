@@ -39,6 +39,8 @@ public partial class ComprobanteDetalle
 
     public string TratamientoIVA { get; set; } = null!;
 
+    public string TipoRenglon { get; set; } = null!;
+
     public virtual AlicuotaIVA AlicuotaIVANavigation { get; set; } = null!;
 
     public virtual Articulo? Articulo { get; set; }

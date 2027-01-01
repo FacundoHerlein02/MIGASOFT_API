@@ -7,7 +7,7 @@ namespace BizCuentasCorrientes.UseCases;
 
 /// <summary>
 /// Baja lógica de una cuenta corriente y de sus autorizados, en una transacción.
-/// No se permite si la cuenta tiene deuda pendiente.
+/// No se permite si la cuenta tiene deuda pendiente: se mira con la cuenta bloqueada, para que no entre una venta en el medio.
 /// </summary>
 public class DeleteCuentaCorrienteUseCase(
     IUnitOfWork unitOfWork,
@@ -27,11 +27,14 @@ public class DeleteCuentaCorrienteUseCase(
         if (!actual.IsSuccess)
             return actual;
 
-        if (await referencias.TieneDeudaPendienteAsync(comando.Id, ct))
-            return Result.Failure(Errors.CuentasCorrientes.TieneDeuda);
-
         // Cuenta y autorizados se dan de baja juntos o no se da de baja nada.
-        return await unitOfWork.ExecuteInTransactionAsync(token =>
-            cuentaCorrienteRepository.SoftDeleteAsync(comando.UserId, comando.Id, comando.RowVersion, token), ct);
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            await cuentaCorrienteRepository.BloquearAsync(comando.Id, token);
+
+            return await referencias.TieneDeudaPendienteAsync(comando.Id, token)
+                ? Result.Failure(Errors.CuentasCorrientes.TieneDeuda)
+                : await cuentaCorrienteRepository.SoftDeleteAsync(comando.UserId, comando.Id, comando.RowVersion, token);
+        }, ct);
     }
 }

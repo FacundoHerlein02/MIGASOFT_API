@@ -1,4 +1,5 @@
 using ApiWeb.Contracts.Clientes;
+using ApiWeb.Validators.CuentasCorrientes;
 using FluentValidation;
 
 namespace ApiWeb.Validators.Clientes;
@@ -10,9 +11,7 @@ public class CuentaCorrienteRequestValidator : AbstractValidator<CuentaCorriente
     {
         RuleFor(c => c.MonedaId).GreaterThan(0).WithMessage("La moneda es obligatoria.");
 
-        RuleFor(c => c.LimiteCredito)
-            .GreaterThanOrEqualTo(0).When(c => c.LimiteCredito.HasValue)
-            .WithMessage("El límite de crédito no puede ser negativo.");
+        RuleFor(c => c.LimiteCredito).LimiteCreditoValido();
 
         RuleFor(c => c.Observaciones)
             .MaximumLength(200).WithMessage("Las observaciones no deben superar los 200 caracteres.");

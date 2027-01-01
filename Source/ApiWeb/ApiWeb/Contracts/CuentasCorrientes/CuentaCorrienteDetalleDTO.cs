@@ -15,6 +15,12 @@ public sealed record CuentaCorrienteDetalleDTO
     public required string? Observaciones { get; init; }
     public required bool Activo { get; init; }
 
+    /// <summary>Lo que falta cancelar de toda la cuenta: lo que compraron el titular y sus autorizados, con los intereses.</summary>
+    public required decimal Deuda { get; init; }
+
+    /// <summary>Cuánto se puede comprar todavía. null = sin límite de crédito.</summary>
+    public required decimal? Disponible { get; init; }
+
     /// <summary>Versión de la cuenta (base64 en el JSON). La UI la devuelve sin tocar en el PUT y en el DELETE.</summary>
     public required byte[] RowVersion { get; init; }
 }

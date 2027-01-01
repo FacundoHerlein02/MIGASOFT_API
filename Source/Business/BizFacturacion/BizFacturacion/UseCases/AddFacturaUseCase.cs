@@ -2,6 +2,9 @@ using BizArticulos.Commands;
 using BizArticulos.UseCases;
 using BizCore.Interfaces;
 using BizCore.Results;
+using BizCuentasCorrientes.Commands;
+using BizCuentasCorrientes.Domain;
+using BizCuentasCorrientes.UseCases;
 using BizDocumentos.Commands;
 using BizDocumentos.Domain;
 using BizDocumentos.UseCases;
@@ -17,8 +20,8 @@ using BizListaPrecio.UseCases;
 namespace BizFacturacion.UseCases;
 
 /// <summary>
-/// Emite una factura de contado o con tarjeta: calcula la letra y los importes, toma el número, guarda los renglones y los
-/// pagos y descuenta el stock, todo o nada. El mismo pedido dos veces devuelve la misma factura.
+/// Emite una factura de contado, con tarjeta o a cuenta corriente: calcula la letra y los importes, toma el número, guarda los
+/// renglones, los pagos y las cuotas y descuenta el stock, todo o nada. El mismo pedido dos veces devuelve la misma factura.
 /// </summary>
 public class AddFacturaUseCase(
     IUnitOfWork unitOfWork,
@@ -31,6 +34,7 @@ public class AddFacturaUseCase(
     ResolvedorPrecios resolvedorPrecios,
     EmisorDocumentos emisor,
     RegistradorStock registrador,
+    RegistradorDeuda registradorDeuda,
     ParametrosFacturacion parametros,
     TimeProvider timeProvider)
 {
@@ -53,9 +57,9 @@ public class AddFacturaUseCase(
         if (emision.IsSuccess)
             return Result<ComprobanteConsultado>.Success(await DetalleAsync(emision.Value, ct));
 
-        // El mismo pedido llegó dos veces a la vez: este esperó, se deshizo, y responde con la factura del otro.
-        return emision.FirstError == Errors.Facturacion.ClaveEmisionEnUso
-               && await comprobantes.GetPorClaveAsync(comando.ClaveEmision, ct) is { } ganadora
+        // El mismo pedido llegó dos veces a la vez: este esperó, se deshizo, y responde con la factura del otro. Se mira ante
+        // cualquier error: pudo frenarlo la clave, o el límite de crédito que ya consumió el otro.
+        return await comprobantes.GetPorClaveAsync(comando.ClaveEmision, ct) is { } ganadora
             ? await ResponderEmitidaAsync(ganadora, comando, ct)
             : emision.ToFailure<ComprobanteConsultado>();
     }
@@ -89,7 +93,12 @@ public class AddFacturaUseCase(
 
         var cliente = await ResolverClienteAsync(comando.ClienteId, sucursal, notificacion, ct);
         var condicion = await ValidarCondicionAsync(comando.CondicionVentaId, notificacion, ct);
-        var pagos = await ResolverPagosAsync(comando.Pagos, notificacion, ct);
+        // Un catálogo chico: se lee completo, para los pagos con tarjeta y para la cuenta corriente.
+        var planesActivos = await planes.GetAllAsync(incluirInactivos: false, ct);
+        var pagos = await ResolverPagosAsync(comando.Pagos, planesActivos.ToDictionary(p => p.Id), notificacion, ct);
+        var financiacion = condicion is null
+            ? null
+            : ResolverFinanciacion(comando.CuentaCorriente, condicion, cliente, planesActivos, notificacion);
         if (condicion is not null && pagos is not null)
             notificacion.Agregar(ReglasPago.Validar(condicion.Codigo, pagos));
 
@@ -114,7 +123,7 @@ public class AddFacturaUseCase(
             && comando.Lineas.Any(l => l.PrecioUnitario is { } precio && precio != precios![l.ArticuloId].Precio))
             return Result<Venta>.Failure(Errors.Facturacion.CambioPrecioSinPermiso);
 
-        return await CalcularAsync(comando, cliente!, condicion!, pagos!, articulos!, precios!, monedaId, ct);
+        return await CalcularAsync(comando, cliente!, condicion!, pagos!, financiacion, articulos!, precios!, monedaId, ct);
     }
 
     /// <summary>El cliente elegido o, si no vino, el consumidor final de la sucursal. null si no se sabe a quién se le vende.</summary>
@@ -162,20 +171,44 @@ public class AddFacturaUseCase(
             return null;
         }
 
-        if (!condicion.Value.RequiereCuentaCorriente)
-            return condicion.Value;
+        return condicion.Value;
+    }
 
-        notificacion.Agregar(Errors.Facturacion.CuentaCorrienteNoDisponible);
+    /// <summary>Lo que se financia y con qué plan. null si la venta no es a cuenta corriente o si algo está mal.</summary>
+    private static FinanciacionPropia? ResolverFinanciacion(VentaCuentaCorriente? pedido, CondicionVenta condicion,
+        ClienteVenta? cliente, IReadOnlyList<PlanFinanciacion> planesActivos, Notificacion notificacion)
+    {
+        if (!condicion.RequiereCuentaCorriente)
+        {
+            if (pedido is not null)
+                notificacion.Agregar(Errors.Facturacion.CuentaCorrienteNoCorresponde);
+            return null;
+        }
+
+        // No se sabe quién compró: no hay a quién reclamarle la deuda.
+        if (cliente is { EsConsumidorFinal: true })
+            notificacion.Agregar(Errors.CuentasCorrientes.ConsumidorFinal);
+
+        if (pedido is null)
+        {
+            notificacion.Agregar(Errors.Facturacion.CuentaCorrienteRequerida);
+            return null;
+        }
+
+        // Propio hay uno solo por cantidad de cuotas: lo garantiza UX_PlanFinanciacion_CuentaCorriente.
+        if (planesActivos.SingleOrDefault(p => p.MarcaTarjetaId is null && p.CantidadCuotas == pedido.CantidadCuotas) is { } plan)
+            return new FinanciacionPropia(pedido, plan);
+
+        notificacion.Agregar(Errors.Facturacion.PlanPropioInexistente(pedido.CantidadCuotas));
         return null;
     }
 
     /// <summary>null si algún medio, marca o plan no existe o está inactivo. Son catálogos chicos: se leen completos.</summary>
-    private async Task<IReadOnlyList<PagoResuelto>?> ResolverPagosAsync(
-        IReadOnlyList<PagoVenta> pagos, Notificacion notificacion, CancellationToken ct)
+    private async Task<IReadOnlyList<PagoResuelto>?> ResolverPagosAsync(IReadOnlyList<PagoVenta> pagos,
+        IReadOnlyDictionary<int, PlanFinanciacion> planesActivos, Notificacion notificacion, CancellationToken ct)
     {
         var medios = (await mediosPago.GetAllAsync(ct)).ToDictionary(m => m.Id);
         var marcaIds = (await marcas.GetAllAsync(incluirInactivas: false, ct)).Select(m => m.Id).ToHashSet();
-        var planesActivos = (await planes.GetAllAsync(incluirInactivos: false, ct)).ToDictionary(p => p.Id);
 
         var inexistentes = pagos.Where(p => !medios.ContainsKey(p.TipoMedioPagoId))
             .Select(p => ("el medio de pago", p.TipoMedioPagoId))
@@ -213,7 +246,7 @@ public class AddFacturaUseCase(
 
     private async Task<Result<Venta>> CalcularAsync(
         AltaFacturaCommand comando, ClienteVenta cliente, CondicionVenta condicion, IReadOnlyList<PagoResuelto> pagos,
-        IReadOnlyDictionary<int, ArticuloVenta> articulos, IReadOnlyDictionary<int, PrecioResuelto> precios, int monedaId, CancellationToken ct)
+        FinanciacionPropia? financiacion, IReadOnlyDictionary<int, ArticuloVenta> articulos, IReadOnlyDictionary<int, PrecioResuelto> precios, int monedaId, CancellationToken ct)
     {
         var calculo = CalculadoraFactura.CalcularArticulos([.. comando.Lineas.Select(l =>
         {
@@ -225,19 +258,21 @@ public class AddFacturaUseCase(
             return calculo.ToFailure<Venta>();
 
         var vendidos = calculo.Value!;
-        var importe = ReglasPago.ValidarImporte(comando.Pagos, CalculadoraFactura.Totalizar(vendidos).Total);
+        var importe = ReglasPago.ValidarImporte(comando.Pagos, financiacion?.Pedido.Importe ?? 0, CalculadoraFactura.Totalizar(vendidos).Total);
         if (!importe.IsSuccess)
             return importe.ToFailure<Venta>();
 
-        PagoResuelto[] conInteres = [.. pagos.Where(p => p.Interes > 0)];
-        var intereses = CalculadoraFactura.CalcularIntereses(vendidos, [.. conInteres.Select(p => p.Interes)]);
+        List<(string Plan, decimal Importe)> conInteres = [.. pagos.Where(p => p.Interes > 0).Select(p => (p.Plan!.Descripcion, p.Interes))];
+        if (financiacion is { Interes: > 0 })
+            conInteres.Add((financiacion.Plan.Descripcion, financiacion.Interes));
+        var intereses = CalculadoraFactura.CalcularIntereses(vendidos, [.. conInteres.Select(i => i.Importe)]);
 
         // Primero los artículos, en el orden en que se cargaron, y al final los intereses.
         List<ComprobanteDetalle> renglones = [.. vendidos.Select((r, i) =>
             NuevoRenglon(r, orden: i + 1, articulos[comando.Lineas[i].ArticuloId].Descripcion, articulos[comando.Lineas[i].ArticuloId]))];
-        foreach (var (pago, conceptos) in conInteres.Zip(intereses))
+        foreach (var (interes, conceptos) in conInteres.Zip(intereses))
             foreach (var concepto in conceptos)
-                renglones.Add(NuevoRenglon(concepto, renglones.Count + 1, $"Interés {pago.Plan!.Descripcion}", articulo: null));
+                renglones.Add(NuevoRenglon(concepto, renglones.Count + 1, $"Interés {interes.Plan}", articulo: null));
 
         var totales = CalculadoraFactura.Totalizar([.. vendidos, .. intereses.SelectMany(i => i)]);
         var receptor = ReglasFactura.ResolverReceptor(cliente, comando.Receptor, totales.Total, parametros);
@@ -255,12 +290,14 @@ public class AddFacturaUseCase(
             .Where(r => r.ArticuloId is { } id && articulos[id].ControlaStock)
             .Select(r => new LineaStock(r.ArticuloId!.Value, r.Cantidad, r.Orden))];
 
-        return Result<Venta>.Success(new Venta(cliente, tipoId, monedaId, receptor.Value!, totales, renglones, pagos, stock));
+        return Result<Venta>.Success(new Venta(cliente, tipoId, monedaId, receptor.Value!, totales, renglones, pagos, financiacion, stock));
     }
 
+    /// <summary>Sin artículo es un interés: una venta no tiene otros conceptos.</summary>
     private static ComprobanteDetalle NuevoRenglon(RenglonCalculado calculado, int orden, string descripcion, ArticuloVenta? articulo) => new()
     {
         Orden = (short)orden,
+        TipoRenglon = articulo is null ? TiposRenglon.Interes : TiposRenglon.Articulo,
         ArticuloId = articulo?.Id,
         UnidadSimbolo = articulo?.UnidadSimbolo,
         Descripcion = descripcion,
@@ -274,15 +311,30 @@ public class AddFacturaUseCase(
         IVA = calculado.IVA
     };
 
-    // Número, comprobante y stock juntos: si algo falla, se deshace todo y no se consume ningún número.
-    private Task<Result<int>> EmitirAsync(AltaFacturaCommand comando, Venta venta, CancellationToken ct)
+    // Número, comprobante, deuda y stock juntos: si algo falla, se deshace todo y no se consume ningún número.
+    private async Task<Result<int>> EmitirAsync(AltaFacturaCommand comando, Venta venta, CancellationToken ct)
     {
         var ahora = timeProvider.GetLocalNow().DateTime;
+        var fecha = DateOnly.FromDateTime(ahora);
 
-        return unitOfWork.ExecuteInTransactionAsync<Result<int>>(async token =>
+        var calendario = ArmarCuotas(venta.Financiacion, fecha);
+        if (!calendario.IsSuccess)
+            return calendario.ToFailure<int>();
+        var cuotas = calendario.Value!;
+
+        return await unitOfWork.ExecuteInTransactionAsync<Result<int>>(async token =>
         {
+            // La cuenta antes que el número: si no alcanza el límite, no se hace esperar a las demás ventas del punto de venta.
+            if (venta.Financiacion is { } financiacion)
+            {
+                var autorizacion = await registradorDeuda.AutorizarAsync(new CompraCuentaCorriente(
+                    financiacion.Pedido.CuentaCorrienteId, venta.Cliente.Id, venta.MonedaId, financiacion.Deuda), token);
+                if (!autorizacion.IsSuccess)
+                    return autorizacion.ToFailure<int>();
+            }
+
             var documento = await emisor.EmitirAsync(new EmisionDocumento(comando.UserId, ObjetosSecuencia.Comprobante,
-                venta.TipoComprobanteId, comando.SucursalId, DateOnly.FromDateTime(ahora), comando.Observaciones), token);
+                venta.TipoComprobanteId, comando.SucursalId, fecha, comando.Observaciones), token);
             if (!documento.IsSuccess)
                 return documento.ToFailure<int>();
             var id = documento.Value!.Id;
@@ -291,6 +343,9 @@ public class AddFacturaUseCase(
                 [.. venta.Pagos.Select(NuevoPago)], token);
             if (!alta.IsSuccess)
                 return alta.ToFailure<int>();
+
+            if (cuotas.Count > 0)
+                await registradorDeuda.RegistrarAsync(comando.UserId, id, cuotas, token);
 
             if (venta.Stock.Count > 0)
             {
@@ -304,14 +359,23 @@ public class AddFacturaUseCase(
         }, ct);
     }
 
+    /// <summary>Las cuotas de lo financiado, con su interés. Vacío si la venta no es a cuenta corriente.</summary>
+    private static Result<IReadOnlyList<Cuota>> ArmarCuotas(FinanciacionPropia? financiacion, DateOnly fecha) =>
+        financiacion is null
+            ? Result<IReadOnlyList<Cuota>>.Success([])
+            : CalendarioCuotas.Armar(financiacion.Deuda, financiacion.Plan.CantidadCuotas, fecha,
+                financiacion.Plan.MesesPrimerVencimiento, financiacion.Plan.MesesEntreVencimientos);
+
     private static Comprobante NuevoComprobante(int id, AltaFacturaCommand comando, Venta venta) => new()
     {
         Id = id,
         ClienteId = venta.Cliente.Id,
+        ClienteCuentaCorrienteId = venta.Financiacion?.Pedido.CuentaCorrienteId,
         MonedaId = venta.MonedaId,
         Cotizacion = 1,
         CondicionVentaId = comando.CondicionVentaId,
-        CantidadCuotas = 1,
+        PlanFinanciacionId = venta.Financiacion?.Plan.Id,
+        CantidadCuotas = venta.Financiacion?.Plan.CantidadCuotas ?? 1,
         ClaveEmision = comando.ClaveEmision,
         SubTotal = venta.Totales.SubTotal,
         Descuento = venta.Totales.Descuento,
@@ -343,5 +407,6 @@ public class AddFacturaUseCase(
     /// <summary>La venta ya validada y calculada, lista para grabar.</summary>
     private sealed record Venta(
         ClienteVenta Cliente, int TipoComprobanteId, int MonedaId, Receptor Receptor, TotalesFactura Totales,
-        IReadOnlyList<ComprobanteDetalle> Renglones, IReadOnlyList<PagoResuelto> Pagos, IReadOnlyList<LineaStock> Stock);
+        IReadOnlyList<ComprobanteDetalle> Renglones, IReadOnlyList<PagoResuelto> Pagos, FinanciacionPropia? Financiacion,
+        IReadOnlyList<LineaStock> Stock);
 }

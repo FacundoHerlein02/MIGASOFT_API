@@ -59,8 +59,25 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 - No se desvincula a un autorizado con deuda propia en la cuenta (`CCT_AUTORIZADO_CON_DEUDA`); sí se lo puede
   **suspender** (`Activo = 0`). No se da de baja a un cliente con deuda propia ni con deuda de sus autorizados
   (`CLI_DEUDA_CUENTA_CORRIENTE`).
-- **Pendiente para Facturación** (todavía no hay código que lo aplique): un comprobante a cuenta corriente solo se emite
-  si su `ClienteId` es el titular de la cuenta o un autorizado **vigente y activo** de esa cuenta.
+- Toda compra a cuenta corriente pasa por `RegistradorDeuda` (`BizCuentasCorrientes`), dentro de la transacción de quien emite: la
+  cuenta activa y de la misma moneda, el comprador titular o autorizado **vigente y activo**, y la deuda de **toda** la cuenta más la
+  compra con su interés sin pasar el límite (`ReglasLimiteCredito`). `LimiteCredito` null = no se controla.
+- La deuda se calcula siempre de las cuotas menos las imputaciones: nunca se guarda un saldo.
+- **Bloqueo de la cuenta**: todo lo que agrega deuda, o depende de que no haya, toma la cuenta
+  (`IClienteCuentaCorrienteRepository.BloquearAsync`) **antes** de mirar la deuda y dentro de la transacción. La cuenta
+  va siempre primera, antes que el cliente y que el número, y el stock va último. Al revés, una venta y una modificación del cliente se
+  traban entre sí (deadlock). Lo prueban `BloqueoCuentaCorrienteTests` y `VentaCuentaCorrienteTests`.
+- **Con una cuenta tomada, las filas se bloquean y se dan de baja de a una, por `Id`.** Un `UPDATE` que las busque por otra columna
+  (`ClienteId`) recorre la tabla cuando es chica y espera filas ajenas: dos bajas de clientes distintos se trababan entre sí. Es la
+  excepción a no consultar dentro de un `foreach` (§6): son dos o tres filas.
+- Las cuotas las arma solo `CalendarioCuotas`: los centavos van en la última, y cada vencimiento se cuenta desde la fecha de la factura
+  (no desde la cuota anterior: un 31 se correría al 28 para siempre).
+- Todo cambio de `LimiteCredito` agrega su fila en `ClienteCuentaCorrienteLimiteCambio`, en el mismo guardado
+  (`ClienteCuentaCorrienteRepository.UpdateAsync`, el único lugar que lo modifica). Es de solo inserción. El alta no agrega fila: el
+  límite inicial es el `LimiteAnterior` del primer cambio.
+- **Pendiente, el esquema ya está** (parte 4b de la Etapa 2 en `HOJA_DE_RUTA.md`): `AutorizacionVenta` es el código de un solo uso de un
+  gerente. Solo habilita una decisión comercial (superar el límite, dar un descuento): nunca vender sin stock, cambiar fecha o número, ni
+  saltear un dato de ARCA. No se edita ni se borra, se anula.
 
 ### Invariantes de listas de precio
 
@@ -80,7 +97,8 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 
 - Todos los importes salen de `CalculadoraFactura` (`BizFacturacion/Domain`): el IVA se calcula sobre el total de cada alícuota y los
   centavos se reparten entre los renglones. Nunca calcules IVA renglón por renglón ni en otro lado.
-- El importe de un pago viene **sin** el interés y se guarda **con** el interés. Los pagos suman el total justo o se rechaza.
+- El importe de un pago viene **sin** el interés y se guarda **con** el interés, y lo financiado en cuenta corriente igual. Los dos juntos
+  suman el total justo o se rechaza.
 - La misma `ClaveEmision` emite una sola factura (`UX_Comprobante_ClaveEmision`); el pedido repetido devuelve la ya emitida.
 - Un cliente consumidor final (`Cliente.EsConsumidorFinal`) es de categoría `CF` y **nunca** tiene cuenta corriente ni es
   autorizado. Su CUIT es el de la empresa, se repite solo entre ellos y a ARCA no se informa nunca (`ReglasFactura.ResolverReceptor`).
@@ -89,7 +107,9 @@ Git de **solo lectura** sí está permitido para entender el estado: `git status
 - La letra sale de `CategoriaIVA.LetraFactura`, nunca de un `switch` por categoría. La factura congela la categoría del cliente
   (`Comprobante.ReceptorCategoriaIVAId`): para mostrarla se lee esa, no la del cliente.
 - Exento o no gravado lleva siempre la alícuota de 0 %.
-- Por ahora solo pesos, sin cheque ni cuenta corriente.
+- El interés va en su propio renglón, nunca dentro del precio del artículo. Qué es cada renglón lo dice
+  `ComprobanteDetalle.TipoRenglon` (`A` artículo, `I` interés, `C` otro concepto), nunca su descripción.
+- Por ahora solo pesos y sin cheque.
 
 ### Catálogos de sistema — solo por script
 
@@ -220,8 +240,9 @@ comprobante (Facturación).
 **Dependencias entre módulos `Biz`:** están permitidas, pero **siempre en un solo sentido**: nunca un ciclo.
 Hoy existen: `BizArticulos` → `BizDocumentos` (ajustes y transferencias emiten documentos) y `BizImpuestos`;
 `BizClientes` → `BizCuentasCorrientes` (el alta de cliente crea su cuenta corriente) y `BizImpuestos`; `BizFacturacion` →
-`BizArticulos`, `BizDocumentos`, `BizImpuestos` y `BizListaPrecio` (la venta numera, mueve stock y busca precios). Por eso
-`BizCuentasCorrientes` **nunca** referencia `BizClientes`: conoce al cliente solo por su `ClienteId`.
+`BizArticulos`, `BizCuentasCorrientes`, `BizDocumentos`, `BizImpuestos` y `BizListaPrecio` (la venta numera, mueve stock, busca
+precios y carga la deuda). Por eso `BizCuentasCorrientes` **nunca** referencia `BizClientes` ni `BizFacturacion`: conoce al cliente y al
+comprobante solo por su `Id`.
 Antes de agregar una referencia nueva entre módulos, verificá que no cierre un ciclo.
 
 **Documentos (supertipo/subtipo):** `Documento` es la cabecera común de todo documento (tipo, serie, sucursal, punto
@@ -518,10 +539,17 @@ patrón. Ante la duda, la solución más simple que cumpla las reglas de este ar
 | **Clean Code** | Siempre: nombres claros, métodos cortos, una responsabilidad, sin duplicar reglas de negocio | Partir en métodos o clases algo que ya se lee bien |
 | **SOLID** | Una clase tiene más de un motivo para cambiar, un puerto obliga a implementar lo que no se usa, o el dominio necesita algo de afuera | Crear una interfaz con una sola implementación si no es un puerto ni hace falta para testear |
 | **Patrones de diseño** | Resuelven un problema que el código ya tiene (p. ej. Strategy si un `switch` se repite en varios lugares) | Anticipar variantes que nadie pidió. Antes de sumar uno, ver si alcanza con los que ya se usan: Repository, Unit of Work, `Result`, `Notificacion`, Presenter |
-| **Patrones de resiliencia** | Hay una dependencia que puede fallar o tardar (un servicio externo como ARCA, la red): tope de tiempo, reintento con espera creciente, corte de circuito | Lógica en memoria o errores de negocio: no se reintentan |
+| **Patrones de resiliencia** | Hay una dependencia que puede fallar o tardar (un servicio externo como ARCA, la red): tope de tiempo, reintento con espera creciente, corte de circuito. **Siempre con Polly** | Lógica en memoria o errores de negocio: no se reintentan |
 
 - **Reintentar solo lo que se puede repetir sin efecto doble.** Una venta, un movimiento de stock o un pedido de CAE no se
   reintentan a ciegas: antes se averigua si el primer intento llegó a aplicarse.
+- **Resiliencia = Polly** (v8, `ResiliencePipeline`; para HTTP, `Microsoft.Extensions.Http.Resilience`, que lo usa por dentro). Nunca un
+  reintento, una espera o un corte escritos a mano. Vive en infraestructura (`DataClass`) y se registra en `Program.cs`: `Business` no
+  lo conoce (lo exige `TestsArquitectura`). El handler estándar de HTTP también reintenta los POST: para lo que no se puede repetir, sacarle
+  ese reintento (`DisableForUnsafeHttpMethods`).
+- **Hoy no hay ninguna llamada a un servicio externo, así que el paquete todavía no está**: entra con ARCA (Etapa 4). Los topes de
+  `LimitesExtensions`, el límite de ingresos y el del health check no se pasan a Polly: protegen lo que **entra** a la API y son de
+  ASP.NET. Polly protege lo que **sale**.
 - La base **no** tiene reintentos automáticos. `EnableRetryOnFailure` no se activa suelto: EF rechaza las transacciones que
   abre `UnitOfWork` si no corren dentro de su estrategia de ejecución.
 - Si sumás un patrón o una abstracción, decí en el reporte qué problema resuelve. Si no podés nombrarlo, sobra.
@@ -639,6 +667,12 @@ no coincide con el código, corregilo en el mismo cambio y anotalo en el Changel
 4. Correr los tests: la base `MIGASOFT_Tests` se recrea sola con el script nuevo. Si una tabla nueva referencia a otra
    con `FOREIGN KEY`, el orden de creación sale de esas referencias.
 
+**¿Tabla o letra con `CHECK`?** Para los valores fijos de una columna:
+- **Tabla** si cada valor tiene datos propios (un código de ARCA, un impacto en stock, un descuento), si alguien los elige en una
+  pantalla o si pueden sumarse sin tocar código. Ejemplos: `CategoriaIVA`, `TipoMedioPago`, `EnvaseKardexTipoMov`.
+- **Letra con `CHECK`** si son pocos, no tienen más datos que su nombre y sumar uno obliga igual a programarlo. Ejemplos:
+  `TratamientoIVA`, `TipoRenglon`. En el código van como constantes con nombre.
+
 **Agregar un módulo `Biz<Área>`** (o `DC<Área>`): nombre en **plural** (`BizCuentasCorrientes`, no `BizCuentaCorriente`);
 `Business/Biz<Área>/Biz<Área>/Biz<Área>.csproj` + `Business/Biz<Área>/Biz<Área>.slnx` + alta en
 `Source/MIGASOFT_API/MIGASOFT_API.slnx` + `ProjectReference` en `Source/Tests/TestsArquitectura/TestsArquitectura.csproj`
@@ -667,7 +701,8 @@ no coincide con el código, corregilo en el mismo cambio y anotalo en el Changel
 - `Microsoft.Bcl.Cryptography` está fijado por lo mismo: `JwtBearer` traía la 10.0.2, con una denegación de servicio
   (GHSA-jhxf-6qff-p2jg). No lo saques.
 - Cuando dos pedidos crean a la vez la misma serie de numeración (o la misma fila de stock), el repositorio atrapa el
-  choque del índice único y reintenta bien, pero EF igual deja el error en el log. Ese error no es una falla.
+  choque del índice único y usa la fila que creó el otro, pero EF igual deja el error en el log. Ese error no es una falla, y tampoco un
+  reintento de resiliencia: no espera ni repite la operación, así que no va con Polly (§6).
 - Las columnas de auditoría tienen FK a `Usuario`; el autor sale del token, así que siempre existe. Los tests de
   integración usan los usuarios 1 (`SISTEMA`, de la semilla), 2 y 3 (los crea `ApiFixture`). `Usuario`, `Grupo`, `Permiso`, `GrupoPermiso` y `Opcion` tienen semilla: Respawn no los vacía,
   así que los tests de `Seguridad` heredan de `PruebaSeguridad`, que borra los usuarios después del 3 y los grupos que
@@ -682,7 +717,7 @@ no coincide con el código, corregilo en el mismo cambio y anotalo en el Changel
 | Deuda | Dónde | Al tocar ese código |
 |---|---|---|
 | Consultas sin tope (el tracking ya está resuelto: proyectan con `Select`) | `EnvaseRepository.GetAllAsync`, `EnvaseKardexRepository.GetAllMovimientosKardexAsync` y `GetByClienteAsync` | Paginar con `Pagina<T>` y `ReglasPaginacion` |
-| `catch` propio para los choques de versión y de índices únicos, en vez de `Guardado` | `ArticuloRepository`, `ClienteRepository`, `EnvaseRepository` y los de `DCCuentasCorrientes` | Pasarlos a `Guardado` |
+| `catch` propio para los choques de versión y de índices únicos, en vez de `Guardado` | `ArticuloRepository`, `ClienteRepository`, `EnvaseRepository` y `AutorizadoCuentaCorrienteRepository` | Pasarlos a `Guardado` |
 | Errores definidos y sin uso | `Errors.Clientes.NoCreado` y `NoActualizado`, `Errors.Generales.NoEncontrado` | No usarlos en código nuevo: hay errores más precisos |
 | Errores `NotFound` de listas, definidos y sin uso (se conservan para uso futuro) | `Errors.Envases.EnvasesNoEncontrados`, `TiposMovimientoNoEncontrados`, `MovimientosClienteNoEncontrados` | No los uses para responder 404 a una búsqueda vacía: eso es lista vacía. Solo si una regla exige que haya resultados |
 | Entidades Biz mutables (`set` + `= null!`) | `Biz*/Entities` | Al escribir su lógica, pasar a `required`/`init` |

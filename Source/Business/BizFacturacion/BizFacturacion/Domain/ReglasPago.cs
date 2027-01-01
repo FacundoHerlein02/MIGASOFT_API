@@ -38,11 +38,14 @@ public static class ReglasPago
         return notificacion.TieneErrores ? notificacion.ToFailure() : Result.Success();
     }
 
-    /// <summary>Los pagos cubren la venta justa. Si no, también puede ser que un precio haya cambiado mientras se cargaba.</summary>
-    public static Result ValidarImporte(IReadOnlyList<PagoVenta> pagos, decimal totalVenta)
+    /// <summary>
+    /// Los pagos más lo financiado en cuenta corriente cubren la venta justa. Si no, también puede ser que un precio haya
+    /// cambiado mientras se cargaba.
+    /// </summary>
+    public static Result ValidarImporte(IReadOnlyList<PagoVenta> pagos, decimal financiado, decimal totalVenta)
     {
-        var pagado = pagos.Sum(p => p.Importe);
-        return pagado == totalVenta ? Result.Success() : Result.Failure(Errors.Facturacion.PagosNoCoinciden(pagado, totalVenta));
+        var cargado = pagos.Sum(p => p.Importe) + financiado;
+        return cargado == totalVenta ? Result.Success() : Result.Failure(Errors.Facturacion.PagosNoCoinciden(cargado, totalVenta));
     }
 
     private static void ValidarPago(PagoResuelto resuelto, Notificacion notificacion)

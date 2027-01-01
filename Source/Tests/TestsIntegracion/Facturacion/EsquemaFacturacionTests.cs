@@ -72,11 +72,46 @@ public class EsquemaFacturacionTests(ApiFixture api) : PruebaArticulo(api)
         var (facturaId, articuloId) = await CrearFacturaAsync();
 
         var error = await Should.ThrowAsync<SqlException>(() => Api.EjecutarSqlAsync($"""
-            INSERT ComprobanteDetalle(ComprobanteId, Orden, ArticuloId, UnidadSimbolo, Descripcion, Cantidad, PrecioUnitario, TratamientoIVA, AlicuotaIVAId, AlicuotaIVA, CreateUserId)
-            SELECT TOP 1 {facturaId}, 1, {(conArticulo ? articuloId : "NULL")}, {unidadSql ?? "NULL"}, 'Prueba', 1, 100, 'G', Id, 21, {Usuario} FROM AlicuotaIVA;
+            INSERT ComprobanteDetalle(ComprobanteId, Orden, TipoRenglon, ArticuloId, UnidadSimbolo, Descripcion, Cantidad, PrecioUnitario, TratamientoIVA, AlicuotaIVAId, AlicuotaIVA, CreateUserId)
+            SELECT TOP 1 {facturaId}, 1, '{(conArticulo ? 'A' : 'C')}', {(conArticulo ? articuloId : "NULL")}, {unidadSql ?? "NULL"}, 'Prueba', 1, 100, 'G', Id, 21, {Usuario} FROM AlicuotaIVA;
             """, Ct));
 
         error.Message.ShouldContain("CK_ComprobanteDetalle_ArticuloUnidad");
+    }
+
+    /// <summary>Un reporte separa lo vendido del interés por la columna, nunca por el texto de la descripción.</summary>
+    [Fact]
+    public async Task Cada_renglon_dice_si_es_articulo_interes_o_concepto()
+    {
+        var (facturaId, articuloId) = await CrearFacturaAsync();
+        await AgregarRenglonAsync(facturaId, orden: 1, articuloId, precio: 1000);
+        await AgregarRenglonAsync(facturaId, orden: 2, articuloId: null, precio: 90, tipo: "I");
+        await AgregarRenglonAsync(facturaId, orden: 3, articuloId: null, precio: 10, tipo: "I");
+        await AgregarRenglonAsync(facturaId, orden: 4, articuloId: null, precio: 5, tipo: "C");
+
+        var porTipo = await Api.EscalarAsync<string>($"""
+            SELECT STRING_AGG(CONCAT(TipoRenglon, ':', CAST(Importe AS int)), ',') WITHIN GROUP (ORDER BY TipoRenglon)
+            FROM (SELECT TipoRenglon, SUM(PrecioUnitario) AS Importe FROM ComprobanteDetalle
+                  WHERE ComprobanteId = {facturaId} GROUP BY TipoRenglon) AS x;
+            """, Ct);
+
+        porTipo.ShouldBe("A:1000,C:5,I:100");
+    }
+
+    [Theory]
+    [InlineData("A", false)]
+    [InlineData("I", true)]
+    [InlineData("C", true)]
+    [InlineData("X", true)]
+    [InlineData("X", false)]
+    public async Task Solo_el_renglon_de_articulo_lleva_articulo(string tipo, bool conArticulo)
+    {
+        var (facturaId, articuloId) = await CrearFacturaAsync();
+
+        var error = await Should.ThrowAsync<SqlException>(() =>
+            AgregarRenglonAsync(facturaId, orden: 1, conArticulo ? articuloId : null, precio: 100, tipo: tipo));
+
+        error.Message.ShouldContain("CK_ComprobanteDetalle_TipoRenglon");
     }
 
     [Fact]
@@ -125,34 +160,111 @@ public class EsquemaFacturacionTests(ApiFixture api) : PruebaArticulo(api)
         error.Message.ShouldContain("CK_PuntoVenta_Numero");
     }
 
+    /// <summary>El límite es de una cuenta; el descuento, de una venta que puede ser de contado.</summary>
     [Theory]
-    [InlineData("LIMITE_CREDITO", "NULL", "10")]
-    [InlineData("DESCUENTO", "1000", "NULL")]
-    [InlineData("LIMITE_CREDITO", "NULL", "NULL")]
-    [InlineData("DESCUENTO", "NULL", "NULL")]
-    public async Task Una_autorizacion_lleva_el_tope_de_su_motivo(string motivo, string importeSql, string porcentajeSql)
+    [InlineData("LIMITE_CREDITO", "NULL", "10", true)]
+    [InlineData("DESCUENTO", "1000", "NULL", false)]
+    [InlineData("LIMITE_CREDITO", "NULL", "NULL", true)]
+    [InlineData("DESCUENTO", "NULL", "NULL", false)]
+    [InlineData("LIMITE_CREDITO", "1000", "NULL", false)]
+    [InlineData("DESCUENTO", "NULL", "10", true)]
+    public async Task Una_autorizacion_lleva_el_tope_de_su_motivo_y_la_cuenta_solo_si_es_por_el_limite(
+        string motivo, string importeSql, string porcentajeSql, bool conCuenta)
     {
         var clienteId = await CrearClienteAsync("AUT1", "2310101010");
+        await AbrirCuentaAsync(clienteId);
 
-        var error = await Should.ThrowAsync<SqlException>(() => AutorizarAsync(clienteId, motivo, importeSql, porcentajeSql));
+        var error = await Should.ThrowAsync<SqlException>(() =>
+            AutorizarAsync(clienteId, motivo, importeSql, porcentajeSql, conCuenta));
 
         error.Message.ShouldContain("CK_AutorizacionVenta_Tope");
     }
 
-    [Fact]
-    public async Task Una_autorizacion_usada_dice_en_que_comprobante_quien_y_cuando()
+    [Theory]
+    [InlineData("LIMITE_CREDITO", "80000", "NULL", "ImporteUsado = 80000")]
+    [InlineData("DESCUENTO", "NULL", "10", "PorcentajeUsado = 7.5")]
+    public async Task Una_autorizacion_usada_dice_en_que_comprobante_quien_cuando_y_cuanto(
+        string motivo, string importeSql, string porcentajeSql, string usadoSql)
     {
-        var (facturaId, _) = await CrearFacturaAsync();
-        await AutorizarAsync(await ClienteDeAsync(facturaId), "DESCUENTO", "NULL", "10");
+        var facturaId = await CrearFacturaConAutorizacionAsync(motivo, importeSql, porcentajeSql);
 
-        var error = await Should.ThrowAsync<SqlException>(() =>
-            Api.EjecutarSqlAsync($"UPDATE AutorizacionVenta SET ComprobanteId = {facturaId}", Ct));
-        error.Message.ShouldContain("CK_AutorizacionVenta_Uso");
+        await UsarAutorizacionAsync(facturaId, usadoSql);
 
-        await Api.EjecutarSqlAsync(
-            $"UPDATE AutorizacionVenta SET ComprobanteId = {facturaId}, UsadoUserId = {Usuario}, UsadoDateUtc = SYSUTCDATETIME()", Ct);
         (await Api.EscalarAsync<int>($"SELECT COUNT(*) FROM AutorizacionVenta WHERE ComprobanteId = {facturaId}", Ct)).ShouldBe(1);
     }
+
+    [Theory]
+    [InlineData("LIMITE_CREDITO", "80000", "NULL", "ImporteUsado = NULL")]
+    [InlineData("LIMITE_CREDITO", "80000", "NULL", "ImporteUsado = 0")]
+    [InlineData("LIMITE_CREDITO", "80000", "NULL", "ImporteUsado = 80000.01")]
+    [InlineData("LIMITE_CREDITO", "80000", "NULL", "PorcentajeUsado = 5")]
+    [InlineData("LIMITE_CREDITO", "80000", "NULL", "ImporteUsado = 100, PorcentajeUsado = 5")]
+    [InlineData("LIMITE_CREDITO", "80000", "NULL", "ImporteUsado = 100, UsadoUserId = NULL")]
+    [InlineData("LIMITE_CREDITO", "80000", "NULL", "ImporteUsado = 100, UsadoDateUtc = NULL")]
+    [InlineData("LIMITE_CREDITO", "80000", "NULL", "ImporteUsado = 100, ComprobanteId = NULL")]
+    [InlineData("DESCUENTO", "NULL", "10", "PorcentajeUsado = NULL")]
+    [InlineData("DESCUENTO", "NULL", "10", "PorcentajeUsado = 0")]
+    [InlineData("DESCUENTO", "NULL", "10", "PorcentajeUsado = 10.01")]
+    [InlineData("DESCUENTO", "NULL", "10", "ImporteUsado = 100")]
+    public async Task El_uso_de_una_autorizacion_esta_completo_y_no_supera_su_tope(
+        string motivo, string importeSql, string porcentajeSql, string usadoSql)
+    {
+        var facturaId = await CrearFacturaConAutorizacionAsync(motivo, importeSql, porcentajeSql);
+
+        var error = await Should.ThrowAsync<SqlException>(() => UsarAutorizacionAsync(facturaId, usadoSql));
+
+        error.Message.ShouldContain("CK_AutorizacionVenta_Uso");
+    }
+
+    [Fact]
+    public async Task Una_autorizacion_anulada_dice_quien_y_cuando_y_ya_no_se_usa()
+    {
+        var facturaId = await CrearFacturaConAutorizacionAsync("LIMITE_CREDITO", "80000", "NULL");
+
+        foreach (var incompleta in new[] { $"AnuladoUserId = {Usuario}", "AnuladoDateUtc = SYSUTCDATETIME()" })
+            (await Should.ThrowAsync<SqlException>(() => Api.EjecutarSqlAsync($"UPDATE AutorizacionVenta SET {incompleta}", Ct)))
+                .Message.ShouldContain("CK_AutorizacionVenta_Anulacion");
+
+        await Api.EjecutarSqlAsync($"UPDATE AutorizacionVenta SET AnuladoUserId = {Usuario}, AnuladoDateUtc = SYSUTCDATETIME()", Ct);
+        (await Should.ThrowAsync<SqlException>(() => UsarAutorizacionAsync(facturaId, "ImporteUsado = 100")))
+            .Message.ShouldContain("CK_AutorizacionVenta_Anulacion");
+    }
+
+    [Theory]
+    [InlineData("NULL", "500000")]
+    [InlineData("500000", "800000")]
+    [InlineData("800000", "0")]
+    [InlineData("800000", "NULL")]
+    public async Task El_historial_guarda_cada_cambio_del_limite_de_credito(string anteriorSql, string nuevoSql)
+    {
+        await AbrirCuentaAsync(await CrearClienteAsync("LIM1", "2310101010"));
+
+        await RegistrarCambioDeLimiteAsync(anteriorSql, nuevoSql);
+
+        (await Api.EscalarAsync<int>($"""
+            SELECT COUNT(*) FROM ClienteCuentaCorrienteLimiteCambio
+            WHERE CreateUserId = {Usuario} AND ISNULL(LimiteAnterior, -1) = ISNULL({anteriorSql}, -1) AND ISNULL(LimiteNuevo, -1) = ISNULL({nuevoSql}, -1);
+            """, Ct)).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("NULL", "NULL", "CK_ClienteCuentaCorrienteLimiteCambio_Distinto")]
+    [InlineData("500", "500", "CK_ClienteCuentaCorrienteLimiteCambio_Distinto")]
+    [InlineData("-1", "500", "CK_ClienteCuentaCorrienteLimiteCambio_Limites")]
+    [InlineData("500", "-1", "CK_ClienteCuentaCorrienteLimiteCambio_Limites")]
+    public async Task El_historial_del_limite_no_admite_un_cambio_que_no_lo_es(string anteriorSql, string nuevoSql, string regla)
+    {
+        await AbrirCuentaAsync(await CrearClienteAsync("LIM1", "2310101010"));
+
+        var error = await Should.ThrowAsync<SqlException>(() => RegistrarCambioDeLimiteAsync(anteriorSql, nuevoSql));
+
+        error.Message.ShouldContain(regla);
+    }
+
+    [Fact]
+    public async Task El_permiso_para_generar_codigos_de_autorizacion_viene_cargado() =>
+        (await Api.EscalarAsync<string>("SELECT Modulo FROM Permiso WHERE Codigo = 'COMPROBANTES_AUTORIZAR' AND Activo = 1 AND IsDeleted = 0", Ct))
+            .ShouldBe("Facturacion");
 
     [Fact]
     public async Task Las_semillas_traen_los_comprobantes_fiscales_con_su_codigo_de_ARCA()
@@ -434,8 +546,8 @@ public class EsquemaFacturacionTests(ApiFixture api) : PruebaArticulo(api)
     private Task AgregarRenglonConIvaAsync(
         int comprobanteId, int orden, int articuloId, string tratamiento, string alicuota, string neto, string iva) =>
         Api.EjecutarSqlAsync($"""
-            INSERT ComprobanteDetalle(ComprobanteId, Orden, ArticuloId, UnidadSimbolo, Descripcion, Cantidad, PrecioUnitario, TratamientoIVA, AlicuotaIVAId, AlicuotaIVA, Neto, IVA, CreateUserId)
-            SELECT TOP 1 {comprobanteId}, {orden}, {articuloId}, 'UN', 'Prueba', 1, {neto}, '{tratamiento}', Id, {alicuota}, {neto}, {iva}, {Usuario} FROM AlicuotaIVA;
+            INSERT ComprobanteDetalle(ComprobanteId, Orden, TipoRenglon, ArticuloId, UnidadSimbolo, Descripcion, Cantidad, PrecioUnitario, TratamientoIVA, AlicuotaIVAId, AlicuotaIVA, Neto, IVA, CreateUserId)
+            SELECT TOP 1 {comprobanteId}, {orden}, 'A', {articuloId}, 'UN', 'Prueba', 1, {neto}, '{tratamiento}', Id, {alicuota}, {neto}, {iva}, {Usuario} FROM AlicuotaIVA;
             """, Ct);
 
     /// <summary>Tributo sobre una base de 100.000. La provincia va por su código; null = nacional.</summary>
@@ -479,10 +591,12 @@ public class EsquemaFacturacionTests(ApiFixture api) : PruebaArticulo(api)
             SELECT @documento;
             """, Ct);
 
-    private Task AgregarRenglonAsync(int comprobanteId, int orden, int? articuloId, int precio, string origenSql = "NULL") =>
+    /// <summary>Sin <paramref name="tipo"/>, el que corresponde: con artículo, "A"; sin él, un concepto.</summary>
+    private Task AgregarRenglonAsync(
+        int comprobanteId, int orden, int? articuloId, int precio, string origenSql = "NULL", string? tipo = null) =>
         Api.EjecutarSqlAsync($"""
-            INSERT ComprobanteDetalle(ComprobanteId, Orden, ArticuloId, UnidadSimbolo, DetalleOrigenId, Descripcion, Cantidad, PrecioUnitario, TratamientoIVA, AlicuotaIVAId, AlicuotaIVA, CreateUserId)
-            SELECT TOP 1 {comprobanteId}, {orden}, {articuloId?.ToString() ?? "NULL"}, {(articuloId is null ? "NULL" : "'UN'")}, {origenSql}, 'Prueba', 1, {precio}, 'G', Id, 21, {Usuario} FROM AlicuotaIVA;
+            INSERT ComprobanteDetalle(ComprobanteId, Orden, TipoRenglon, ArticuloId, UnidadSimbolo, DetalleOrigenId, Descripcion, Cantidad, PrecioUnitario, TratamientoIVA, AlicuotaIVAId, AlicuotaIVA, CreateUserId)
+            SELECT TOP 1 {comprobanteId}, {orden}, '{tipo ?? (articuloId is null ? "C" : "A")}', {articuloId?.ToString() ?? "NULL"}, {(articuloId is null ? "NULL" : "'UN'")}, {origenSql}, 'Prueba', 1, {precio}, 'G', Id, 21, {Usuario} FROM AlicuotaIVA;
             """, Ct);
 
     private static string RenglonSql(int comprobanteId, int orden) =>
@@ -494,8 +608,35 @@ public class EsquemaFacturacionTests(ApiFixture api) : PruebaArticulo(api)
     private Task<int> ClienteDeAsync(int comprobanteId) =>
         Api.EscalarAsync<int>($"SELECT ClienteId FROM Comprobante WHERE Id = {comprobanteId}", Ct);
 
-    private Task AutorizarAsync(int clienteId, string motivo, string importeSql, string porcentajeSql) => Api.EjecutarSqlAsync($"""
-        INSERT AutorizacionVenta(Motivo, ClienteId, CodigoHash, ImporteMaximo, PorcentajeMaximo, ExpiraDateUtc, CreateUserId)
-        VALUES ('{motivo}', {clienteId}, CRYPT_GEN_RANDOM(32), {importeSql}, {porcentajeSql}, DATEADD(MINUTE, 15, SYSUTCDATETIME()), {Usuario});
+    private Task AbrirCuentaAsync(int clienteId) => Api.EjecutarSqlAsync(
+        $"INSERT ClienteCuentaCorriente(ClienteId, MonedaId, CreateUserId) VALUES ({clienteId}, {Catalogos.PesosId}, {Usuario})", Ct);
+
+    /// <summary>Una factura y un código sin usar para su cliente, con cuenta si el motivo es el límite.</summary>
+    private async Task<int> CrearFacturaConAutorizacionAsync(string motivo, string importeSql, string porcentajeSql)
+    {
+        var (facturaId, _) = await CrearFacturaAsync();
+        var clienteId = await ClienteDeAsync(facturaId);
+        await AbrirCuentaAsync(clienteId);
+        await AutorizarAsync(clienteId, motivo, importeSql, porcentajeSql, conCuenta: motivo == "LIMITE_CREDITO");
+        return facturaId;
+    }
+
+    private Task AutorizarAsync(int clienteId, string motivo, string importeSql, string porcentajeSql, bool conCuenta) => Api.EjecutarSqlAsync($"""
+        INSERT AutorizacionVenta(Motivo, ClienteId, ClienteCuentaCorrienteId, CodigoHash, ImporteMaximo, PorcentajeMaximo, ExpiraDateUtc, CreateUserId)
+        VALUES ('{motivo}', {clienteId}, {(conCuenta ? "(SELECT Id FROM ClienteCuentaCorriente)" : "NULL")}, CRYPT_GEN_RANDOM(32),
+            {importeSql}, {porcentajeSql}, DATEADD(MINUTE, 15, SYSUTCDATETIME()), {Usuario});
+        """, Ct);
+
+    /// <summary>Marca usada la única autorización del test. Lo que traiga <paramref name="usadoSql"/> pisa los datos completos.</summary>
+    private Task UsarAutorizacionAsync(int facturaId, string usadoSql)
+    {
+        var completos = new[] { $"ComprobanteId = {facturaId}", $"UsadoUserId = {Usuario}", "UsadoDateUtc = SYSUTCDATETIME()" };
+        var asignaciones = completos.Where(c => !usadoSql.Contains(c.Split(' ')[0])).Append(usadoSql);
+        return Api.EjecutarSqlAsync($"UPDATE AutorizacionVenta SET {string.Join(", ", asignaciones)}", Ct);
+    }
+
+    private Task RegistrarCambioDeLimiteAsync(string anteriorSql, string nuevoSql) => Api.EjecutarSqlAsync($"""
+        INSERT ClienteCuentaCorrienteLimiteCambio(ClienteCuentaCorrienteId, LimiteAnterior, LimiteNuevo, CreateUserId)
+        SELECT Id, {anteriorSql}, {nuevoSql}, {Usuario} FROM ClienteCuentaCorriente;
         """, Ct);
 }

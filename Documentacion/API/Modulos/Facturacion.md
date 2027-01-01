@@ -1,9 +1,9 @@
 # Facturación
 
-Emite las facturas de contado y con tarjeta, las consulta con todos sus impuestos y mantiene los catálogos que definen cómo
+Emite las facturas de contado, con tarjeta y a cuenta corriente, las consulta con todos sus impuestos y mantiene los catálogos que definen cómo
 se cobra: condiciones de venta, medios de pago, marcas de tarjeta y planes de financiación.
 
-> **Límites de hoy**: no hay cuenta corriente, cheques ni notas de crédito; solo se factura en pesos, y no se pide el CAE. Hasta
+> **Límites de hoy**: no hay cheques ni notas de crédito; solo se factura en pesos, y no se pide el CAE. Hasta
 > tener el CAE y el punto de venta de ARCA, lo que se emite no sirve como factura real.
 
 ## Conceptos
@@ -11,13 +11,13 @@ se cobra: condiciones de venta, medios de pago, marcas de tarjeta y planes de fi
 | Concepto | Qué es |
 |---|---|
 | Comprobante | Factura o nota de un cliente: cabecera, renglones, pagos y tributos. Una vez emitido no se modifica ni se borra |
-| Renglón de concepto | Un renglón sin artículo. Hoy, solo el interés de la tarjeta |
+| Tipo de renglón | `A` artículo, `I` interés, `C` otro concepto (todavía nadie lo emite). Solo el artículo lleva `articuloId` |
 | `claveEmision` | Un GUID que genera quien vende, uno por venta. Repetir el pedido no emite dos facturas |
 | Tratamiento de IVA | `G` gravado, `E` exento, `N` no gravado. Sale del [artículo](Articulos.md#conceptos) y queda congelado en el renglón |
 | Condición de venta | Qué tipo de venta es y qué descuento lleva sobre el precio de lista. Son tres fijas |
 | Medio de pago | Con qué se paga: efectivo, cheque, transferencia, tarjeta de crédito o de débito |
 | Marca de tarjeta | Visa, Mastercard… Agrupa los planes que ofrece esa tarjeta |
-| Plan propio | Cuotas de la empresa, para cuenta corriente. No tiene `marcaTarjetaId` |
+| Plan propio | Cuotas de la empresa, para [cuenta corriente](CuentasCorrientes.md). No tiene `marcaTarjetaId` |
 | Plan de tarjeta | Cuotas que ofrece una tarjeta. Su interés no tiene relación con el de los planes propios |
 | `coeficiente` | Por cuánto se multiplica el importe financiado: `1` = sin interés, `1.15` = 15 % más |
 
@@ -40,13 +40,13 @@ Las cuotas de todo plan son mensuales, y la primera vence al mes de la compra.
 | Letra A a responsables inscriptos y monotributistas; B a consumidores finales y exentos | — |
 | El precio sale de las [listas del cliente](ListasPrecio.md). Sin precio en ninguna, el artículo no se vende | `LPR_*` |
 | Cambiar el precio o dar un descuento pide `COMPROBANTES_CAMBIAR_PRECIO`. El descuento de la condición es automático y no lo pide | 403 `FAC_CAMBIO_PRECIO_SIN_PERMISO` |
-| Los pagos suman el total justo, con IVA y sin el interés. El error dice los dos importes | `FAC_PAGOS_NO_COINCIDEN` |
+| Los pagos, más lo financiado en cuenta corriente, suman el total justo, con IVA y sin el interés. El error dice los dos importes | `FAC_PAGOS_NO_COINCIDEN` |
 | Contado es sin cuotas ni interés | `FAC_CONTADO_FINANCIADO` |
 | Tarjeta lleva al menos un pago con tarjeta de crédito y su plan | `FAC_TARJETA_SIN_PLAN` |
 | Con tarjeta se indica la marca, y el plan es de esa marca. El débito no lleva plan | `FAC_PAGO_SIN_MARCA`, `FAC_PLAN_DE_OTRA_MARCA`, `FAC_DEBITO_CON_PLAN` |
 | Un medio que no es tarjeta no lleva marca ni plan | `FAC_PAGO_NO_ES_TARJETA` |
 | Transferencia y tarjetas llevan número de referencia | `FAC_PAGO_SIN_REFERENCIA` |
-| Cheque y cuenta corriente todavía no se aceptan | `FAC_CHEQUE_NO_DISPONIBLE`, `FAC_CUENTA_CORRIENTE_NO_DISPONIBLE` |
+| El cheque todavía no se acepta | `FAC_CHEQUE_NO_DISPONIBLE` |
 | Cliente y artículos activos | `FAC_CLIENTE_INACTIVO`, `ART_ARTICULO_INACTIVO` |
 | Alcanza el stock de la sucursal. Un servicio no mueve stock | `ART_STOCK_INSUFICIENTE` |
 | La sucursal tiene un punto de venta activo | `DOC_SUCURSAL_SIN_PUNTO_VENTA`, `DOC_PUNTO_VENTA_INACTIVO` |
@@ -54,6 +54,18 @@ Las cuotas de todo plan son mensuales, y la primera vence al mes de la compra.
 | Hasta 200 artículos y 20 pagos por venta | `GEN_SOLICITUD_INVALIDA` |
 
 Todo o nada: si algo falla, no queda nada guardado y el número no se pierde.
+
+### Venta a cuenta corriente
+
+| Regla | Error |
+|---|---|
+| La condición `CUENTA_CORRIENTE` lleva el objeto `cuentaCorriente`, y las otras no | `FAC_CUENTA_CORRIENTE_REQUERIDA`, `FAC_CUENTA_CORRIENTE_NO_CORRESPONDE` |
+| Hay un plan propio activo con esas cuotas: de ahí sale el interés | `FAC_PLAN_PROPIO_INEXISTENTE` |
+| Cada cuota es de al menos un centavo | `CCT_CUOTAS_EXCESIVAS` |
+| La cuenta existe, está activa y es de la misma moneda que la venta | `CCT_REFERENCIA_INEXISTENTE`, `CCT_CUENTA_INACTIVA`, `CCT_CUENTA_DE_OTRA_MONEDA` |
+| Compra el titular o un autorizado vigente y sin suspender | `CCT_COMPRADOR_NO_AUTORIZADO` |
+| La deuda de **toda** la cuenta más esta compra, con su interés, no pasa el límite de crédito. Sin límite cargado no se controla | `CCT_LIMITE_SUPERADO` |
+| El consumidor final no compra a cuenta corriente | `CCT_CONSUMIDOR_FINAL` |
 
 ### Condiciones de venta y medios de pago
 
@@ -126,14 +138,48 @@ $10.000 sin IVA:
 
 - El IVA se calcula sobre el total de cada alícuota y los centavos se reparten entre los renglones: 10 renglones de $10,02 dan
   $21,04 de IVA, no $21,00.
-- El interés va en un renglón aparte, uno por alícuota si la venta mezcla varias.
+- El interés va en un renglón aparte (`tipo` `I`), uno por alícuota si la venta mezcla varias.
+
+### Con una parte a cuenta corriente
+
+Lo que se financia va en `cuentaCorriente`, sin el interés. Los `pagos` son el anticipo: pueden venir vacíos, o combinar medios como en
+cualquier venta. La cuenta se manda siempre, aunque el cliente tenga una sola.
+
+```json
+{
+  "claveEmision": "0b8f6a52-6a0e-4a43-8d1a-5f6f0a3c9d77",
+  "sucursalId": 1,
+  "clienteId": 1,
+  "condicionVentaId": 2,
+  "lineas": [ { "articuloId": 1, "cantidad": 10 } ],
+  "pagos": [ { "tipoMedioPagoId": 1, "importe": 21000 } ],
+  "cuentaCorriente": { "cuentaCorrienteId": 1, "importe": 100000, "cantidadCuotas": 3 }
+}
+```
+
+Una venta de $121.000, con $21.000 de anticipo y el resto en 3 cuotas al 10 %:
+
+| | Importe |
+|---|---|
+| Artículos, con IVA | 121.000 |
+| Interés, con su IVA | 10.000 |
+| **Total de la factura** | **131.000** |
+| Anticipo | 21.000 |
+| **Deuda en la cuenta** | **110.000** |
+| Cuotas | 36.666,66 + 36.666,66 + 36.666,68 |
+
+- Cada cuota vence el mismo día que la venta, en los meses siguientes. Si el mes es más corto, el último día: una venta del 31 de enero
+  vence el 28 de febrero y el 31 de marzo.
+- Los centavos que sobran van en la última cuota.
+- La factura devuelve la cuenta, su titular, el plan y las cuotas en `cuentaCorriente`. En las demás ventas es `null`.
+- Las ventas de una misma cuenta se emiten de a una: dos a la vez no pasan el límite entre las dos.
 
 ### Si no llegó la respuesta
 
 Repetir el pedido **con la misma `claveEmision`**: devuelve la factura ya emitida, aunque mientras tanto haya cambiado un precio o
 se haya terminado el stock. Una clave nueva emite otra factura.
 
-Tiene que ser el pedido **tal cual**. Si se corrige algo (el cliente, el comprador, un artículo, un precio cargado a mano o un pago) y
+Tiene que ser el pedido **tal cual**. Si se corrige algo (el cliente, el comprador, un artículo, un precio cargado a mano, un pago o lo financiado) y
 se reenvía con la misma clave, se rechaza con `FAC_CLAVE_EMISION_EN_USO`: la primera factura puede haberse emitido. Antes de
 generar una clave nueva, buscarla en `GET MIGASOFT/comprobantes`. Las observaciones no se comparan.
 
@@ -176,8 +222,8 @@ Desactivarlo no alcanza: sigue ocupando esa cantidad de cuotas.
 
 | Método y ruta | Permiso | Qué hace |
 |---|---|---|
-| `POST MIGASOFT/facturas` | `COMPROBANTES_EMITIR` | Emite una factura y descuenta el stock |
-| `GET MIGASOFT/comprobantes/{id}` | `COMPROBANTES_VER` | Un comprobante con renglones, pagos e impuestos |
+| `POST MIGASOFT/facturas` | `COMPROBANTES_EMITIR` | Emite una factura, descuenta el stock y, a cuenta corriente, carga la deuda |
+| `GET MIGASOFT/comprobantes/{id}` | `COMPROBANTES_VER` | Un comprobante con renglones, pagos, cuotas e impuestos |
 | `GET MIGASOFT/comprobantes?desde=&hasta=&clienteId=&tipo=&numero=&pagina=&tamanio=` | `COMPROBANTES_VER` | Comprobantes con sus totales, del más nuevo al más viejo. `tipo` es el código: `FACTA`, `FACTB` |
 | `GET MIGASOFT/condiciones-venta` | Token | Condiciones activas, por descripción |
 | `GET MIGASOFT/condiciones-venta/{id}` | Token | Una condición |

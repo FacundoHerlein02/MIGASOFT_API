@@ -29,10 +29,28 @@ public class AddFacturaRequestValidator : AbstractValidator<AddFacturaRequest>
             .WithMessage($"Se admiten hasta {ReglasListaPrecio.MaximoPorLote} artículos por venta.");
         RuleForEach(r => r.Lineas).NotNull().WithMessage("Hay un artículo vacío.").SetValidator(new LineaFacturaRequestValidator());
 
+        // A cuenta corriente, los pagos son el anticipo, que es opcional.
         RuleFor(r => r.Pagos)
-            .NotEmpty().WithMessage("La venta debe tener al menos un pago.")
+            .NotEmpty().When(r => r.CuentaCorriente is null, ApplyConditionTo.CurrentValidator).WithMessage("La venta debe tener al menos un pago.")
             .Must(p => p is null || p.Count <= PagosMaximos).WithMessage($"Se admiten hasta {PagosMaximos} pagos por venta.");
         RuleForEach(r => r.Pagos).NotNull().WithMessage("Hay un pago vacío.").SetValidator(new PagoFacturaRequestValidator());
+
+        RuleFor(r => r.CuentaCorriente!).SetValidator(new CuentaCorrienteFacturaRequestValidator()).When(r => r.CuentaCorriente is not null);
+    }
+}
+
+public class CuentaCorrienteFacturaRequestValidator : AbstractValidator<CuentaCorrienteFacturaRequest>
+{
+    public CuentaCorrienteFacturaRequestValidator()
+    {
+        RuleFor(c => c.CuentaCorrienteId).GreaterThan(0).WithMessage("La cuenta corriente es obligatoria.");
+
+        RuleFor(c => c.Importe)
+            .GreaterThan(0).WithMessage("El importe a financiar tiene que ser mayor a cero.")
+            .PrecisionScale(18, 2, ignoreTrailingZeros: true).WithMessage("El importe a financiar admite hasta 2 decimales.");
+
+        RuleFor(c => c.CantidadCuotas).InclusiveBetween(1, AddPlanFinanciacionRequestValidator.CuotasMaximas)
+            .WithMessage($"La cantidad de cuotas va de 1 a {AddPlanFinanciacionRequestValidator.CuotasMaximas}.");
     }
 }
 

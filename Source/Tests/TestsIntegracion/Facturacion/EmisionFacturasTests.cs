@@ -52,6 +52,8 @@ public class EmisionFacturasTests(ApiFixture api) : PruebaFactura(api)
 
         (Importe(factura, "netoGravado"), Importe(factura.GetProperty("iva"), "total"), Importe(factura, "total"))
             .ShouldBe((11_239.67m, 2_360.33m, 13_600m));
+        factura.GetProperty("renglones").EnumerateArray().Select(r => Texto(r, "tipo")).ShouldBe(["A", "I"]);
+        factura.GetProperty("cuentaCorriente").ValueKind.ShouldBe(JsonValueKind.Null);
         var interes = factura.GetProperty("renglones").EnumerateArray().Last();
         (interes.GetProperty("orden").GetInt32(), interes.GetProperty("articuloId").ValueKind, Texto(interes, "descripcion"),
             Importe(interes, "neto"), Importe(interes, "iva")).ShouldBe((2, JsonValueKind.Null, "Interés Visa 3 cuotas", 1_239.67m, 260.33m));
@@ -182,11 +184,8 @@ public class EmisionFacturasTests(ApiFixture api) : PruebaFactura(api)
     }
 
     [Fact]
-    public async Task Cuenta_corriente_y_cheque_todavia_no_se_aceptan()
+    public async Task El_cheque_todavia_no_se_acepta()
     {
-        var cuenta = await Api.EscalarAsync<int>("SELECT Id FROM CondicionVenta WHERE Codigo = 'CUENTA_CORRIENTE'", Ct);
-        (await EmitirAsync(Venta([Vende(PanId)], [Efectivo(12_100m)], cuenta))).Debe(ReglaDeNegocio, "FAC_CUENTA_CORRIENTE_NO_DISPONIBLE");
-
         object cheque = new { tipoMedioPagoId = await MedioAsync("CHEQUE"), importe = 12_100m, numeroReferencia = "1" };
         (await EmitirAsync(Venta([Vende(PanId)], [cheque]))).Debe(ReglaDeNegocio, "FAC_CHEQUE_NO_DISPONIBLE");
         await NadaEmitidoAsync();
@@ -264,6 +263,12 @@ public class EmisionFacturasTests(ApiFixture api) : PruebaFactura(api)
         { """{"pagos":[null]}""", "Pagos[0]" },
         { """{"pagos":[{"tipoMedioPagoId":1,"importe":-1}]}""", "Pagos[0].Importe" },
         { """{"pagos":[{"tipoMedioPagoId":1,"importe":1.001}]}""", "Pagos[0].Importe" },
+        { """{"pagos":null,"cuentaCorriente":{"cuentaCorrienteId":1,"importe":1,"cantidadCuotas":1}}""", "Pagos" },
+        { """{"pagos":[],"cuentaCorriente":{"cuentaCorrienteId":0,"importe":1,"cantidadCuotas":1}}""", "CuentaCorriente.CuentaCorrienteId" },
+        { """{"cuentaCorriente":{"cuentaCorrienteId":1,"importe":0,"cantidadCuotas":1}}""", "CuentaCorriente.Importe" },
+        { """{"cuentaCorriente":{"cuentaCorrienteId":1,"importe":1.001,"cantidadCuotas":1}}""", "CuentaCorriente.Importe" },
+        { """{"cuentaCorriente":{"cuentaCorrienteId":1,"importe":1,"cantidadCuotas":0}}""", "CuentaCorriente.CantidadCuotas" },
+        { """{"cuentaCorriente":{"cuentaCorrienteId":1,"importe":1,"cantidadCuotas":61}}""", "CuentaCorriente.CantidadCuotas" },
         { """{"receptor":{"nombre":"","dni":"30111222"}}""", "Receptor.Nombre" },
         { """{"receptor":{"nombre":"Ana","dni":"30.111.222"}}""", "Receptor.Dni" },
         { """{"receptor":{"nombre":"Ana","dni":"30111222\n"}}""", "Receptor.Dni" }

@@ -3,8 +3,8 @@ using BizCore.Results;
 using BizCuentasCorrientes.Entities;
 using BizCuentasCorrientes.Interfaces;
 using BizCuentasCorrientes.QueryResults;
+using DCCore.Persistence;
 using DCCore.Persistence.Generated;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Models = DCCore.Persistence.Generated.Entities;
 
@@ -13,11 +13,13 @@ namespace DCCuentasCorrientes.Repository;
 public class ClienteCuentaCorrienteRepository(AppDbContext dbContext, TimeProvider timeProvider)
     : IClienteCuentaCorrienteRepository
 {
-    private const string IndiceUnicoClienteMoneda = "UX_ClienteCuentaCorriente_Cliente_Moneda";
-    private const int SqlClaveDuplicada = 2601;
-    private const int SqlRestriccionUnicaViolada = 2627;
+    private static readonly Dictionary<string, AppError> ErroresPorIndice = new()
+    {
+        ["UX_ClienteCuentaCorriente_Cliente_Moneda"] = Errors.CuentasCorrientes.CuentaDuplicada
+    };
 
-    // Proyección compartida por el detalle, la lista por cliente y la búsqueda.
+    // Proyección compartida por el detalle, la lista por cliente y la búsqueda. La deuda se calcula como la de
+    // AutorizadoCuentaCorrienteRepository, pero con los comprobantes de toda la cuenta, sin importar quién compró.
     private static readonly Expression<Func<Models.ClienteCuentaCorriente, CuentaCorrienteDetalle>> ProyeccionDetalle =
         cc => new CuentaCorrienteDetalle(
             cc.Id,
@@ -31,6 +33,12 @@ public class ClienteCuentaCorrienteRepository(AppDbContext dbContext, TimeProvid
             cc.LimiteCredito,
             cc.Observaciones,
             cc.Activo,
+            cc.Comprobante
+                .Where(c => !c.IdNavigation.Anulado)
+                .SelectMany(c => c.ComprobanteVencimiento)
+                .Select(v => v.Importe - v.Imputacion.Where(i => !i.Anulado).Sum(i => i.Importe))
+                .Where(saldo => saldo > 0)
+                .Sum(),
             cc.RowVersion);
 
     public async Task<Result<ClienteCuentaCorriente>> AddAsync(
@@ -51,16 +59,8 @@ public class ClienteCuentaCorrienteRepository(AppDbContext dbContext, TimeProvid
 
         dbContext.ClienteCuentaCorriente.Add(model);
 
-        try
-        {
-            await dbContext.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (EsCuentaDuplicada(ex))
-        {
-            // La fila fallida no debe quedar pendiente en el contexto compartido del request.
-            dbContext.Entry(model).State = EntityState.Detached;
-            return Result<ClienteCuentaCorriente>.Failure(Errors.CuentasCorrientes.CuentaDuplicada);
-        }
+        if (await Guardado.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error)
+            return Result<ClienteCuentaCorriente>.Failure(error);
 
         cuentaCorriente.Id = model.Id;
         cuentaCorriente.CreateUserId = userId;
@@ -87,6 +87,17 @@ public class ClienteCuentaCorrienteRepository(AppDbContext dbContext, TimeProvid
             // La fila se leyó recién: EF tiene que comparar contra la versión que vio la UI.
             dbContext.Entry(row).Property(cc => cc.RowVersion).OriginalValue = cuenta.RowVersion;
 
+            // Se compara con la fila recién leída. Si alguien la cambió en el medio, la versión no coincide y no se guarda nada.
+            if (row.LimiteCredito != cuenta.LimiteCredito)
+                dbContext.ClienteCuentaCorrienteLimiteCambio.Add(new Models.ClienteCuentaCorrienteLimiteCambio
+                {
+                    ClienteCuentaCorrienteId = cuenta.Id,
+                    LimiteAnterior = row.LimiteCredito,
+                    LimiteNuevo = cuenta.LimiteCredito,
+                    CreateUserId = userId,
+                    CreatedDateUtc = ahoraUtc
+                });
+
             // Solo lo editable. Moneda y titular no se tocan nunca.
             row.LimiteCredito = cuenta.LimiteCredito;
             row.Observaciones = cuenta.Observaciones;
@@ -98,16 +109,7 @@ public class ClienteCuentaCorrienteRepository(AppDbContext dbContext, TimeProvid
             row.UpdatedDateUtc = ahoraUtc;
         }
 
-        try
-        {
-            await dbContext.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Result.Failure(Errors.Generales.RegistroModificado);
-        }
-
-        return Result.Success();
+        return await Guardado.GuardarAsync(dbContext, ErroresPorIndice, ct) is { } error ? Result.Failure(error) : Result.Success();
     }
 
     /// <summary>
@@ -128,13 +130,7 @@ public class ClienteCuentaCorrienteRepository(AppDbContext dbContext, TimeProvid
         if (filas == 0)
             return Result.Failure(Errors.Generales.RegistroModificado);
 
-        await dbContext.ClienteCuentaCorrienteAutorizado
-            .Where(a => a.ClienteCuentaCorrienteId == cuentaId && !a.IsDeleted)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(a => a.IsDeleted, true)
-                .SetProperty(a => a.DeletedUserId, userId)
-                .SetProperty(a => a.DeletedDateUtc, ahoraUtc), ct);
-
+        await DesvincularAsync(userId, a => a.ClienteCuentaCorrienteId == cuentaId, ahoraUtc, ct);
         return Result.Success();
     }
 
@@ -142,24 +138,75 @@ public class ClienteCuentaCorrienteRepository(AppDbContext dbContext, TimeProvid
     {
         var ahoraUtc = timeProvider.GetUtcNow().UtcDateTime;
 
-        var cuentasDelCliente = dbContext.ClienteCuentaCorriente
-            .Where(cc => cc.ClienteId == clienteId && !cc.IsDeleted)
-            .Select(cc => cc.Id);
+        await DesvincularAsync(userId,
+            a => a.ClienteId == clienteId || a.ClienteCuentaCorriente.ClienteId == clienteId, ahoraUtc, ct);
 
-        // Primero los autorizados (consultan las cuentas, que todavía no están borradas).
-        await dbContext.ClienteCuentaCorrienteAutorizado
-            .Where(a => !a.IsDeleted && (a.ClienteId == clienteId || cuentasDelCliente.Contains(a.ClienteCuentaCorrienteId)))
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(a => a.IsDeleted, true)
-                .SetProperty(a => a.DeletedUserId, userId)
-                .SetProperty(a => a.DeletedDateUtc, ahoraUtc), ct);
-
-        await dbContext.ClienteCuentaCorriente
+        // De a una por Id, como los autorizados: ver DesvincularAsync.
+        var cuentas = await dbContext.ClienteCuentaCorriente
             .Where(cc => cc.ClienteId == clienteId && !cc.IsDeleted)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(cc => cc.IsDeleted, true)
-                .SetProperty(cc => cc.DeletedUserId, userId)
-                .SetProperty(cc => cc.DeletedDateUtc, ahoraUtc), ct);
+            .OrderBy(cc => cc.Id)
+            .Select(cc => cc.Id)
+            .ToListAsync(ct);
+
+        foreach (var id in cuentas)
+            await dbContext.ClienteCuentaCorriente
+                .Where(cc => cc.Id == id)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(cc => cc.IsDeleted, true)
+                    .SetProperty(cc => cc.DeletedUserId, userId)
+                    .SetProperty(cc => cc.DeletedDateUtc, ahoraUtc), ct);
+    }
+
+    /// <summary>
+    /// Baja de autorizados, de a uno por Id. Un UPDATE que los busque por la cuenta o el cliente recorre la tabla cuando es chica
+    /// y espera las filas que tomaron otras bajas: dos a la vez se esperarían entre sí (deadlock). Son pocas filas.
+    /// </summary>
+    private async Task DesvincularAsync(
+        int userId, Expression<Func<Models.ClienteCuentaCorrienteAutorizado, bool>> cuales, DateTime ahoraUtc, CancellationToken ct)
+    {
+        var ids = await dbContext.ClienteCuentaCorrienteAutorizado
+            .Where(a => !a.IsDeleted)
+            .Where(cuales)
+            .OrderBy(a => a.Id)
+            .Select(a => a.Id)
+            .ToListAsync(ct);
+
+        foreach (var id in ids)
+            await dbContext.ClienteCuentaCorrienteAutorizado
+                .Where(a => a.Id == id && !a.IsDeleted)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(a => a.IsDeleted, true)
+                    .SetProperty(a => a.DeletedUserId, userId)
+                    .SetProperty(a => a.DeletedDateUtc, ahoraUtc), ct);
+    }
+
+    public Task BloquearAsync(int cuentaId, CancellationToken ct) => BloquearAsync([cuentaId], ct);
+
+    public async Task BloquearDeClienteAsync(int clienteId, CancellationToken ct)
+    {
+        var ids = await dbContext.ClienteCuentaCorriente
+            .Where(cc => !cc.IsDeleted && (cc.ClienteId == clienteId
+                || cc.ClienteCuentaCorrienteAutorizado.Any(a => a.ClienteId == clienteId && !a.IsDeleted)))
+            .Select(cc => cc.Id)
+            .ToListAsync(ct);
+
+        await BloquearAsync(ids, ct);
+    }
+
+    // La base usa READ_COMMITTED_SNAPSHOT: sin la marca, leer no bloquea. UPDLOCK alcanza porque todos toman la misma marca o
+    // modifican la fila. De a una por Id: con varias en una sola consulta, SQL recorre la tabla y espera también cuentas ajenas.
+    // En orden: dos que bloquean varias cuentas las piden en la misma secuencia y no se traban.
+    private async Task BloquearAsync(IReadOnlyCollection<int> ids, CancellationToken ct)
+    {
+        // Sin transacción, el bloqueo se soltaría al terminar la consulta y no protegería nada.
+        if (dbContext.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Una cuenta corriente se bloquea siempre dentro de una transacción.");
+
+        foreach (var id in ids.Order())
+            await dbContext.ClienteCuentaCorriente
+                .FromSql($"SELECT * FROM ClienteCuentaCorriente WITH (UPDLOCK, ROWLOCK) WHERE Id = {id}")
+                .Select(cc => cc.Id)
+                .ToListAsync(ct);
     }
 
     public async Task<Result<CuentaCorrienteDetalle>> GetDetalleAsync(int cuentaId, CancellationToken ct)
@@ -204,8 +251,4 @@ public class ClienteCuentaCorrienteRepository(AppDbContext dbContext, TimeProvid
             .Take(limite)
             .Select(c => new ClienteSinCuenta(c.Id, c.Codigo, c.RazonSocial, c.CUIT))
             .ToListAsync(ct);
-
-    private static bool EsCuentaDuplicada(DbUpdateException ex) =>
-        ex.InnerException is SqlException { Number: SqlClaveDuplicada or SqlRestriccionUnicaViolada } sql
-        && sql.Message.Contains(IndiceUnicoClienteMoneda);
 }

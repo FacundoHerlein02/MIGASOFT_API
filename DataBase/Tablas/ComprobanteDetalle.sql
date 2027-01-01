@@ -7,7 +7,10 @@ CREATE TABLE ComprobanteDetalle
 	ComprobanteId INT NOT NULL,
 	/* Orden de carga y de impresion de la linea dentro del comprobante. */
 	Orden SMALLINT NOT NULL,
-	/* NULL = renglon de concepto: una nota de credito o de debito por importe no lleva articulo. */
+	/* A = articulo, I = interes de la financiacion, C = otro concepto (una nota de credito o de debito por importe).
+	   Los reportes separan lo vendido del interes por esta columna, nunca por la descripcion. */
+	TipoRenglon CHAR(1) NOT NULL,
+	/* NULL = el renglon no es de un articulo. */
 	ArticuloId INT NULL,
 	/* Simbolo de la unidad base del articulo, congelado al emitir. NULL en un renglon de concepto. */
 	UnidadSimbolo VARCHAR(10) NULL,
@@ -43,6 +46,14 @@ CREATE TABLE ComprobanteDetalle
 	FOREIGN KEY (AlicuotaIVAId) REFERENCES AlicuotaIVA(Id),
 	CONSTRAINT FK_ComprobanteDetalle_DetalleOrigen
 	FOREIGN KEY (DetalleOrigenId) REFERENCES ComprobanteDetalle(Id),
+
+	/* El renglon de articulo siempre lleva uno; el interes y el concepto, nunca. */
+	CONSTRAINT CK_ComprobanteDetalle_TipoRenglon
+	CHECK (
+		(TipoRenglon = 'A' AND ArticuloId IS NOT NULL)
+		OR
+		(TipoRenglon IN ('I', 'C') AND ArticuloId IS NULL)
+	),
 
 	/* Un articulo siempre lleva su unidad; un concepto, ninguna de las dos. */
 	CONSTRAINT CK_ComprobanteDetalle_ArticuloUnidad

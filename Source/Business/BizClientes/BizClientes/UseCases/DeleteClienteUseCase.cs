@@ -29,23 +29,15 @@ public class DeleteClienteUseCase(
         if (!await clienteRepository.ExisteAsync(comando.ClienteId, ct))
             return Result.Failure(Errors.Clientes.NoEncontrado);
 
-        // Se acumulan para que la UI muestre todos los motivos juntos.
-        var notificacion = new Notificacion();
-
-        if (await restricciones.TieneEnvasesAdeudadosAsync(comando.ClienteId, ct))
-            notificacion.Agregar(Errors.Clientes.AdeudaEnvases);
-
-        if (await restricciones.TieneDeudaPendienteAsync(comando.ClienteId, ct))
-            notificacion.Agregar(Errors.Clientes.DeudaCuentaCorriente);
-
-        if (await referencias.EsConsumidorFinalDeSucursalAsync(comando.ClienteId, ct))
-            notificacion.Agregar(Errors.Clientes.ConsumidorFinalDeSucursal);
-
-        if (notificacion.TieneErrores)
-            return notificacion.ToFailure();
-
         return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
+            // La deuda se mira con las cuentas bloqueadas: si no, una venta en curso la agregaría después de mirarla.
+            await cuentaCorrienteRepository.BloquearDeClienteAsync(comando.ClienteId, token);
+
+            var impedimentos = await ValidarAsync(comando.ClienteId, token);
+            if (!impedimentos.IsSuccess)
+                return impedimentos;
+
             var baja = await clienteRepository.SoftDeleteAsync(
                 comando.UserId, comando.ClienteId, comando.RowVersion, token);
 
@@ -55,5 +47,22 @@ public class DeleteClienteUseCase(
             await cuentaCorrienteRepository.SoftDeleteByClienteAsync(comando.UserId, comando.ClienteId, token);
             return Result.Success();
         }, ct);
+    }
+
+    /// <summary>Todos los motivos juntos, para que la UI los muestre de una vez.</summary>
+    private async Task<Result> ValidarAsync(int clienteId, CancellationToken ct)
+    {
+        var notificacion = new Notificacion();
+
+        if (await restricciones.TieneEnvasesAdeudadosAsync(clienteId, ct))
+            notificacion.Agregar(Errors.Clientes.AdeudaEnvases);
+
+        if (await restricciones.TieneDeudaPendienteAsync(clienteId, ct))
+            notificacion.Agregar(Errors.Clientes.DeudaCuentaCorriente);
+
+        if (await referencias.EsConsumidorFinalDeSucursalAsync(clienteId, ct))
+            notificacion.Agregar(Errors.Clientes.ConsumidorFinalDeSucursal);
+
+        return notificacion.TieneErrores ? notificacion.ToFailure() : Result.Success();
     }
 }

@@ -24,7 +24,9 @@ public class ComprobanteRepository(AppDbContext dbContext, TimeProvider timeProv
         var emitida = await dbContext.Comprobante
             .Where(c => c.ClaveEmision == claveEmision)
             .Select(c => new FacturaEmitida(c.Id, c.IdNavigation.CreateUserId, c.IdNavigation.SucursalId, c.ClienteId, c.CondicionVentaId,
-                new Receptor(c.ReceptorDocTipo ?? 0, c.ReceptorDocNro ?? "", c.ReceptorNombre ?? ""), Array.Empty<LineaEmitida>(), Array.Empty<PagoEmitido>()))
+                new Receptor(c.ReceptorDocTipo ?? 0, c.ReceptorDocNro ?? "", c.ReceptorNombre ?? ""), Array.Empty<LineaEmitida>(), Array.Empty<PagoEmitido>(),
+                c.ClienteCuentaCorrienteId == null ? null : new DeudaEmitida(c.ClienteCuentaCorrienteId.Value, c.CantidadCuotas,
+                    c.ComprobanteVencimiento.Sum(v => v.Importe), c.PlanFinanciacion!.Coeficiente)))
             .FirstOrDefaultAsync(ct);
 
         if (emitida is null)
@@ -84,6 +86,7 @@ public class ComprobanteRepository(AppDbContext dbContext, TimeProvider timeProv
         {
             ComprobanteId = comprobante.Id,
             Orden = r.Orden,
+            TipoRenglon = r.TipoRenglon,
             ArticuloId = r.ArticuloId,
             UnidadSimbolo = r.UnidadSimbolo,
             DetalleOrigenId = r.DetalleOrigenId,
@@ -140,6 +143,9 @@ public class ComprobanteRepository(AppDbContext dbContext, TimeProvider timeProv
                 ReceptorCategoriaIVA = c.ReceptorCategoriaIVA!.Descripcion,
                 CondicionVentaId = c.CondicionVentaId,
                 CondicionVenta = c.CondicionVenta!.Descripcion,
+                CuentaCorrienteId = c.ClienteCuentaCorrienteId,
+                Titular = c.ClienteCuentaCorriente!.Cliente.RazonSocial,
+                PlanPropio = c.PlanFinanciacion!.Descripcion,
                 Moneda = c.Moneda.Codigo,
                 Cotizacion = c.Cotizacion,
                 Observaciones = c.IdNavigation.Observaciones,
@@ -161,7 +167,7 @@ public class ComprobanteRepository(AppDbContext dbContext, TimeProvider timeProv
         var renglones = await dbContext.ComprobanteDetalle
             .Where(d => d.ComprobanteId == id)
             .OrderBy(d => d.Orden)
-            .Select(d => new RenglonComprobante(d.Orden, d.ArticuloId, d.Articulo!.Codigo, d.UnidadSimbolo, d.Descripcion, d.Cantidad,
+            .Select(d => new RenglonComprobante(d.Orden, d.TipoRenglon, d.ArticuloId, d.Articulo!.Codigo, d.UnidadSimbolo, d.Descripcion, d.Cantidad,
                 d.PrecioUnitario, d.Descuento, d.TratamientoIVA, d.AlicuotaIVA, d.Neto, d.IVA))
             .ToListAsync(ct);
 
@@ -178,7 +184,13 @@ public class ComprobanteRepository(AppDbContext dbContext, TimeProvider timeProv
             .Select(t => new TributoComprobante(t.TipoTributo.Descripcion, t.Provincia!.Nombre, t.BaseImponible, t.Alicuota, t.Importe))
             .ToListAsync(ct);
 
-        return new ComprobanteConsultado(cabecera, renglones, pagos, tributos);
+        var cuotas = await dbContext.ComprobanteVencimiento
+            .Where(v => v.ComprobanteId == id)
+            .OrderBy(v => v.NumeroCuota)
+            .Select(v => new CuotaComprobante(v.NumeroCuota, v.FechaVencimiento, v.Importe))
+            .ToListAsync(ct);
+
+        return new ComprobanteConsultado(cabecera, renglones, pagos, tributos, cuotas);
     }
 
     public async Task<Pagina<ComprobanteResumen>> GetPaginaAsync(FiltroComprobantes filtro, CancellationToken ct)

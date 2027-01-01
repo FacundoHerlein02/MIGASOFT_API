@@ -21,6 +21,9 @@ public static class FacturacionRequestExtensions
         [.. request.Lineas.Select(l => new LineaVenta(l.ArticuloId, l.Cantidad, l.PrecioUnitario, l.DescuentoPorcentaje))],
         [.. request.Pagos.Select(p => new PagoVenta(
             p.TipoMedioPagoId, p.Importe, p.MarcaTarjetaId, p.PlanFinanciacionId, p.NumeroReferencia))],
+        request.CuentaCorriente is { } cuenta
+            ? new VentaCuentaCorriente(cuenta.CuentaCorrienteId, cuenta.Importe, (short)cuenta.CantidadCuotas)
+            : null,
         puedeCambiarPrecio);
 
     public static ModificacionCondicionVentaCommand ToCommand(this UpdateCondicionVentaRequest request, int usuarioId, int id) => new(

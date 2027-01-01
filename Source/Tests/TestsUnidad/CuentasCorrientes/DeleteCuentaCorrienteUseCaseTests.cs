@@ -61,14 +61,13 @@ public class DeleteCuentaCorrienteUseCaseTests
     }
 
     [Fact]
-    public async Task Cuenta_con_deuda_devuelve_422_y_no_abre_la_transaccion()
+    public async Task Cuenta_con_deuda_devuelve_422_y_no_la_borra()
     {
         _referencias.TieneDeudaPendienteAsync(55, Arg.Any<CancellationToken>()).Returns(true);
 
         var resultado = await _casoDeUso.ExecuteAsync(Baja(), _ct);
 
         resultado.Errors.ShouldBe([Errors.CuentasCorrientes.TieneDeuda]);
-        _unitOfWork.ReceivedCalls().ShouldBeEmpty();
         await _repositorio.DidNotReceive().SoftDeleteAsync(
             Arg.Any<int>(), Arg.Any<int>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
     }
@@ -83,7 +82,13 @@ public class DeleteCuentaCorrienteUseCaseTests
         resultado.IsSuccess.ShouldBeTrue();
         await _unitOfWork.Received(1).ExecuteInTransactionAsync(
             Arg.Any<Func<CancellationToken, Task<Result>>>(), Arg.Any<CancellationToken>());
-        await _repositorio.Received(1).SoftDeleteAsync(UsuarioValido, 55, VersionVista, Arg.Any<CancellationToken>());
+        // La deuda se mira con la cuenta ya bloqueada: antes, una venta en curso podría agregarla después de mirarla.
+        Received.InOrder(() =>
+        {
+            _repositorio.BloquearAsync(55, Arg.Any<CancellationToken>());
+            _referencias.TieneDeudaPendienteAsync(55, Arg.Any<CancellationToken>());
+            _repositorio.SoftDeleteAsync(UsuarioValido, 55, VersionVista, Arg.Any<CancellationToken>());
+        });
     }
 
     [Fact]

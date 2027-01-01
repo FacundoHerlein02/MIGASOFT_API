@@ -134,6 +134,23 @@ public static class Errors
         public static readonly AppError ConsumidorFinal =
             new(ErrorType.Business, "CCT_CONSUMIDOR_FINAL",
                 "El cliente consumidor final no puede comprar con cuenta corriente.");
+
+        public static readonly AppError CuentaInactiva =
+            new(ErrorType.Business, "CCT_CUENTA_INACTIVA", "La cuenta corriente está inactiva: no se puede comprar con ella.");
+
+        public static AppError CuentaDeOtraMoneda(string moneda) =>
+            new(ErrorType.Business, "CCT_CUENTA_DE_OTRA_MONEDA", $"La cuenta corriente es en {moneda} y la venta es en otra moneda.");
+
+        public static readonly AppError CompradorNoAutorizado =
+            new(ErrorType.Business, "CCT_COMPRADOR_NO_AUTORIZADO",
+                "El cliente no es el titular de la cuenta corriente ni un autorizado activo.");
+
+        public static AppError LimiteSuperado(decimal exceso, decimal disponible) =>
+            new(ErrorType.Business, "CCT_LIMITE_SUPERADO",
+                string.Create(CultureInfo.GetCultureInfo("es-AR"), $"La compra pasa el límite de crédito por ${exceso:N2}. Disponible: ${disponible:N2}."));
+
+        public static AppError CuotasExcesivas(int cuotas) =>
+            new(ErrorType.Business, "CCT_CUOTAS_EXCESIVAS", $"El importe no alcanza para {cuotas} cuotas de al menos un centavo.");
     }
 
     public static class Envases
@@ -305,16 +322,24 @@ public static class Errors
             new(ErrorType.Business, "FAC_CONSUMIDOR_FINAL_NO_CORRESPONDE",
                 "Ese consumidor final no es el que tiene asignado la sucursal.");
 
-        public static readonly AppError CuentaCorrienteNoDisponible =
-            new(ErrorType.Business, "FAC_CUENTA_CORRIENTE_NO_DISPONIBLE", "Todavía no se puede facturar a cuenta corriente.");
+        public static readonly AppError CuentaCorrienteRequerida =
+            new(ErrorType.Business, "FAC_CUENTA_CORRIENTE_REQUERIDA",
+                "Una venta a cuenta corriente lleva la cuenta, el importe a financiar y las cuotas.");
+
+        public static readonly AppError CuentaCorrienteNoCorresponde =
+            new(ErrorType.Business, "FAC_CUENTA_CORRIENTE_NO_CORRESPONDE",
+                "Esa condición de venta no usa cuenta corriente. Para financiar en una cuenta, usá la condición Cuenta Corriente.");
+
+        public static AppError PlanPropioInexistente(int cuotas) =>
+            new(ErrorType.Business, "FAC_PLAN_PROPIO_INEXISTENTE", $"No hay un plan propio activo de {cuotas} cuotas.");
 
         public static readonly AppError CambioPrecioSinPermiso =
             new(ErrorType.Forbidden, "FAC_CAMBIO_PRECIO_SIN_PERMISO", "No tenés permiso para cambiar el precio ni dar un descuento.");
 
         // Lleva los dos importes: si cambió un precio mientras se cargaba la venta, así se ve cuál es el total nuevo.
-        public static AppError PagosNoCoinciden(decimal pagos, decimal total) =>
+        public static AppError PagosNoCoinciden(decimal cargado, decimal total) =>
             new(ErrorType.Business, "FAC_PAGOS_NO_COINCIDEN",
-                string.Create(CultureInfo.GetCultureInfo("es-AR"), $"Los pagos suman ${pagos:N2} y la venta es de ${total:N2}, sin contar intereses. Tienen que ser iguales."));
+                string.Create(CultureInfo.GetCultureInfo("es-AR"), $"Lo cargado suma ${cargado:N2} y la venta es de ${total:N2}, sin contar intereses. Tienen que ser iguales."));
 
         public static readonly AppError ImporteExcesivo =
             new(ErrorType.Business, "FAC_IMPORTE_EXCESIVO", "El importe de la venta es demasiado grande. Revisá las cantidades y los precios.");

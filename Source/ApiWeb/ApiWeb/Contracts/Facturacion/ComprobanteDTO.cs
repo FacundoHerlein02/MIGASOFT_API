@@ -33,6 +33,9 @@ public sealed record ComprobanteDTO
     public required IReadOnlyList<RenglonComprobanteDTO> Renglones { get; init; }
     public required IReadOnlyList<PagoComprobanteDTO> Pagos { get; init; }
 
+    /// <summary>Lo que quedó debiendo. null si no se vendió a cuenta corriente.</summary>
+    public required CuentaCorrienteComprobanteDTO? CuentaCorriente { get; init; }
+
     /// <summary>Suma de los renglones sin IVA, antes de los descuentos.</summary>
     public required decimal SubTotal { get; init; }
 
@@ -59,10 +62,37 @@ public sealed record ReceptorDTO
     public required string? CategoriaIVA { get; init; }
 }
 
-/// <summary>Un renglón. Sin artículo es un concepto, por ejemplo el interés de la tarjeta.</summary>
+/// <summary>La venta a cuenta corriente: qué cuenta responde y cuándo vence cada cuota.</summary>
+public sealed record CuentaCorrienteComprobanteDTO
+{
+    public required int CuentaCorrienteId { get; init; }
+
+    /// <summary>Puede no ser quien compró: un autorizado compra con la cuenta de otro.</summary>
+    public required string? Titular { get; init; }
+
+    public required string? Plan { get; init; }
+
+    /// <summary>Suma de las cuotas, con el interés incluido.</summary>
+    public required decimal Total { get; init; }
+
+    public required IReadOnlyList<CuotaComprobanteDTO> Cuotas { get; init; }
+}
+
+public sealed record CuotaComprobanteDTO
+{
+    public required short Numero { get; init; }
+    public required DateOnly FechaVencimiento { get; init; }
+    public required decimal Importe { get; init; }
+}
+
+/// <summary>Un renglón. Sin artículo es un concepto, por ejemplo un interés.</summary>
 public sealed record RenglonComprobanteDTO
 {
     public required short Orden { get; init; }
+
+    /// <summary>A artículo, I interés, C otro concepto.</summary>
+    public required string Tipo { get; init; }
+
     public required int? ArticuloId { get; init; }
     public required string? ArticuloCodigo { get; init; }
     public required string Descripcion { get; init; }

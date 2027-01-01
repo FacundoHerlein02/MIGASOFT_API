@@ -15,7 +15,7 @@ public interface IClienteCuentaCorrienteRepository
 
     /// <summary>
     /// Modifica límite, observaciones y activo de cuentas existentes, comparando contra el RowVersion de cada una.
-    /// Moneda y titular no cambian. Si una cuenta ya no existe o cambió su versión, devuelve GEN_REGISTRO_MODIFICADO.
+    /// Si cambia el límite, agrega su fila en el historial. Moneda y titular no cambian. Si una cuenta ya no existe o cambió su versión, devuelve GEN_REGISTRO_MODIFICADO.
     /// </summary>
     Task<Result> UpdateAsync(int userId, IReadOnlyList<ClienteCuentaCorriente> cuentas, CancellationToken ct);
 
@@ -29,6 +29,19 @@ public interface IClienteCuentaCorrienteRepository
     /// como autorizado de una cuenta ajena.
     /// </summary>
     Task SoftDeleteByClienteAsync(int userId, int clienteId, CancellationToken ct);
+
+    /// <summary>
+    /// Bloquea la cuenta hasta el final de la transacción en curso. Lo toma todo lo que agrega deuda o depende de que no haya.
+    /// Una cuenta inexistente no bloquea nada.
+    /// </summary>
+    Task BloquearAsync(int cuentaId, CancellationToken ct);
+
+    /// <summary>
+    /// Igual que <see cref="BloquearAsync"/>, con todas las cuentas donde el cliente puede comprar: las suyas y aquellas en las
+    /// que está autorizado. Va antes de escribir el cliente: una venta en curso tiene la cuenta y después lee al cliente, y en
+    /// el orden inverso las dos se esperarían para siempre.
+    /// </summary>
+    Task BloquearDeClienteAsync(int clienteId, CancellationToken ct);
 
     /// <summary>Detalle de una cuenta. 404 si no existe o está borrada.</summary>
     Task<Result<CuentaCorrienteDetalle>> GetDetalleAsync(int cuentaId, CancellationToken ct);

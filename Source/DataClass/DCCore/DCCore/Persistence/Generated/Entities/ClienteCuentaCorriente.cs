@@ -33,9 +33,13 @@ public partial class ClienteCuentaCorriente
 
     public byte[] RowVersion { get; set; } = null!;
 
+    public virtual ICollection<AutorizacionVenta> AutorizacionVenta { get; set; } = new List<AutorizacionVenta>();
+
     public virtual Cliente Cliente { get; set; } = null!;
 
     public virtual ICollection<ClienteCuentaCorrienteAutorizado> ClienteCuentaCorrienteAutorizado { get; set; } = new List<ClienteCuentaCorrienteAutorizado>();
+
+    public virtual ICollection<ClienteCuentaCorrienteLimiteCambio> ClienteCuentaCorrienteLimiteCambio { get; set; } = new List<ClienteCuentaCorrienteLimiteCambio>();
 
     public virtual ICollection<Comprobante> Comprobante { get; set; } = new List<Comprobante>();
 

@@ -93,7 +93,7 @@ Todo error que devuelve la API sale de **un único catálogo**:
 
 | Código | Status | Significa |
 |---|---|---|
-| `CCT_REFERENCIA_INEXISTENTE` | 400 | Un id referenciado (cliente, moneda) no existe |
+| `CCT_REFERENCIA_INEXISTENTE` | 400 | Un id referenciado (cliente, moneda o, al facturar, la cuenta) no existe |
 | `CCT_NO_ENCONTRADA` | 404 | Cuenta corriente inexistente |
 | `CCT_AUTORIZADO_NO_ENCONTRADO` | 404 | El autorizado no es de esa cuenta |
 | `CCT_CUENTA_DUPLICADA` | 409 | El cliente ya tiene una cuenta en esa moneda |
@@ -101,7 +101,12 @@ Todo error que devuelve la API sale de **un único catálogo**:
 | `CCT_TIENE_DEUDA` | 422 | No se da de baja: la cuenta tiene deuda pendiente |
 | `CCT_AUTORIZADO_ES_TITULAR` | 422 | El titular no puede ser autorizado de su propia cuenta |
 | `CCT_AUTORIZADO_CON_DEUDA` | 422 | No se desvincula: el autorizado tiene deuda propia (sí se lo puede suspender) |
-| `CCT_CONSUMIDOR_FINAL` | 422 | Al cliente consumidor final no se le abre una cuenta ni se lo autoriza |
+| `CCT_CONSUMIDOR_FINAL` | 422 | Al cliente consumidor final no se le abre una cuenta, ni se lo autoriza, ni se le vende a cuenta corriente |
+| `CCT_CUENTA_INACTIVA` | 422 | No se compra con una cuenta inactiva |
+| `CCT_CUENTA_DE_OTRA_MONEDA` | 422 | La cuenta y la venta son de distinta moneda |
+| `CCT_COMPRADOR_NO_AUTORIZADO` | 422 | Quien compra no es el titular ni un autorizado vigente y sin suspender |
+| `CCT_LIMITE_SUPERADO` | 422 | La compra, con su interés, pasa el límite de crédito. El mensaje dice por cuánto y cuánto queda disponible |
+| `CCT_CUOTAS_EXCESIVAS` | 422 | El importe no alcanza para tantas cuotas de al menos un centavo |
 
 ## Artículos y stock (`ART_`)
 
@@ -177,7 +182,7 @@ Todo error que devuelve la API sale de **un único catálogo**:
 | `DOC_SUCURSAL_SIN_PUNTO_VENTA` | 422 | La sucursal no tiene un punto de venta asignado |
 | `DOC_PUNTO_VENTA_INACTIVO` | 422 | El punto de venta de la sucursal está inactivo |
 
-Los cinco últimos los va a devolver Facturación: todavía no hay un endpoint que emita comprobantes fiscales.
+Los cinco últimos los devuelve la emisión de facturas (`POST MIGASOFT/facturas`).
 
 ## Facturación (`FAC_`)
 
@@ -191,7 +196,7 @@ Los cinco últimos los va a devolver Facturación: todavía no hay un endpoint q
 | `FAC_COMPROBANTE_NO_ENCONTRADO` | 404 | Comprobante inexistente, o el documento no es de un cliente |
 | `FAC_CLAVE_EMISION_EN_USO` | 409 | Esa clave ya se usó en otra venta: generar una nueva |
 | `FAC_CLIENTE_INACTIVO` | 422 | No se le vende a un cliente inactivo |
-| `FAC_PAGOS_NO_COINCIDEN` | 422 | Los pagos no suman el total. El mensaje dice los dos importes: puede haber cambiado un precio |
+| `FAC_PAGOS_NO_COINCIDEN` | 422 | Los pagos, más lo financiado en cuenta corriente, no suman el total. El mensaje dice los dos importes: puede haber cambiado un precio |
 | `FAC_IMPORTE_EXCESIVO` | 422 | El importe supera el tope: suele ser un error de tipeo |
 | `FAC_CONTADO_FINANCIADO` | 422 | Contado no admite cuotas ni interés |
 | `FAC_TARJETA_SIN_PLAN` | 422 | La condición Tarjeta lleva un pago con tarjeta de crédito y plan |
@@ -202,7 +207,9 @@ Los cinco últimos los va a devolver Facturación: todavía no hay un endpoint q
 | `FAC_RECEPTOR_REQUERIDO` | 422 | Consumidor final desde $10.000.000: faltan nombre y DNI |
 | `FAC_RECEPTOR_NO_CORRESPONDE` | 422 | Se mandó `receptor` en una venta a un cliente con CUIT |
 | `FAC_CHEQUE_NO_DISPONIBLE` | 422 | Todavía no se cobra con cheque |
-| `FAC_CUENTA_CORRIENTE_NO_DISPONIBLE` | 422 | Todavía no se factura a cuenta corriente |
+| `FAC_CUENTA_CORRIENTE_REQUERIDA` | 422 | La condición Cuenta Corriente lleva la cuenta, el importe y las cuotas |
+| `FAC_CUENTA_CORRIENTE_NO_CORRESPONDE` | 422 | Se mandó `cuentaCorriente` con otra condición de venta |
+| `FAC_PLAN_PROPIO_INEXISTENTE` | 422 | No hay un plan propio activo con esa cantidad de cuotas |
 | `FAC_CONDICION_VENTA_NO_ENCONTRADA` | 404 | Condición de venta inexistente |
 | `FAC_MARCA_TARJETA_NO_ENCONTRADA` | 404 | Marca inexistente o dada de baja |
 | `FAC_PLAN_NO_ENCONTRADO` | 404 | Plan inexistente o dado de baja |

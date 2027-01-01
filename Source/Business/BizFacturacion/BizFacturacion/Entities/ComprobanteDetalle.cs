@@ -9,6 +9,9 @@ public class ComprobanteDetalle
 
     public short Orden { get; init; }
 
+    /// <summary>Qué es el renglón (TiposRenglon): un artículo siempre lleva ArticuloId y los demás nunca.</summary>
+    public required string TipoRenglon { get; init; }
+
     /// <summary>Null = renglón de concepto (un interés, un ajuste de precio): no lleva unidad ni mueve stock.</summary>
     public int? ArticuloId { get; init; }
 

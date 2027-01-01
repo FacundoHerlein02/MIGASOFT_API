@@ -50,11 +50,28 @@ public class ReglasFacturaTests
 
     private static readonly AltaFacturaCommand Pedido = new(7, Guid.NewGuid(), 1, 3, null, 1, null, null,
         [new LineaVenta(10, 2m, null, 0), new LineaVenta(11, 1m, null, 0)],
-        [new PagoVenta(1, 50m, null, null, null), new PagoVenta(4, 50m, 1, 8, "123")], PuedeCambiarPrecio: false);
+        [new PagoVenta(1, 50m, null, null, null), new PagoVenta(4, 50m, 1, 8, "123")], CuentaCorriente: null, PuedeCambiarPrecio: false);
 
     private static readonly FacturaEmitida Emitida = new(900, 7, 1, 3, 1, new Receptor(80, "30712345678", "Sur"),
         [new LineaEmitida(10, 2.0000m, 30.0000m), new LineaEmitida(11, 1m, 22.6446m)],
-        [new PagoEmitido(4, 1, 8, "123", 57.50m, 1.15m), new PagoEmitido(1, null, null, null, 50m, null)]);
+        [new PagoEmitido(4, 1, 8, "123", 57.50m, 1.15m), new PagoEmitido(1, null, null, null, 50m, null)], Deuda: null);
+
+    private static readonly VentaCuentaCorriente Financiado = new(55, 100_000m, 3);
+    private static readonly DeudaEmitida Deuda = new(55, 3, 110_000m, 1.10m);
+
+    [Fact]
+    public void A_cuenta_corriente_es_la_misma_venta_si_coinciden_la_cuenta_las_cuotas_y_lo_financiado()
+    {
+        bool EsLaMisma(DeudaEmitida? deuda, VentaCuentaCorriente? pedido) =>
+            ReglasFactura.EsLaMisma(Emitida with { Deuda = deuda }, Pedido with { CuentaCorriente = pedido });
+
+        EsLaMisma(Deuda, Financiado).ShouldBeTrue();
+        EsLaMisma(Deuda, Financiado with { CuentaCorrienteId = 56 }).ShouldBeFalse();
+        EsLaMisma(Deuda, Financiado with { CantidadCuotas = 6 }).ShouldBeFalse();
+        EsLaMisma(Deuda, Financiado with { Importe = 110_000m }).ShouldBeFalse();
+        EsLaMisma(Deuda, null).ShouldBeFalse();
+        EsLaMisma(null, Financiado).ShouldBeFalse();
+    }
 
     [Fact]
     public void El_mismo_pedido_es_la_misma_venta_aunque_los_pagos_vengan_en_otro_orden() =>
@@ -116,7 +133,7 @@ public class ReglasFacturaTests
     public void El_IVA_se_agrupa_por_alicuota_y_deja_afuera_lo_exento_y_lo_no_gravado()
     {
         static RenglonComprobante Renglon(string tratamiento, decimal alicuota, decimal neto, decimal iva) =>
-            new(1, null, null, null, "x", 1, neto, 0, tratamiento, alicuota, neto, iva);
+            new(1, "A", null, null, null, "x", 1, neto, 0, tratamiento, alicuota, neto, iva);
 
         DesgloseImpuestos.Iva([Renglon("G", 21m, 100m, 21m), Renglon("G", 0m, 5m, 0m), Renglon("E", 0m, 9m, 0m),
                 Renglon("G", 21m, 10m, 2.10m), Renglon("N", 0m, 8m, 0m)])

@@ -1,3 +1,4 @@
+using BizCore.Interfaces;
 using BizCore.Results;
 using BizCuentasCorrientes.Commands;
 using BizCuentasCorrientes.Interfaces;
@@ -6,9 +7,12 @@ namespace BizCuentasCorrientes.UseCases;
 
 /// <summary>
 /// Desvincula (baja lógica) a un autorizado de la cuenta. No se permite mientras tenga deuda propia en la cuenta:
-/// primero se cancela (la paga él o el titular). La deuda del titular o de otros autorizados no lo frena.
+/// primero se cancela (la paga él o el titular). La deuda del titular o de otros autorizados no lo frena. Se mira con la
+/// cuenta bloqueada, para que no entre una compra suya en el medio.
 /// </summary>
 public class DeleteAutorizadoCuentaCorrienteUseCase(
+    IUnitOfWork unitOfWork,
+    IClienteCuentaCorrienteRepository cuentaCorrienteRepository,
     IAutorizadoCuentaCorrienteRepository autorizadoRepository,
     IReferenciasCuentaCorriente referencias)
 {
@@ -25,10 +29,13 @@ public class DeleteAutorizadoCuentaCorrienteUseCase(
         if (!actual.IsSuccess)
             return actual;
 
-        if (await referencias.TieneDeudaPendienteDeClienteAsync(comando.CuentaId, actual.Value!.ClienteId, ct))
-            return Result.Failure(Errors.CuentasCorrientes.AutorizadoConDeuda);
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            await cuentaCorrienteRepository.BloquearAsync(comando.CuentaId, token);
 
-        // Una sola fila: no hace falta transacción.
-        return await autorizadoRepository.SoftDeleteAsync(comando.UserId, comando.Id, comando.RowVersion, ct);
+            return await referencias.TieneDeudaPendienteDeClienteAsync(comando.CuentaId, actual.Value!.ClienteId, token)
+                ? Result.Failure(Errors.CuentasCorrientes.AutorizadoConDeuda)
+                : await autorizadoRepository.SoftDeleteAsync(comando.UserId, comando.Id, comando.RowVersion, token);
+        }, ct);
     }
 }

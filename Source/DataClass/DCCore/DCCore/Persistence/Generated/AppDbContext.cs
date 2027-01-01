@@ -44,6 +44,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<ClienteCuentaCorrienteAutorizado> ClienteCuentaCorrienteAutorizado { get; set; }
 
+    public virtual DbSet<ClienteCuentaCorrienteLimiteCambio> ClienteCuentaCorrienteLimiteCambio { get; set; }
+
     public virtual DbSet<ClienteDireccion> ClienteDireccion { get; set; }
 
     public virtual DbSet<ClienteEnvaseSaldo> ClienteEnvaseSaldo { get; set; }
@@ -375,12 +377,13 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<AutorizacionVenta>(entity =>
         {
-            entity.HasIndex(e => new { e.ClienteId, e.Motivo, e.ExpiraDateUtc }, "IX_AutorizacionVenta_Cliente_SinUsar").HasFilter("([ComprobanteId] IS NULL)");
+            entity.HasIndex(e => new { e.ClienteId, e.Motivo, e.ExpiraDateUtc }, "IX_AutorizacionVenta_Cliente_SinUsar").HasFilter("([ComprobanteId] IS NULL AND [AnuladoDateUtc] IS NULL)");
 
             entity.HasIndex(e => new { e.ComprobanteId, e.Motivo }, "UX_AutorizacionVenta_Comprobante_Motivo")
                 .IsUnique()
                 .HasFilter("([ComprobanteId] IS NOT NULL)");
 
+            entity.Property(e => e.AnuladoDateUtc).HasPrecision(3);
             entity.Property(e => e.CodigoHash)
                 .HasMaxLength(32)
                 .IsFixedLength();
@@ -389,6 +392,7 @@ public partial class AppDbContext : DbContext
                 .HasDefaultValueSql("(sysutcdatetime())", "DF_AutorizacionVenta_CreatedDate");
             entity.Property(e => e.ExpiraDateUtc).HasPrecision(3);
             entity.Property(e => e.ImporteMaximo).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.ImporteUsado).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.Motivo)
                 .HasMaxLength(20)
                 .IsUnicode(false);
@@ -396,7 +400,16 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(200)
                 .IsUnicode(false);
             entity.Property(e => e.PorcentajeMaximo).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.PorcentajeUsado).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.UsadoDateUtc).HasPrecision(3);
+
+            entity.HasOne(d => d.AnuladoUser).WithMany(p => p.AutorizacionVentaAnuladoUser)
+                .HasForeignKey(d => d.AnuladoUserId)
+                .HasConstraintName("FK_AutorizacionVenta_AnuladoUser");
+
+            entity.HasOne(d => d.ClienteCuentaCorriente).WithMany(p => p.AutorizacionVenta)
+                .HasForeignKey(d => d.ClienteCuentaCorrienteId)
+                .HasConstraintName("FK_AutorizacionVenta_Cuenta");
 
             entity.HasOne(d => d.Cliente).WithMany(p => p.AutorizacionVenta)
                 .HasForeignKey(d => d.ClienteId)
@@ -831,6 +844,27 @@ public partial class AppDbContext : DbContext
                 .HasConstraintName("FK_ClienteCuentaCorrienteAutorizado_UpdatedUser");
         });
 
+        modelBuilder.Entity<ClienteCuentaCorrienteLimiteCambio>(entity =>
+        {
+            entity.HasIndex(e => new { e.ClienteCuentaCorrienteId, e.CreatedDateUtc }, "IX_ClienteCuentaCorrienteLimiteCambio_Cuenta");
+
+            entity.Property(e => e.CreatedDateUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_ClienteCuentaCorrienteLimiteCambio_CreatedDate");
+            entity.Property(e => e.LimiteAnterior).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.LimiteNuevo).HasColumnType("decimal(18, 2)");
+
+            entity.HasOne(d => d.ClienteCuentaCorriente).WithMany(p => p.ClienteCuentaCorrienteLimiteCambio)
+                .HasForeignKey(d => d.ClienteCuentaCorrienteId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ClienteCuentaCorrienteLimiteCambio_Cuenta");
+
+            entity.HasOne(d => d.CreateUser).WithMany(p => p.ClienteCuentaCorrienteLimiteCambio)
+                .HasForeignKey(d => d.CreateUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ClienteCuentaCorrienteLimiteCambio_CreateUser");
+        });
+
         modelBuilder.Entity<ClienteDireccion>(entity =>
         {
             entity.HasIndex(e => e.ClienteId, "IX_ClienteDireccion_ClienteId").HasFilter("([IsDeleted]=(0))");
@@ -1100,6 +1134,10 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.IVA).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.Neto).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.PrecioUnitario).HasColumnType("decimal(18, 4)");
+            entity.Property(e => e.TipoRenglon)
+                .HasMaxLength(1)
+                .IsUnicode(false)
+                .IsFixedLength();
             entity.Property(e => e.TratamientoIVA)
                 .HasMaxLength(1)
                 .IsUnicode(false)

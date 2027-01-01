@@ -69,6 +69,13 @@ Lo más nuevo arriba. La API no tiene versiones numeradas todavía: cada entrada
 - **Cambiado** ⚠️ El `PUT` de una sucursal lleva también `clienteConsumidorFinalId`: si no viene, se queda sin consumidor final.
 - **Cambiado** Puede haber varios clientes con `esConsumidorFinal`, con el mismo CUIT entre ellos.
 - **Quitado** ⚠️ El código de error `CLI_CONSUMIDOR_FINAL_EN_USO`: ya no hay uno solo.
+- **Agregado** Venta a cuenta corriente: `cuentaCorriente` en `POST MIGASOFT/facturas`, con anticipo opcional y cuotas propias.
+  `GET MIGASOFT/comprobantes/{id}` suma `cuentaCorriente` (titular, plan y cuotas) y el `tipo` de cada renglón. Códigos de error
+  `CCT_LIMITE_SUPERADO`, `CCT_COMPRADOR_NO_AUTORIZADO`, `CCT_CUENTA_INACTIVA`, `CCT_CUENTA_DE_OTRA_MONEDA`,
+  `CCT_CUOTAS_EXCESIVAS`, `FAC_CUENTA_CORRIENTE_REQUERIDA`, `FAC_CUENTA_CORRIENTE_NO_CORRESPONDE` y `FAC_PLAN_PROPIO_INEXISTENTE`.
+- **Agregado** `deuda` y `disponible` en las cuentas corrientes. Cada cambio del límite de crédito queda registrado.
+- **Cambiado** El límite de crédito admite hasta 2 decimales (400 `GEN_SOLICITUD_INVALIDA`): antes se redondeaba sin avisar.
+- **Quitado** ⚠️ El código de error `FAC_CUENTA_CORRIENTE_NO_DISPONIBLE`.
 - **Corregido** La documentación de la numeración fiscal decía que ningún endpoint emite facturas.
 - **Seguridad** `Microsoft.Bcl.Cryptography` pasa a la 10.0.16: la 10.0.2 tenía una denegación de servicio
   (GHSA-jhxf-6qff-p2jg). El servidor necesita el runtime .NET 10.0.16 o posterior.

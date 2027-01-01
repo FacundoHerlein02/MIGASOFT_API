@@ -139,6 +139,25 @@ public class UpdateClienteUseCaseTests
         var resultado = await _casoDeUso.ExecuteAsync(Modificacion(cuentas: Cuenta()), _ct);
 
         resultado.Errors.ShouldBe([Errors.Generales.RegistroModificado]);
+        await _cuentas.DidNotReceive().UpdateAsync(
+            Arg.Any<int>(), Arg.Any<IReadOnlyList<ClienteCuentaCorriente>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Con_cuentas_las_bloquea_antes_de_escribir_el_cliente_y_sin_cuentas_no_bloquea_nada()
+    {
+        await _casoDeUso.ExecuteAsync(Modificacion(cuentas: Cuenta()), _ct);
+
+        // El mismo orden que una venta a cuenta corriente: al revés, las dos se esperarían para siempre.
+        Received.InOrder(() =>
+        {
+            _cuentas.BloquearDeClienteAsync(ClienteId, Arg.Any<CancellationToken>());
+            _clientes.UpdateAsync(Arg.Any<int>(), Arg.Any<Cliente>(), Arg.Any<IReadOnlyList<ClienteDireccion>>(),
+                Arg.Any<IReadOnlyList<ClienteContacto>>(), Arg.Any<CancellationToken>());
+        });
+
+        _cuentas.ClearReceivedCalls();
+        await _casoDeUso.ExecuteAsync(Modificacion(), _ct);
         _cuentas.ReceivedCalls().ShouldBeEmpty();
     }
 }

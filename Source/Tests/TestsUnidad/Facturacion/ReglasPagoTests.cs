@@ -85,8 +85,9 @@ public class ReglasPagoTests
     {
         PagoVenta[] pagos = [new(1, 100m, null, null, null), new(1, 21m, null, null, null)];
 
-        ReglasPago.ValidarImporte(pagos, 121m).IsSuccess.ShouldBeTrue();
-        ReglasPago.ValidarImporte(pagos, 121.01m).Errors.Single().Code.ShouldBe("FAC_PAGOS_NO_COINCIDEN");
-        ReglasPago.ValidarImporte(pagos, 12_100.50m).Errors.Single().Message.ShouldContain("$121,00 y la venta es de $12.100,50");
+        ReglasPago.ValidarImporte(pagos, financiado: 0m, 121m).IsSuccess.ShouldBeTrue();
+        ReglasPago.ValidarImporte(pagos, financiado: 79m, 200m).IsSuccess.ShouldBeTrue();
+        ReglasPago.ValidarImporte(pagos, financiado: 0m, 121.01m).Errors.Single().Code.ShouldBe("FAC_PAGOS_NO_COINCIDEN");
+        ReglasPago.ValidarImporte(pagos, financiado: 0m, 12_100.50m).Errors.Single().Message.ShouldContain("$121,00 y la venta es de $12.100,50");
     }
 }

@@ -81,6 +81,10 @@ public class UpdateClienteUseCase(
 
         var guardado = await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
+            // El mismo orden que una venta a cuenta corriente (la cuenta y después el cliente): al revés se trabarían entre sí.
+            if (comando.CuentasCorrientes.Count > 0)
+                await cuentaCorrienteRepository.BloquearDeClienteAsync(cliente.Id, token);
+
             // Primero el cliente: si otro usuario lo modificó, falla acá y no se toca nada más.
             var modificacion = await clienteRepository.UpdateAsync(
                 comando.UserId, cliente, comando.Direcciones, comando.Contactos, token);

@@ -20,6 +20,8 @@ public abstract class PruebaFactura(ApiFixture api) : PruebaListaPrecio(api)
 
     protected int Tarjeta { get; private set; }
 
+    protected int CuentaCorriente { get; private set; }
+
     protected int EfectivoId { get; private set; }
 
     protected int CreditoId { get; private set; }
@@ -39,6 +41,7 @@ public abstract class PruebaFactura(ApiFixture api) : PruebaListaPrecio(api)
 
         Contado = await Api.EscalarAsync<int>("SELECT Id FROM CondicionVenta WHERE Codigo = 'CONTADO'", Ct);
         Tarjeta = await Api.EscalarAsync<int>("SELECT Id FROM CondicionVenta WHERE Codigo = 'TARJETA'", Ct);
+        CuentaCorriente = await Api.EscalarAsync<int>("SELECT Id FROM CondicionVenta WHERE Codigo = 'CUENTA_CORRIENTE'", Ct);
         EfectivoId = await MedioAsync("EFECTIVO");
         CreditoId = await MedioAsync("TARJETA_CREDITO");
         await UsarPuntoVentaAsync(1, Catalogos.SucursalId);
@@ -107,7 +110,8 @@ public abstract class PruebaFactura(ApiFixture api) : PruebaListaPrecio(api)
     };
 
     protected object Venta(object[] lineas, object[] pagos, int? condicion = null, int? cliente = null, Guid? clave = null,
-        object? receptor = null, int? sucursal = null, int? lista = null, bool sinCliente = false) => new
+        object? receptor = null, int? sucursal = null, int? lista = null, bool sinCliente = false,
+        object? cuentaCorriente = null) => new
     {
         claveEmision = clave ?? Guid.NewGuid(),
         sucursalId = sucursal ?? Catalogos.SucursalId,
@@ -117,7 +121,8 @@ public abstract class PruebaFactura(ApiFixture api) : PruebaListaPrecio(api)
         observaciones = "Entrega a la tarde",
         receptor,
         lineas,
-        pagos
+        pagos,
+        cuentaCorriente
     };
 
     protected Task<RespuestaApi> EmitirAsync(object venta, string? token = null) => Api.PostAsync(RutaFacturas, venta, Ct, token);

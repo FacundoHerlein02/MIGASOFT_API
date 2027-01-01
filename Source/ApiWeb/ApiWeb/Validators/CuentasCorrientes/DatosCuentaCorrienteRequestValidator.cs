@@ -8,9 +8,7 @@ public class DatosCuentaCorrienteRequestValidator : AbstractValidator<IDatosCuen
 {
     public DatosCuentaCorrienteRequestValidator()
     {
-        RuleFor(r => r.LimiteCredito)
-            .GreaterThanOrEqualTo(0).When(r => r.LimiteCredito.HasValue)
-            .WithMessage("El límite de crédito no puede ser negativo.");
+        RuleFor(r => r.LimiteCredito).LimiteCreditoValido();
 
         RuleFor(r => r.Observaciones)
             .MaximumLength(200).WithMessage("Las observaciones no deben superar los 200 caracteres.");

@@ -94,6 +94,7 @@ FROM (VALUES
 	('COMPROBANTES_VER',            'Consultar comprobantes de venta',             'Facturacion'),
 	('COMPROBANTES_EMITIR',         'Emitir facturas',                             'Facturacion'),
 	('COMPROBANTES_CAMBIAR_PRECIO', 'Cambiar el precio o dar un descuento al vender', 'Facturacion'),
+	('COMPROBANTES_AUTORIZAR',      'Generar codigos para superar el limite de credito o dar un descuento', 'Facturacion'),
 	/* Solo para los catalogos de negocio (localidades, tipos de articulo, unidades de medida, etc.). Los de sistema
 	   (monedas, categorias y alicuotas de IVA, tipos de movimiento y de ajuste) no tienen ABM: van solo por script. */
 	('CATALOGOS_ALTA',              'Dar de alta valores de los catalogos',        'Catalogos'),

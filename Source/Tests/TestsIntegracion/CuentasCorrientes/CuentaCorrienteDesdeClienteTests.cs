@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using TestsIntegracion.Infraestructura;
 
 namespace TestsIntegracion.CuentasCorrientes;
@@ -10,31 +9,6 @@ namespace TestsIntegracion.CuentasCorrientes;
 /// </summary>
 public class CuentaCorrienteDesdeClienteTests(ApiFixture api) : PruebaCuentaCorriente(api)
 {
-    private async Task<JsonElement> DetalleClienteAsync(int clienteId) =>
-        (await Api.GetAsync($"MIGASOFT/clientes/{clienteId}", Ct)).Debe(HttpStatusCode.OK).Data;
-
-    // PUT del cliente con el estado final: mismos datos y direcciones, y las cuentas que se pasen.
-    private Task<RespuestaApi> ModificarClienteAsync(JsonElement detalle, object[] cuentas, string? razonSocial = null)
-    {
-        var direcciones = detalle.GetProperty("direcciones").EnumerateArray()
-            .Select(d => Direccion(d.GetProperty("id").GetInt32(), d.GetProperty("calle").GetString()!))
-            .ToArray();
-
-        return Api.PutAsync($"MIGASOFT/clientes/{detalle.GetProperty("id").GetInt32()}", new
-        {
-            rowVersion = detalle.GetProperty("rowVersion").GetString(),
-            codigo = detalle.GetProperty("codigo").GetString(),
-            cuit = detalle.GetProperty("cuit").GetString(),
-            razonSocial = razonSocial ?? detalle.GetProperty("razonSocial").GetString(),
-            categoriaIVAId = Catalogos.CategoriaIvaId,
-            fechaNacimiento = "1990-05-10",
-            activo = true,
-            direcciones,
-            contactos = Array.Empty<object>(),
-            cuentasCorrientes = cuentas
-        }, Ct);
-    }
-
     [Fact]
     public async Task El_detalle_del_cliente_trae_la_misma_version_de_la_cuenta_que_el_ABM()
     {

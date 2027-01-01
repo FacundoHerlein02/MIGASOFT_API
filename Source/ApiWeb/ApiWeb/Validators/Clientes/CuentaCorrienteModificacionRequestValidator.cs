@@ -1,4 +1,5 @@
 ﻿using ApiWeb.Contracts.Clientes;
+using ApiWeb.Validators.CuentasCorrientes;
 using FluentValidation;
 
 namespace ApiWeb.Validators.Clientes;
@@ -13,9 +14,7 @@ public class CuentaCorrienteModificacionRequestValidator : AbstractValidator<Cue
         RuleFor(c => c.RowVersion)
             .NotEmpty().WithMessage("Falta la versión de la cuenta corriente. Recargá los datos e intentá de nuevo.");
 
-        RuleFor(c => c.LimiteCredito)
-            .GreaterThanOrEqualTo(0).When(c => c.LimiteCredito.HasValue)
-            .WithMessage("El límite de crédito no puede ser negativo.");
+        RuleFor(c => c.LimiteCredito).LimiteCreditoValido();
 
         RuleFor(c => c.Observaciones)
             .MaximumLength(200).WithMessage("Las observaciones no deben superar los 200 caracteres.");

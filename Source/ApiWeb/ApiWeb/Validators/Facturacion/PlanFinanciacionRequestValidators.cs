@@ -5,7 +5,7 @@ namespace ApiWeb.Validators.Facturacion;
 
 public class AddPlanFinanciacionRequestValidator : AbstractValidator<AddPlanFinanciacionRequest>
 {
-    private const int CuotasMaximas = 60;
+    public const int CuotasMaximas = 60;
 
     // Frena el error de tipeo más caro: cargar 15 en lugar de 1.15 cobraría 15 veces el importe.
     private const int CoeficienteMaximo = 10;

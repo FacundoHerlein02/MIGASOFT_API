@@ -28,4 +28,7 @@ public interface IReferenciasCuentaCorriente
 
     /// <summary>El cliente ya es autorizado vigente de la cuenta.</summary>
     Task<bool> EsAutorizadoAsync(int cuentaId, int clienteId, CancellationToken ct);
+
+    /// <summary>El cliente es autorizado vigente de la cuenta y no está suspendido: puede comprar.</summary>
+    Task<bool> EsAutorizadoHabilitadoAsync(int cuentaId, int clienteId, CancellationToken ct);
 }

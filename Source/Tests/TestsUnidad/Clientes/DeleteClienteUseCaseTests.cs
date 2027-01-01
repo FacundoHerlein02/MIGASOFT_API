@@ -61,7 +61,8 @@ public class DeleteClienteUseCaseTests
         var resultado = await _casoDeUso.ExecuteAsync(Baja(), _ct);
 
         resultado.Errors.Select(e => e.Code).ShouldBe(["CLI_ADEUDA_ENVASES", "CLI_DEUDA_CUENTA_CORRIENTE", "CLI_CONSUMIDOR_FINAL_DE_SUCURSAL"]);
-        _unitOfWork.ReceivedCalls().ShouldBeEmpty();
+        await _clientes.DidNotReceive().SoftDeleteAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
+        await _cuentas.DidNotReceive().SoftDeleteByClienteAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -72,6 +73,9 @@ public class DeleteClienteUseCaseTests
         resultado.IsSuccess.ShouldBeTrue();
         Received.InOrder(() =>
         {
+            // La deuda se mira con las cuentas ya bloqueadas.
+            _cuentas.BloquearDeClienteAsync(ClienteId, Arg.Any<CancellationToken>());
+            _restricciones.TieneDeudaPendienteAsync(ClienteId, Arg.Any<CancellationToken>());
             _clientes.SoftDeleteAsync(UsuarioValido, ClienteId, VersionVista, Arg.Any<CancellationToken>());
             _cuentas.SoftDeleteByClienteAsync(UsuarioValido, ClienteId, Arg.Any<CancellationToken>());
         });
@@ -84,6 +88,6 @@ public class DeleteClienteUseCaseTests
             .Returns(Result.Failure(Errors.Generales.RegistroModificado));
 
         (await _casoDeUso.ExecuteAsync(Baja(), _ct)).Errors.ShouldBe([Errors.Generales.RegistroModificado]);
-        _cuentas.ReceivedCalls().ShouldBeEmpty();
+        await _cuentas.DidNotReceive().SoftDeleteByClienteAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 }

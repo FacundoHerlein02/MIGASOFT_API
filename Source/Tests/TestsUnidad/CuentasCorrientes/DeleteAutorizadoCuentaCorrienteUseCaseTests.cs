@@ -1,3 +1,4 @@
+using BizCore.Interfaces;
 using BizCore.Results;
 using BizCuentasCorrientes.Commands;
 using BizCuentasCorrientes.Interfaces;
@@ -14,6 +15,8 @@ public class DeleteAutorizadoCuentaCorrienteUseCaseTests
     private const int Id = 80;
     private const int ClienteAutorizado = 20;
 
+    private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly IClienteCuentaCorrienteRepository _cuentas = Substitute.For<IClienteCuentaCorrienteRepository>();
     private readonly IAutorizadoCuentaCorrienteRepository _autorizados = Substitute.For<IAutorizadoCuentaCorrienteRepository>();
     private readonly IReferenciasCuentaCorriente _referencias = Substitute.For<IReferenciasCuentaCorriente>();
     private readonly DeleteAutorizadoCuentaCorrienteUseCase _casoDeUso;
@@ -21,7 +24,11 @@ public class DeleteAutorizadoCuentaCorrienteUseCaseTests
 
     public DeleteAutorizadoCuentaCorrienteUseCaseTests()
     {
-        _casoDeUso = new DeleteAutorizadoCuentaCorrienteUseCase(_autorizados, _referencias);
+        _casoDeUso = new DeleteAutorizadoCuentaCorrienteUseCase(_unitOfWork, _cuentas, _autorizados, _referencias);
+
+        // La transacción falsa ejecuta la operación tal cual.
+        _unitOfWork.ExecuteInTransactionAsync(Arg.Any<Func<CancellationToken, Task<Result>>>(), Arg.Any<CancellationToken>())
+            .Returns(llamada => llamada.Arg<Func<CancellationToken, Task<Result>>>()(llamada.Arg<CancellationToken>()));
 
         _autorizados.GetDetalleAsync(CuentaId, Id, Arg.Any<CancellationToken>())
             .Returns(Result<AutorizadoDetalle>.Success(Autorizado(Id, CuentaId, ClienteAutorizado)));
@@ -80,9 +87,13 @@ public class DeleteAutorizadoCuentaCorrienteUseCaseTests
         var resultado = await _casoDeUso.ExecuteAsync(Baja(), _ct);
 
         resultado.IsSuccess.ShouldBeTrue();
-        // La deuda se mira por la cuenta y el cliente del autorizado, no por su Id.
-        await _referencias.Received(1).TieneDeudaPendienteDeClienteAsync(CuentaId, ClienteAutorizado, Arg.Any<CancellationToken>());
-        await _autorizados.Received(1).SoftDeleteAsync(UsuarioValido, Id, VersionVista, Arg.Any<CancellationToken>());
+        // La deuda se mira con la cuenta ya bloqueada, y por el cliente del autorizado, no por su Id.
+        Received.InOrder(() =>
+        {
+            _cuentas.BloquearAsync(CuentaId, Arg.Any<CancellationToken>());
+            _referencias.TieneDeudaPendienteDeClienteAsync(CuentaId, ClienteAutorizado, Arg.Any<CancellationToken>());
+            _autorizados.SoftDeleteAsync(UsuarioValido, Id, VersionVista, Arg.Any<CancellationToken>());
+        });
     }
 
     [Fact]

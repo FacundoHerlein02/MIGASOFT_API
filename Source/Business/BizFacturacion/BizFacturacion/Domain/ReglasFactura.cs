@@ -60,7 +60,8 @@ public static class ReglasFactura
         && emitida.CondicionVentaId == pedido.CondicionVentaId
         && MismoReceptor(emitida.Receptor, pedido.Receptor)
         && MismasLineas(emitida.Lineas, pedido.Lineas)
-        && MismosPagos(emitida.Pagos, pedido.Pagos);
+        && MismosPagos(emitida.Pagos, pedido.Pagos)
+        && MismaFinanciacion(emitida.Deuda, pedido.CuentaCorriente);
 
     // Sin cliente en el pedido fue al consumidor final de la sucursal, que pudo cambiar: alcanza con que la factura sea a uno.
     private static bool MismoCliente(FacturaEmitida emitida, int? pedido) =>
@@ -91,6 +92,14 @@ public static class ReglasFactura
                 p.Importe + ReglasPago.Interes(p.Importe, coeficiente), coeficiente);
         })));
     }
+
+    // Igual que los pagos: el pedido trae lo financiado sin interés.
+    private static bool MismaFinanciacion(DeudaEmitida? emitida, VentaCuentaCorriente? pedida) =>
+        emitida is null || pedida is null
+            ? emitida is null && pedida is null
+            : emitida.CuentaCorrienteId == pedida.CuentaCorrienteId
+              && emitida.CantidadCuotas == pedida.CantidadCuotas
+              && emitida.Importe == pedida.Importe + ReglasPago.Interes(pedida.Importe, emitida.Coeficiente);
 
     private static IEnumerable<PagoEmitido> Ordenar(IEnumerable<PagoEmitido> pagos) =>
         pagos.OrderBy(p => (p.TipoMedioPagoId, p.MarcaTarjetaId, p.PlanFinanciacionId, p.NumeroReferencia, p.Importe));

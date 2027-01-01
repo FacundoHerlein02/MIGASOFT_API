@@ -12,7 +12,7 @@ internal static class DatosCuentaCorriente
 
     public static readonly byte[] VersionVista = [0, 0, 0, 0, 0, 0, 0, 1];
 
-    public static CuentaCorrienteDetalle Detalle(int id, byte[]? version = null) => new(
+    public static CuentaCorrienteDetalle Detalle(int id, byte[]? version = null, decimal? limite = 1000m, decimal deuda = 0m, bool activo = true) => new(
         Id: id,
         ClienteId: TitularId,
         ClienteCodigo: "C010",
@@ -21,9 +21,10 @@ internal static class DatosCuentaCorriente
         MonedaId: 1,
         MonedaCodigo: "ARS",
         MonedaDescripcion: "Peso argentino",
-        LimiteCredito: 1000m,
+        LimiteCredito: limite,
         Observaciones: null,
-        Activo: true,
+        Activo: activo,
+        Deuda: deuda,
         RowVersion: version ?? VersionVista);
 
     public static AutorizadoDetalle Autorizado(int id, int cuentaId, int clienteId, byte[]? version = null) => new(
